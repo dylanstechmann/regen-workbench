@@ -505,7 +505,13 @@ class ValidatedSnapshotTests(unittest.TestCase):
             warnings.simplefilter("ignore", UserWarning)
             with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for name, data in entries:
-                    archive.writestr(name, data)
+                    if "\\" in name:
+                        info = zipfile.ZipInfo(name)
+                        info.filename = name
+                        info.compress_type = archive.compression
+                        archive.writestr(info, data)
+                    else:
+                        archive.writestr(name, data)
         container = archive_path.read_bytes()
         document = self.document()
         self.declare(document, "container", "bundle.zip", container, kind="source_dataset")

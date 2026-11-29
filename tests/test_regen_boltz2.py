@@ -715,7 +715,7 @@ class KeyAndCliTests(unittest.TestCase):
         self.assertEqual(send.call_count, 1)
         self.assertEqual(stderr.getvalue(), "")
         summary = json.loads(stdout.getvalue())
-        self.assertEqual(summary["structure"], str(output / "structure-01.mmcif"))
+        self.assertEqual(summary["structure"], str(output.resolve() / "structure-01.mmcif"))
         self.assertNotIn(FAKE_KEY, stdout.getvalue())
         self.assertTrue((output / "response.json").is_file())
 

@@ -72,7 +72,7 @@ def _new_validation_cache() -> dict[str, Any]:
 
 
 def _source_key(root: Path, relative: str) -> Path:
-    return root.resolve() / Path(*PurePosixPath(relative).parts)
+    return (root / Path(*PurePosixPath(relative).parts)).resolve()
 
 
 def _charge_validation_work(cache: dict[str, Any], *, source: int = 0, decompressed: int = 0) -> None:
@@ -152,9 +152,14 @@ def _zip_member_bytes(
                 for info in infos:
                     name = info.filename[:-1] if info.is_dir() and info.filename.endswith("/") else info.filename
                     problem = ac.member_name_problem(name)
+                    if problem is None and info.orig_filename != info.filename:
+                        original = info.orig_filename
+                        if info.is_dir() and original.endswith("/"):
+                            original = original[:-1]
+                        problem = ac.member_name_problem(original)
                     if problem is not None:
                         raise ManifestValidationError(
-                            f"unsafe archive member ({problem}) in {artifact['path']}: {info.filename!r}"
+                            f"unsafe archive member ({problem}) in {artifact['path']}: {info.orig_filename!r}"
                         )
                     if info.is_dir():
                         continue

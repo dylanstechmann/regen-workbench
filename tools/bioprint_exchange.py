@@ -416,27 +416,29 @@ def to_desk_question(card):
 
 
 def _publish_staging(staging, root):
-    """Durably publish a staging directory: fsync every written file and the staging directory,
-    atomically rename into place, then fsync the parent directory. A hostile writer that creates
-    the target meanwhile makes publication fail loudly; staging is cleaned by the caller and the
-    foreign directory is never overwritten. This is filesystem-hygiene hardening for the normal
-    app path, not an adversarial sandbox."""
+    """Durably publish a staging directory: fsync every written file, fsync the staging and
+    parent directories where the platform supports directory handles, then atomically rename
+    into place. A hostile writer that creates the target meanwhile makes publication fail
+    loudly; staging is cleaned by the caller and the foreign directory is never overwritten.
+    This is filesystem-hygiene hardening for the normal app path, not an adversarial sandbox."""
     if root.exists() or root.is_symlink():
         raise ValueError("Export target already exists")
     for path in sorted(staging.iterdir()):
-        with open(path, "rb") as handle:
+        with open(path, "rb+") as handle:
             os.fsync(handle.fileno())
-    staging_fd = os.open(staging, os.O_RDONLY)
-    try:
-        os.fsync(staging_fd)
-    finally:
-        os.close(staging_fd)
+    if os.name != "nt":
+        staging_fd = os.open(staging, os.O_RDONLY)
+        try:
+            os.fsync(staging_fd)
+        finally:
+            os.close(staging_fd)
     os.replace(staging, root)
-    parent_fd = os.open(root.parent, os.O_RDONLY)
-    try:
-        os.fsync(parent_fd)
-    finally:
-        os.close(parent_fd)
+    if os.name != "nt":
+        parent_fd = os.open(root.parent, os.O_RDONLY)
+        try:
+            os.fsync(parent_fd)
+        finally:
+            os.close(parent_fd)
 
 
 def export_selected_results(selection, root):
