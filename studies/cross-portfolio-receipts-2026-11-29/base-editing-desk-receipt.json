@@ -1,0 +1,71 @@
+{
+  "epistemic_boundaries": {
+    "clinical_or_agronomic_efficacy_established": false,
+    "guide_design_provided": false,
+    "human_benefit_or_rejuvenation_assessed": false,
+    "personal_genome_accepted": false,
+    "scientific_review": "not_established_by_this_tool"
+  },
+  "inputs": {
+    "outcomes_sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f",
+    "plant_addendum_sha256": "bffc1c0e10a1daa4ee3d374d4dacef9c87bcde2fa93da81ac6663b0994917880",
+    "studies_sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+  },
+  "limits": [
+    "This receipt binds input file bytes by SHA-256 and summarizes deterministic catalog rollups and structural receipt checks.",
+    "Input digests and summary counts do not authenticate source papers, establish clinical or agronomic efficacy, or constitute scientific review.",
+    "Undocumented denominators and missing outcome domains remain undocumented in this catalog, never zero or absent in primary sources."
+  ],
+  "plant_addendum": {
+    "addendum_entries": 3,
+    "correction_pmids": [
+      "40275090"
+    ],
+    "entries_with_corrections": 1,
+    "guide_design_or_protocol_provided": false,
+    "linked_corrections": 1,
+    "schema": "baseevidence-plant-addendum/1",
+    "substitutes_for_environmental_control": false
+  },
+  "receipt_verification": {
+    "schema": "baseevidence-receipt-verification/1",
+    "status": "receipt_integrity_reported_not_retrieved",
+    "totals": {
+      "failed": 0,
+      "receipts": 20,
+      "verified": 20
+    }
+  },
+  "rollup_pin": {
+    "domain_rollup_sha256": "0373c0861d8019452e34b9c729861c8a0cf29452aaf8359279b133a2dbc26b1d",
+    "schema": "outcome-domain-rollup/1"
+  },
+  "schema": "baseevidence-desk-receipt/1",
+  "status": "deterministic_evidence_inventory_receipt_not_scientific_review",
+  "summary": {
+    "counts_by_all_schema_stages": {
+      "animal": 7,
+      "human_case": 1,
+      "human_cells": 7,
+      "human_cohort": 2,
+      "human_trial": 3,
+      "plant": 3,
+      "synthetic": 0
+    },
+    "counts_by_stage": {
+      "animal": 7,
+      "human_case": 1,
+      "human_cells": 7,
+      "human_cohort": 2,
+      "human_trial": 3,
+      "plant": 3
+    },
+    "domains": 11,
+    "observations": 54,
+    "observations_with_independent_unit_count": 27,
+    "observations_with_undocumented_independent_unit_count": 27,
+    "plant_correction_link_count": 1,
+    "populated_stage_count": 6,
+    "studies": 23
+  }
+}

@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 ROOT = Path(__file__).resolve().parents[1]
 
 KINDS = {
+    "source_inventory": "Source-linked evidence inventory",
     "research_plan": "Research objectives and plan",
     "source_data_reanalysis": "Published data reanalysis",
     "observational_reanalysis": "Observational data reanalysis",
@@ -137,6 +138,11 @@ def catalog(repo_root, catalog_path=None):
         errors = list(_artifact_failures(repo_root, row["artifacts"]))
         card = {key: row[key] for key in ["id", "title", "topic", "updated_on", "evidence_kind"]}
         card.update(evidence_label=KINDS[row["evidence_kind"]], available=not errors)
+        card["artifact_integrity"] = {
+            "matched": len(row["artifacts"]) - len(errors),
+            "declared": len(row["artifacts"]),
+        }
+        card["scientific_review"] = "unrecorded_in_catalog"
         if errors:
             card.update(title="Progress entry needs review", unavailable_artifact_ids=errors,
                         message="Files changed or are unavailable. This summary is withheld until its catalog is reviewed.")

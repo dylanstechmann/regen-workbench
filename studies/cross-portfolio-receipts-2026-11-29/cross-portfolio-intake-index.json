@@ -1,0 +1,629 @@
+{
+  "bytes_verified": true,
+  "confirmatory_claim_allowed": false,
+  "entries": [
+    {
+      "intake": {
+        "adapter": "baseevidence-desk-receipt/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "dna_base_editing_evidence",
+        "enforced_boundaries": {
+          "clinical_or_agronomic_efficacy_established": false,
+          "guide_design_provided": false,
+          "human_benefit_or_rejuvenation_assessed": false,
+          "personal_genome_accepted": false,
+          "scientific_review": "not_established_by_this_tool"
+        },
+        "input_pins": {
+          "domain_rollup_schema": "outcome-domain-rollup/1",
+          "domain_rollup_sha256": "0373c0861d8019452e34b9c729861c8a0cf29452aaf8359279b133a2dbc26b1d",
+          "outcomes_sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f",
+          "plant_addendum_sha256": "bffc1c0e10a1daa4ee3d374d4dacef9c87bcde2fa93da81ac6663b0994917880",
+          "studies_sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 2462,
+        "receipt_filename": "base-editing-desk-receipt.json",
+        "receipt_sha256": "8d96221cc887521ec5ac2d4bfc6c96cc972417241fdd4abcb609f74fd14a022e",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "base-editing-evidence",
+        "source_schema": "baseevidence-desk-receipt/1",
+        "summary": {
+          "counts_by_stage": {
+            "animal": 7,
+            "human_case": 1,
+            "human_cells": 7,
+            "human_cohort": 2,
+            "human_trial": 3,
+            "plant": 3
+          },
+          "domains": 11,
+          "observations": 54,
+          "observations_with_independent_unit_count": 27,
+          "observations_with_undocumented_independent_unit_count": 27,
+          "plant_addendum": {
+            "addendum_entries": 3,
+            "correction_pmids": [
+              "40275090"
+            ],
+            "entries_with_corrections": 1,
+            "linked_corrections": 1,
+            "schema": "baseevidence-plant-addendum/1"
+          },
+          "plant_correction_link_count": 1,
+          "populated_stage_count": 6,
+          "source_receipts_failed": 0,
+          "source_receipts_verified": 20,
+          "studies": 23
+        }
+      },
+      "receipt_bytes": 2462,
+      "receipt_path": "base-editing-desk-receipt.json",
+      "receipt_sha256": "8d96221cc887521ec5ac2d4bfc6c96cc972417241fdd4abcb609f74fd14a022e"
+    },
+    {
+      "intake": {
+        "adapter": "bioprinting-workbench/inert-custody-receipt/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "bioprinting_inert_custody",
+        "enforced_boundaries": {
+          "biologicalMaterialPresent": false,
+          "carrierClass": "inert_simulation_record",
+          "clinicalOrSurgicalRelease": false,
+          "humanReviewRequired": true,
+          "robotActuationAuthorized": false,
+          "scientific_review": "not_established_by_this_tool"
+        },
+        "input_pins": {
+          "artifact_bytes": 1899,
+          "artifact_schema": "synthetic-oxygen-profile/1",
+          "artifact_sha256": "ed74a28a42374f21110409dbcb07eafc1d1a3ff0161f8605f12506f18e8e454d"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 544,
+        "receipt_filename": "bioprint-slab-custody-receipt.json",
+        "receipt_sha256": "f40d54d71ad6e367de4580af97b408f7a1b7f6aa178554c8aefa8ef0b61d6ada",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "bioprinting-workbench",
+        "source_schema": "bioprinting-workbench/inert-custody-receipt/1",
+        "summary": {
+          "artifact_bytes": 1899,
+          "artifact_schema": "synthetic-oxygen-profile/1",
+          "canonicalization": "sorted-json-lf/1",
+          "handoff_id": "oxygen-slab-ed74a28a4237",
+          "producer": "bioprinting-workbench",
+          "verification_method": "sha256"
+        }
+      },
+      "receipt_bytes": 544,
+      "receipt_path": "bioprint-slab-custody-receipt.json",
+      "receipt_sha256": "f40d54d71ad6e367de4580af97b408f7a1b7f6aa178554c8aefa8ef0b61d6ada"
+    },
+    {
+      "intake": {
+        "adapter": "humanoid-robotics/readiness-audit/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "humanoid_inert_logistics_simulation",
+        "enforced_boundaries": {
+          "eligible_for_fabrication": false,
+          "inert_simulation_logistics_only": true,
+          "manufacturing_release": false,
+          "physical_operation_authorized": false,
+          "scientific_review": "not_established_by_this_tool",
+          "scope": "simulation_only"
+        },
+        "input_pins": {
+          "evidence": {
+            "bunker_quality_gates": {
+              "actual_sha256": "d74176e2b6d8572a4263d1823bcd95c182125e44224470a72f21f6dcdfcdc485",
+              "artifact": "projects/bunker01/construction/quality-gates.csv",
+              "expected_sha256": "d74176e2b6d8572a4263d1823bcd95c182125e44224470a72f21f6dcdfcdc485",
+              "project": "open-construction-equipment",
+              "verified": true
+            },
+            "hardware_reference": {
+              "actual_sha256": "531ed0c63f7e2f8185f4e4377c10a43ec9e86670d1d0763c5167df54252e89d4",
+              "artifact": "configs/hardware_reference.json",
+              "expected_sha256": "531ed0c63f7e2f8185f4e4377c10a43ec9e86670d1d0763c5167df54252e89d4",
+              "project": "machine-cad-agent",
+              "verified": true
+            },
+            "pocket_pal_config": {
+              "actual_sha256": "9823e7208c01e831d9792b1005614dce90d960b28d7627dd8aad990602d3aeeb",
+              "artifact": "configs/pocket_pal.json",
+              "expected_sha256": "9823e7208c01e831d9792b1005614dce90d960b28d7627dd8aad990602d3aeeb",
+              "project": "machine-cad-agent",
+              "verified": true
+            },
+            "robot_profile": {
+              "actual_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+              "artifact": "robots/pocket-pal/profile.json",
+              "expected_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+              "project": "humanoid-robotics",
+              "verified": true
+            }
+          }
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 27354,
+        "receipt_filename": "humanoid-readiness-audit-receipt.json",
+        "receipt_sha256": "1700e2dce46dc3a9f85170a51abb864a9ef3ed52db653b299dc457948042c197",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "humanoid-robotics",
+        "source_schema": "humanoid-robotics/readiness-audit/1",
+        "summary": {
+          "audit_kind": "readiness_gates",
+          "blocker_count": 42,
+          "check_id": "pocket-pal-stage-0-to-4-readiness",
+          "eligible_for_fabrication": false,
+          "eligible_for_simulation_rehearsal": true,
+          "integrity_blocker_count": 0,
+          "robot_id": "pocket-pal",
+          "status": "simulation_rehearsal_only_fabrication_blocked",
+          "total_evidence_pins": 4,
+          "unresolved_site_construction_gates": 15,
+          "verified_evidence_pins": 4
+        }
+      },
+      "receipt_bytes": 27354,
+      "receipt_path": "humanoid-readiness-audit-receipt.json",
+      "receipt_sha256": "1700e2dce46dc3a9f85170a51abb864a9ef3ed52db653b299dc457948042c197"
+    },
+    {
+      "intake": {
+        "adapter": "humanoid-robotics/task-audit/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "humanoid_inert_logistics_simulation",
+        "enforced_boundaries": {
+          "inert_simulation_logistics_only": true,
+          "manufacturing_release": false,
+          "physical_operation_authorized": false,
+          "scientific_review": "not_established_by_this_tool"
+        },
+        "input_pins": {
+          "evidence": {
+            "course_schedule": {
+              "actual_sha256": "e0349973267b5f41c481525ddca15c889ddc170ff7e5e64e5733ea72c0a7a5af",
+              "artifact": "content/courses/robotics/labs/humanoid-workspace.csv",
+              "expected_sha256": "e0349973267b5f41c481525ddca15c889ddc170ff7e5e64e5733ea72c0a7a5af",
+              "project": "uniStemCourseSimulators",
+              "verified": true
+            },
+            "robot_profile": {
+              "actual_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+              "artifact": "robots/pocket-pal/profile.json",
+              "expected_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+              "project": "humanoid-robotics",
+              "verified": true
+            },
+            "scheduling_sweep": {
+              "actual_sha256": "7713631cf961e46e3f84dfb4aae886452ce4535a83f316cb5650892dd2ab279a",
+              "artifact": "evidence/scheduling-sweep.json",
+              "expected_sha256": "7713631cf961e46e3f84dfb4aae886452ce4535a83f316cb5650892dd2ab279a",
+              "project": "portfolio-operations-2026-11-29",
+              "verified": true
+            },
+            "storyboard": {
+              "actual_sha256": "828b2733913e262f2994d97b2a70a675db85068d73533fc805cfb7b746fc0336",
+              "artifact": "examples/field-inventory-handoff.json",
+              "expected_sha256": "828b2733913e262f2994d97b2a70a675db85068d73533fc805cfb7b746fc0336",
+              "project": "machine-cad-agent",
+              "verified": true
+            }
+          }
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 1873,
+        "receipt_filename": "humanoid-task-audit-receipt.json",
+        "receipt_sha256": "29ca2e0f5a910fa1e18e253f4b9c8c9af998109e5005de4628a1045b074509cd",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "humanoid-robotics",
+        "source_schema": "humanoid-robotics/task-audit/1",
+        "summary": {
+          "audit_kind": "task_rehearsal",
+          "blocker_count": 0,
+          "booking": {
+            "end_minute": 690.0,
+            "scenario": "one_surplus_interval",
+            "start_minute": 660.0
+          },
+          "energy": {
+            "credited_kwh": 1.0,
+            "requested_kwh": 1.0
+          },
+          "robot_id": "pocket-pal",
+          "site": "synthetic-earth-farm",
+          "status": "eligible_for_simulated_rehearsal",
+          "task_id": "earth-farm-inert-tote-handoff",
+          "total_evidence_pins": 4,
+          "verified_evidence_pins": 4,
+          "zone": "C"
+        }
+      },
+      "receipt_bytes": 1873,
+      "receipt_path": "humanoid-task-audit-receipt.json",
+      "receipt_sha256": "29ca2e0f5a910fa1e18e253f4b9c8c9af998109e5005de4628a1045b074509cd"
+    },
+    {
+      "intake": {
+        "adapter": "humanoid-robotics/variant-audit/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "humanoid_inert_logistics_simulation",
+        "enforced_boundaries": {
+          "inert_simulation_logistics_only": true,
+          "manufacturing_release": false,
+          "physical_operation_authorized": false,
+          "scientific_review": "not_established_by_this_tool",
+          "scope": "simulation_only"
+        },
+        "input_pins": {
+          "evidence": {
+            "course_schedule": {
+              "actual_sha256": "e0349973267b5f41c481525ddca15c889ddc170ff7e5e64e5733ea72c0a7a5af",
+              "artifact": "content/courses/robotics/labs/humanoid-workspace.csv",
+              "expected_sha256": "e0349973267b5f41c481525ddca15c889ddc170ff7e5e64e5733ea72c0a7a5af",
+              "project": "uniStemCourseSimulators",
+              "verified": true
+            },
+            "robot_profile": {
+              "actual_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+              "artifact": "robots/pocket-pal/profile.json",
+              "expected_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+              "project": "humanoid-robotics",
+              "verified": true
+            },
+            "variant_comparison": {
+              "actual_sha256": "c35a2f2e17d88de70e847a3f8e0b1ba78f269a9763ab6200eed0a42f91f96337",
+              "artifact": "examples/variant-comparison-inert-transfer.json",
+              "expected_sha256": "c35a2f2e17d88de70e847a3f8e0b1ba78f269a9763ab6200eed0a42f91f96337",
+              "project": "machine-cad-agent",
+              "verified": true
+            }
+          }
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 4402,
+        "receipt_filename": "humanoid-variant-audit-receipt.json",
+        "receipt_sha256": "18a18a4a57718ad63d48c18e067b090725f57a20e7c595a67d7e3c9e970b1aa1",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "humanoid-robotics",
+        "source_schema": "humanoid-robotics/variant-audit/1",
+        "summary": {
+          "all_checked_poses_zero": true,
+          "audit_kind": "variant_comparison",
+          "blocker_count": 0,
+          "comparison_id": "pocket-pal-inert-transfer-variants",
+          "robot_id": "pocket-pal",
+          "status": "eligible_for_simulated_comparison",
+          "total_evidence_pins": 3,
+          "variant_count": 3,
+          "variant_ids": [
+            "manual_fixture",
+            "stationary_arm",
+            "pocket_pal_humanoid"
+          ],
+          "verified_evidence_pins": 3
+        }
+      },
+      "receipt_bytes": 4402,
+      "receipt_path": "humanoid-variant-audit-receipt.json",
+      "receipt_sha256": "18a18a4a57718ad63d48c18e067b090725f57a20e7c595a67d7e3c9e970b1aa1"
+    },
+    {
+      "intake": {
+        "adapter": "iris-color-without-contacts/desk-receipt/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "iris_pigment_washout_simulation",
+        "enforced_boundaries": {
+          "human_intervention_authorized": false,
+          "isotope_readout_field": "old_fraction",
+          "isotope_readout_mandatory": true,
+          "owner_wet_lab_gates_pending": true,
+          "pooled_statistics_reported": false,
+          "scientific_review": "not_established_by_this_tool",
+          "wilson_intervals_reported": false
+        },
+        "input_pins": {
+          "evidence_gap_matrix_sha256": "8ca4c4adc376c886256806d39aa78e94068d2d26353990b5fa484edd8d5ea9d7",
+          "paired_washout_assumptions_sha256": "c16af9c21afaea313eb5bead6d229f67eb7c3e42b98c1e69378d19c81dc9ef3f",
+          "paired_washout_receipt_sha256": "1d148ac8e49a084824f42fedce94dfd74e1d621ce5d569e12329999ada575082",
+          "paired_washout_results_sha256": "15b93eb9598093d710c57f0074604968c39dd5fecc1f778e75523a8d2ad3a11d",
+          "strata_fixture_sha256": "c4571e17852ba2775b478118ab6b42440d6c17e6c7a6cf7e5e3e01a59e2aa974"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 12621,
+        "receipt_filename": "iris-desk-receipt.json",
+        "receipt_sha256": "5f1c695deda2cfda6da9b0aa8e0b7e9cfe77d24ab65253cbb5b426a07646165b",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "iris-color-without-contacts",
+        "source_schema": "iris-color-without-contacts/desk-receipt/1",
+        "summary": {
+          "concentration_ladder_policy": {
+            "compound": "TPC2-A1-P",
+            "ec50_anchor_uM": 10.5,
+            "ladder_uM": [
+              1.05,
+              105.0
+            ],
+            "upper_end_status": "exploratory_pending_solubility_cytotoxicity_gate"
+          },
+          "paired_washout_per_scenario_counts": [
+            {
+              "pairs_in_any_design": 9,
+              "scenario_id": "ratio_1_00",
+              "shared_evaluable_pairs": 4,
+              "true_synthetic_ratio": 1.0,
+              "unevaluable_within_shared_pairs": 0
+            },
+            {
+              "pairs_in_any_design": 9,
+              "scenario_id": "ratio_1_25",
+              "shared_evaluable_pairs": 4,
+              "true_synthetic_ratio": 1.25,
+              "unevaluable_within_shared_pairs": 0
+            },
+            {
+              "pairs_in_any_design": 9,
+              "scenario_id": "ratio_1_50",
+              "shared_evaluable_pairs": 4,
+              "true_synthetic_ratio": 1.5,
+              "unevaluable_within_shared_pairs": 0
+            },
+            {
+              "pairs_in_any_design": 9,
+              "scenario_id": "ratio_2_00",
+              "shared_evaluable_pairs": 4,
+              "true_synthetic_ratio": 2.0,
+              "unevaluable_within_shared_pairs": 0
+            }
+          ],
+          "paired_washout_scenario_count": 4,
+          "pooled_statistics_reported": false,
+          "strata_audit_scenario_count": 3,
+          "strata_per_scenario_counts": [
+            {
+              "compound_arm": "KT-939_vs_thiamidol_synthetic",
+              "counts": {
+                "evaluable": 3,
+                "missing": 2,
+                "total_strata_records": 6,
+                "unevaluable": 1
+              },
+              "scenario_id": "kt939_thiamidol_ratio_1_50_boundary"
+            },
+            {
+              "compound_arm": "TPC2-A1-P_synthetic",
+              "counts": {
+                "evaluable": 2,
+                "missing": 1,
+                "total_strata_records": 5,
+                "unevaluable": 2
+              },
+              "scenario_id": "tpc2_a1_p_ladder_1_05_to_105uM_exploratory"
+            },
+            {
+              "compound_arm": "KT-939_vs_thiamidol_synthetic",
+              "counts": {
+                "evaluable": 1,
+                "missing": 1,
+                "total_strata_records": 4,
+                "unevaluable": 2
+              },
+              "scenario_id": "paired_washout_qc_and_uncollected_controls"
+            }
+          ],
+          "synthetic_only": true,
+          "wilson_intervals_reported": false
+        }
+      },
+      "receipt_bytes": 12621,
+      "receipt_path": "iris-desk-receipt.json",
+      "receipt_sha256": "5f1c695deda2cfda6da9b0aa8e0b7e9cfe77d24ab65253cbb5b426a07646165b"
+    },
+    {
+      "intake": {
+        "adapter": "organoid-oxygen-lab/mesh-sensitivity/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "organoid_oxygen_numerical_verification",
+        "enforced_boundaries": {
+          "biological_calibration_established": false,
+          "not_a_pump_flow": true,
+          "not_biological_calibration": true,
+          "not_physical_equivalence": true,
+          "numerical_discretization_only": true,
+          "scientific_review": "not_established_by_this_tool",
+          "threshold_not_hypoxia": true
+        },
+        "input_pins": {
+          "input_sha256": null,
+          "parameters_sha256": "39baa3b3b1606e5a52829a03af4c4c0c6a766669ef70fce00ed7a85ca8757f1c"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 9770,
+        "receipt_filename": "oxygen-mesh-sensitivity.json",
+        "receipt_sha256": "6cc3a13033756033e99cadb0df9141ae07547c2bcc4c1100904857ec280286c8",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "organoid-oxygen-lab",
+        "source_schema": "organoid-oxygen-lab/mesh-sensitivity/1",
+        "summary": {
+          "geometry": "sphere",
+          "l1_monotone_nonincreasing": true,
+          "l2_monotone_nonincreasing": true,
+          "linf_monotone_nonincreasing": true,
+          "max_surface_influx_conservation_residual": 6.751669692544076e-13,
+          "nodes": [
+            41,
+            81,
+            161,
+            321
+          ],
+          "observed_convergence_orders": [
+            {
+              "coarse_nodes": 41,
+              "fine_nodes": 81,
+              "observed_order_l1_mol_m3": 2.0497853878959895,
+              "observed_order_l2_mol_m3": 2.0503902426885814,
+              "observed_order_linf_mol_m3": 1.9723998794647981
+            },
+            {
+              "coarse_nodes": 81,
+              "fine_nodes": 161,
+              "observed_order_l1_mol_m3": 2.2222650916718805,
+              "observed_order_l2_mol_m3": 2.1986738750261905,
+              "observed_order_linf_mol_m3": 1.9073597713567507
+            }
+          ],
+          "radius_um": 300.0,
+          "reference_core_oxygen_mol_m3": 0.007895567626823509,
+          "reference_nodes": 321,
+          "reference_surface_oxygen_mol_m3": 0.11571332894582274
+        }
+      },
+      "receipt_bytes": 9770,
+      "receipt_path": "oxygen-mesh-sensitivity.json",
+      "receipt_sha256": "6cc3a13033756033e99cadb0df9141ae07547c2bcc4c1100904857ec280286c8"
+    },
+    {
+      "intake": {
+        "adapter": "organoid-oxygen-lab/phenotyping-size-sensitivity/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "organoid_phenotyping_to_oxygen_sensitivity",
+        "enforced_boundaries": {
+          "biological_calibration_established": false,
+          "illustrative_uncalibrated_kinetics": true,
+          "not_a_hypoxia_or_viability_claim": true,
+          "not_a_pump_flow": true,
+          "scientific_review": "not_established_by_this_tool",
+          "shape_assumption_explicit_not_verified_3d_geometry": true
+        },
+        "input_pins": {
+          "input_schema": "organoid-size-interval-handoff/1",
+          "input_sha256": "4de5aab6fe4e815f062267cdcb656166689893e79689efafd2154a9fd5c68ecb",
+          "kinetic_parameters_sha256": "1ca22d4a70dc27a4cd475384083ba1c97eb0ffdf34c35e75714860a43974144f"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 7039,
+        "receipt_filename": "oxygen-phenotyping-size-sensitivity.json",
+        "receipt_sha256": "ca4e6870a3da73d7014380da518ac597af8027c5f71e7ef31d7bf51569817576",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "organoid-oxygen-lab",
+        "source_schema": "organoid-oxygen-lab/phenotyping-size-sensitivity/1",
+        "summary": {
+          "calibration_verified": false,
+          "core_oxygen_mol_m3": {
+            "lower_at_max_radius": 0.0001603692509979356,
+            "median_radius": 0.007894986339673704,
+            "span_mol_m3": 0.07828779208510386,
+            "upper_at_min_radius": 0.0784481613361018
+          },
+          "development_only": true,
+          "fraction_volume_below_anoxic_threshold": {
+            "anoxic_threshold_mol_m3": 0.001,
+            "max": 0.030517578125,
+            "median_radius": 0.0,
+            "min": 0.0
+          },
+          "fraction_volume_below_reporting_threshold": {
+            "max": 0.29077539062500013,
+            "median_radius": 0.06104663085937502,
+            "min": 0.0,
+            "reporting_threshold_mol_m3": 0.02
+          },
+          "radius_interval_um": {
+            "max": 400.01956580164466,
+            "median": 300.00459486187737,
+            "min": 200.03842733819093
+          },
+          "scale_provenance": "synthetic_test_scale_uncalibrated",
+          "shape_assumption": "explicit_equivalent_circle_area_to_sphere_radius_assumption",
+          "um_per_px": 2.0
+        }
+      },
+      "receipt_bytes": 7039,
+      "receipt_path": "oxygen-phenotyping-size-sensitivity.json",
+      "receipt_sha256": "ca4e6870a3da73d7014380da518ac597af8027c5f71e7ef31d7bf51569817576"
+    }
+  ],
+  "limits": [
+    "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+    "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+    "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+  ],
+  "physical_or_clinical_authorization": false,
+  "receipt_count": 8,
+  "schema": "regen-workbench/cross-project-intake-bundle/1",
+  "scientific_review": "not_established_by_this_tool",
+  "source_repos": [
+    "base-editing-evidence",
+    "bioprinting-workbench",
+    "humanoid-robotics",
+    "iris-color-without-contacts",
+    "organoid-oxygen-lab"
+  ],
+  "source_schemas": [
+    "baseevidence-desk-receipt/1",
+    "bioprinting-workbench/inert-custody-receipt/1",
+    "humanoid-robotics/readiness-audit/1",
+    "humanoid-robotics/task-audit/1",
+    "humanoid-robotics/variant-audit/1",
+    "iris-color-without-contacts/desk-receipt/1",
+    "organoid-oxygen-lab/mesh-sensitivity/1",
+    "organoid-oxygen-lab/phenotyping-size-sensitivity/1"
+  ]
+}

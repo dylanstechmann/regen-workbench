@@ -49,6 +49,8 @@ class ProgressTests(unittest.TestCase):
     def test_matching_card_has_plain_text_downloads_and_evidence_kind(self):
         card = progress.catalog(self.root)["updates"][0]
         self.assertTrue(card["available"])
+        self.assertEqual(card["artifact_integrity"], {"matched": 2, "declared": 2})
+        self.assertEqual(card["scientific_review"], "unrecorded_in_catalog")
         self.assertEqual(card["evidence_label"], "Illustrative model")
         self.assertNotIn("path", card["artifacts"][0])
         content, mime = progress.artifact_file(self.root, "demo-model", "report")
@@ -59,6 +61,8 @@ class ProgressTests(unittest.TestCase):
         self.result.write_text('{"measured":true}\n', encoding="utf-8")
         card = progress.catalog(self.root)["updates"][0]
         self.assertFalse(card["available"])
+        self.assertEqual(card["artifact_integrity"], {"matched": 1, "declared": 2})
+        self.assertEqual(card["scientific_review"], "unrecorded_in_catalog")
         self.assertNotIn("result", card)
         self.assertNotIn("artifacts", card)
         self.assertEqual(card["title"], "Progress entry needs review")
@@ -242,8 +246,8 @@ class ProgressTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
                 self.assertNotIn(b"\r", content)
         rows = progress._document(ROOT)
-        self.assertEqual(len(rows), 27)
-        self.assertEqual(sum(len(row["artifacts"]) for row in rows), 49)
+        self.assertEqual(len(rows), 28)
+        self.assertEqual(sum(len(row["artifacts"]) for row in rows), 51)
         expected_cards = {
             "habitat-water-collection": [("collection-report", "collection-30-cycles.json", 11403,
                 "b735a2ba78f3980db2193a302210e5cc0961c8b5391d08c7e0904930022b1dbe")],
@@ -274,6 +278,17 @@ class ProgressTests(unittest.TestCase):
                            artifact["bytes_utf8_lf"], artifact["sha256_lf_text"])
                           for artifact in row["artifacts"]]
                 self.assertEqual(actual, expected)
+
+    def test_editing_inventory_counts_are_observations(self):
+        card = next(item for item in progress.catalog(ROOT)["updates"]
+                    if item["id"] == "editing-independent-unit-coverage")
+        self.assertEqual(card["evidence_label"], "Source-linked evidence inventory")
+        self.assertEqual(card["artifact_integrity"], {"matched": 2, "declared": 2})
+        body, _ = progress.artifact_file(ROOT, card["id"], "domain-rollup")
+        report = json.loads(body)
+        self.assertEqual(report["totals"]["observations_by_independent_unit_count"],
+                         {"recorded": 27, "undocumented": 27})
+        self.assertIs(report["causal_effect_estimated"], False)
 
     @unittest.skipUnless(shutil.which("node"), "Node runtime needed for frontend regression")
     def test_frontend_failed_refresh_withholds_previously_visible_results(self):

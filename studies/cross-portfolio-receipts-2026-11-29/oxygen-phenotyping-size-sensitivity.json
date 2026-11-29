@@ -1,0 +1,139 @@
+{
+  "biological_calibration_established": false,
+  "boundaries": {
+    "biological_calibration_established": false,
+    "illustrative_uncalibrated_kinetics": true,
+    "not_a_hypoxia_or_viability_claim": true,
+    "not_a_pump_flow": true,
+    "scientific_review_established": false,
+    "shape_assumption_explicit_not_verified_3d_geometry": true
+  },
+  "boundary_statements": [
+    "2D mask area does not directly establish 3D spherical geometry, radius, internal heterogeneity, or oxygen uptake.",
+    "Radius conversion relies strictly on the caller-declared explicit_equivalent_circle_area_to_sphere_radius_assumption and propagates min/median/max bounds rather than collapsing to a single point estimate.",
+    "All oxygen-model kinetic and boundary parameters (diffusivity, Vmax, Km, bath oxygen, surface transfer, reporting threshold) are illustrative_uncalibrated defaults or uncalibrated overrides.",
+    "Reported minimum sampled oxygen and below-threshold volume fractions (including near-zero/anoxic-threshold fractions) are model-only sensitivity ranges, NEVER calibrated biological hypoxia, necrosis, or viability claims.",
+    "Scientific review is not_established_by_this_tool; calibration_verified and development_only flags from the intake file are preserved as self-declared metadata without independent authentication.",
+    "not_a_pump_flow: surface mass transfer is an idealized boundary resistance, not a pump flow or perfusion specification."
+  ],
+  "evaluations": {
+    "max": {
+      "area_px2": 125676.0,
+      "biot_number": 4.000195658016446,
+      "bound_label": "max",
+      "core_oxygen_mol_m3": 0.0001603692509979356,
+      "damkohler_number": 8.000782651206812,
+      "fraction_volume_below_anoxic_threshold": 0.030517578125,
+      "fraction_volume_below_reporting_threshold": 0.29077539062500013,
+      "radius_um": 400.01956580164466,
+      "relative_mass_balance_error": 2.1333529515452406e-16,
+      "scaled_equation_residual": 2.6950021442918657e-13,
+      "surface_influx_mol_s": 3.78649752429016e-12,
+      "surface_oxygen_mol_m3": 0.10584674270818017,
+      "total_uptake_mol_s": 3.786497524290161e-12,
+      "volume_mean_oxygen_mol_m3": 0.04611626716334948
+    },
+    "median": {
+      "area_px2": 70688.0,
+      "biot_number": 3.0000459486187734,
+      "bound_label": "median",
+      "core_oxygen_mol_m3": 0.007894986339673704,
+      "damkohler_number": 4.500137846911958,
+      "fraction_volume_below_anoxic_threshold": 0.0,
+      "fraction_volume_below_reporting_threshold": 0.06104663085937502,
+      "radius_um": 300.00459486187737,
+      "relative_mass_balance_error": 6.738719311705557e-13,
+      "scaled_equation_residual": 5.5824365774196e-11,
+      "surface_influx_mol_s": 1.906587303608787e-12,
+      "surface_oxygen_mol_m3": 0.1157129169904728,
+      "total_uptake_mol_s": 1.906587303607502e-12,
+      "volume_mean_oxygen_mol_m3": 0.06826506536213887
+    },
+    "min": {
+      "area_px2": 31428.0,
+      "biot_number": 2.000384273381909,
+      "bound_label": "min",
+      "core_oxygen_mol_m3": 0.0784481613361018,
+      "damkohler_number": 2.000768620596834,
+      "fraction_volume_below_anoxic_threshold": 0.0,
+      "fraction_volume_below_reporting_threshold": 0.0,
+      "radius_um": 200.03842733819093,
+      "relative_mass_balance_error": 1.6397928190688892e-16,
+      "scaled_equation_residual": 2.029401148735112e-12,
+      "surface_influx_mol_s": 6.157741069120238e-13,
+      "surface_oxygen_mol_m3": 0.13877134771222877,
+      "total_uptake_mol_s": 6.157741069120237e-13,
+      "volume_mean_oxygen_mol_m3": 0.11446639780006237
+    }
+  },
+  "input_sha256": "4de5aab6fe4e815f062267cdcb656166689893e79689efafd2154a9fd5c68ecb",
+  "interpretation": [
+    "Because steady spherical oxygen depletion grows with radius under fixed positive uptake, the lower radius bound yields the upper bound on sampled core oxygen and the upper radius bound yields the lower bound on sampled core oxygen.",
+    "The reported core oxygen and below-threshold volume intervals capture only the propagated effect of the input radius interval under one fixed illustrative kinetic parameter set; kinetic, diffusivity, geometry, and bath uncertainties are not included.",
+    "Minimum oxygen is sampled at the innermost finite-volume shell center rather than exactly at r=0; below-threshold volume fraction uses piecewise-constant shell values against the user-selected reporting threshold."
+  ],
+  "kinetic_parameters": {
+    "anoxic_threshold_mol_m3": 0.001,
+    "bulk_oxygen_mol_m3": 0.2,
+    "diffusivity_m2_s": 2e-09,
+    "kinetics": "michaelis_menten",
+    "km_mol_m3": 0.01,
+    "reporting_threshold_mol_m3": 0.02,
+    "shells": 160,
+    "status": "illustrative_uncalibrated",
+    "transfer_m_s": 2e-05,
+    "vmax_mol_m3_s": 0.02
+  },
+  "propagated_ranges": {
+    "core_oxygen_mol_m3": {
+      "lower_at_max_radius": 0.0001603692509979356,
+      "median_radius": 0.007894986339673704,
+      "span_mol_m3": 0.07828779208510386,
+      "upper_at_min_radius": 0.0784481613361018
+    },
+    "fraction_volume_below_anoxic_threshold": {
+      "anoxic_threshold_mol_m3": 0.001,
+      "max": 0.030517578125,
+      "median_radius": 0.0,
+      "min": 0.0
+    },
+    "fraction_volume_below_reporting_threshold": {
+      "max": 0.29077539062500013,
+      "median_radius": 0.06104663085937502,
+      "min": 0.0,
+      "reporting_threshold_mol_m3": 0.02
+    }
+  },
+  "provenance": {
+    "biological_calibration_established": false,
+    "calibration_verified": false,
+    "config_sha256": null,
+    "development_only": true,
+    "input_bytes": 978,
+    "input_metadata": {
+      "notes": "Projected from organoid-phenotyping export-oxygen-size-interval (handoff_sha256=cd564fea83f39f8256c21aec51118148e0387751f91814066bbba4d5f3ede6dd, source_receipt_sha256=e31cfd065e6c2543b51358e28b7e26b6a4b56707a232a1e7550cbf00344cc626, study_plan_sha256=0aa44de454421ae64c34c7a9a2c75c22cd02bc2534dd002dc9de03707612f1ad, object_count=3, missing_frame_count=1)",
+      "source_repo": "organoid-phenotyping",
+      "specimen_id": "kidney_dev:n_objects=3:missing_frames=1:held_out_excluded"
+    },
+    "input_schema": "organoid-size-interval-handoff/1",
+    "input_sha256": "4de5aab6fe4e815f062267cdcb656166689893e79689efafd2154a9fd5c68ecb",
+    "kinetic_parameters_sha256": "1ca22d4a70dc27a4cd475384083ba1c97eb0ffdf34c35e75714860a43974144f",
+    "kinetic_parameters_status": "illustrative_uncalibrated",
+    "radius_resolution_mode": "equivalent_radius_um_verified_against_area_px2",
+    "scale_provenance": "synthetic_test_scale_uncalibrated",
+    "scientific_review": "not_established_by_this_tool",
+    "shape_assumption": "explicit_equivalent_circle_area_to_sphere_radius_assumption",
+    "um_per_px": 2.0
+  },
+  "radius_interval_um": {
+    "max": 400.01956580164466,
+    "median": 300.00459486187737,
+    "min": 200.03842733819093
+  },
+  "schema": "organoid-oxygen-lab/phenotyping-size-sensitivity/1",
+  "scientific_review": "not_established_by_this_tool",
+  "software": {
+    "oxygenlab": "0.1.0"
+  },
+  "synthetic": true
+}

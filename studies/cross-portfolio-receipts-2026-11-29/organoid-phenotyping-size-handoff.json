@@ -1,0 +1,58 @@
+{
+  "area_px2_bounds": {
+    "max": 125676.0,
+    "median": 70688.0,
+    "min": 31428.0
+  },
+  "biological_claim_allowed": false,
+  "calibration_record": null,
+  "calibration_verified": false,
+  "caveats": [
+    "2D mask area does not measure 3D sphericity, z-thickness, hollow lumen geometry, or biological oxygen uptake.",
+    "Equivalent-circle radii are computed via sqrt(area_px2 / pi) * um_per_px under an explicit equivalent-circle-to-sphere-radius assumption and are sensitivity-analysis inputs only.",
+    "Physical scale um_per_px is caller-supplied with recorded scale_provenance; calibration_verified remains false unless backed by an external calibration record, and magnification never establishes pixel scale.",
+    "Held-out biological-unit groups from the frozen study plan are excluded; missing, failed, and pending-annotation frames are counted explicitly and never interpolated.",
+    "Descriptive min/median/max bounds across nested development objects are not independent donor confidence intervals and establish no viability, maturation, hypoxia, or regenerative-potency claim."
+  ],
+  "confirmatory_claim_allowed": false,
+  "development_frame_counts": {
+    "failed": 0,
+    "frames_without_image": 1,
+    "measured": 3,
+    "missing": 1,
+    "pending_annotation": 0,
+    "total": 4
+  },
+  "development_group_count": 1,
+  "development_group_ids": [
+    "kidney_dev"
+  ],
+  "development_only": true,
+  "development_specimen_count_with_objects": 3,
+  "equivalent_radius_um_bounds": {
+    "max": 400.01956580164466,
+    "median": 300.00459486187737,
+    "min": 200.03842733819093
+  },
+  "grouping_field": "biological_unit_id",
+  "grouping_unit": "synthetic source group",
+  "held_out_group_count": 1,
+  "held_out_groups_excluded": true,
+  "measurements_sha256": "a41d13881d4cf59dbf07f10c2ed1a50bb7ba5c2cf8ae8c39dc95313cd664c62f",
+  "missing_frame_count": 1,
+  "object_count": 3,
+  "object_geometry_source": "objects.csv",
+  "objects_sha256": "2d5a4c977cae50c1100757f6872b7a6f3f52d4dc5337db98e0cb446e41677721",
+  "producer": {
+    "code_revision": null,
+    "tool": "organoid-phenotyping",
+    "version": "0.1.0"
+  },
+  "scale_provenance": "synthetic_test_scale_uncalibrated",
+  "schema": "organoid-size-interval-handoff/1",
+  "schema_version": 1,
+  "shape_assumption": "explicit_equivalent_circle_area_to_sphere_radius_assumption",
+  "source_receipt_sha256": "e31cfd065e6c2543b51358e28b7e26b6a4b56707a232a1e7550cbf00344cc626",
+  "study_plan_sha256": "0aa44de454421ae64c34c7a9a2c75c22cd02bc2534dd002dc9de03707612f1ad",
+  "um_per_px": 2.0
+}

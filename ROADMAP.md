@@ -260,6 +260,24 @@ validation only, not a life-support, gestation or biological result. Next:
 replace invented site inputs with measured, provenance-recorded data and
 qualified engineering review.
 
+**Cross-project evidence receipt intake (2026-11-29, agent-run):**
+`tools/cross_project_receipts.py` adds a standard-library-only verifier and
+SHA-256 bundler (`regen-workbench/cross-project-intake/1`) for five sibling
+receipt families: `base-editing-evidence` (`baseevidence-desk-receipt/1`),
+`iris-color-without-contacts` (`iris-color-without-contacts/desk-receipt/1`),
+`organoid-oxygen-lab` (`mesh-sensitivity/1` and
+`phenotyping-size-sensitivity/1`, including the live `organoid-phenotyping`
+size-interval chain), `bioprinting-workbench` (`inert-custody-receipt/1`), and
+`humanoid-robotics` (`task-audit/1`, `readiness-audit/1`, `variant-audit/1`).
+It enforces regular non-symlink bounded reads, duplicate-key rejection, finite
+numbers, and producer epistemic guardrails, keeping `scientific_review:
+not_established_by_this_tool`, `confirmatory_claim_allowed: false`, and
+`physical_or_clinical_authorization: false` on every record. The additive
+snapshot `studies/cross-portfolio-receipts-2026-11-29/` pins eight live
+agent-run receipts in `cross-portfolio-intake-index.json` while leaving the
+28 curated ResearchDesk progress cards and pinned `domain-rollup.json`
+untouched.
+
 ## Development sequence
 
 1. **Questions and eligible inputs:** D1–D3/R1/R4 scientific revisions,

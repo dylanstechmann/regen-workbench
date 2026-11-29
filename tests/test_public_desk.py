@@ -55,6 +55,11 @@ class PublicDeskTests(unittest.TestCase):
             path.write_text("PRIVATE SENTINEL", encoding="utf-8")
         result = public.build(self.output, repo_root=self.repo, revision=REVISION)
         self.assertEqual(result["artifacts"], 1)
+        page = (self.output / "index.html").read_text(encoding="utf-8")
+        self.assertIn("1 of 1 artifact digests match at export", page)
+        self.assertIn("Scientific review is unrecorded in this catalog", page)
+        manifest = json.loads((self.output / "catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["updates"][0]["artifact_integrity"], {"matched": 1, "declared": 1})
         self.assertEqual(result["files"], 7)
         exported = list(self.output.rglob("*"))
         self.assertFalse(any("PRIVATE SENTINEL" in p.read_text(encoding="utf-8") for p in exported if p.is_file()))
@@ -122,7 +127,7 @@ class PublicDeskTests(unittest.TestCase):
     def test_all_public_files_work_beneath_a_project_site_subdirectory(self):
         public.build(self.output, repo_root=ROOT, revision=REVISION)
         catalog = json.loads((self.output / "catalog.json").read_text(encoding="utf-8"))
-        self.assertEqual(catalog["count"], 27)
+        self.assertEqual(catalog["count"], 28)
         for path in self.output.rglob("*.html"):
             parser = Links()
             parser.feed(path.read_text(encoding="utf-8"))

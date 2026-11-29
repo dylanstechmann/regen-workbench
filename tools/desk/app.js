@@ -51,6 +51,11 @@ function renderProgress() {
   for (const row of rows) {
     const card = el('article',null,'model-bench-card');
     card.append(badge(row.evidence_label),el('h3',row.title),el('p',`${row.topic} · ${row.updated_on}`,'boundary'));
+    const integrity = row.artifact_integrity;
+    const integrityText = integrity
+      ? `${integrity.matched} of ${integrity.declared} artifact digests match.`
+      : 'Artifact digest summary is unavailable.';
+    card.append(el('p', `${integrityText} Scientific review is unrecorded in this catalog.`, 'boundary'));
     if (!row.available) {
       card.append(el('p',row.message,'boundary'));
     } else {

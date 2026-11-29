@@ -1,0 +1,716 @@
+{
+  "schema": "outcome-domain-rollup/1",
+  "status": "source_linked_domain_coverage_rollup",
+  "functional_rescue_inferred": false,
+  "causal_effect_estimated": false,
+  "domains": [
+    {
+      "domain": "adverse_events",
+      "studies": 23,
+      "source_outcome_recorded": 7,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 16,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [
+          "cps1-original-adverse-events",
+          "car-t-pik3cd-safety-panels",
+          "yolt101-adverse-events"
+        ],
+        "source_reports_signal": [
+          "progeria-necropsy-liver-tumors",
+          "clonal-hematopoiesis-adverse-associations",
+          "verve102-adverse-events",
+          "beacon-adverse-events"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "source_outcome_recorded",
+        "progeria-mice-2021": "source_outcome_recorded",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "no_catalog_row",
+        "kcnj13-retina-2023": "no_catalog_row",
+        "abe8e-y149v-2026": "no_catalog_row",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "source_outcome_recorded",
+        "clonal-hematopoiesis-2014": "source_outcome_recorded",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "no_catalog_row",
+        "pcsk9-vereve102-humans-2026": "source_outcome_recorded",
+        "pcsk9-yolt101-humans-2026": "source_outcome_recorded",
+        "sickle-beacon-risto-2026": "source_outcome_recorded"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "cps1-original-adverse-events",
+          "progeria-necropsy-liver-tumors",
+          "clonal-hematopoiesis-adverse-associations",
+          "verve102-adverse-events",
+          "yolt101-adverse-events",
+          "beacon-adverse-events"
+        ],
+        "undocumented": [
+          "car-t-pik3cd-safety-panels"
+        ]
+      }
+    },
+    {
+      "domain": "clinical_function",
+      "studies": 23,
+      "source_outcome_recorded": 4,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 19,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [
+          "beacon-no-severe-vocs"
+        ],
+        "source_reports_signal": [
+          "cps1-clinical-response",
+          "verve102-biomarker-reductions",
+          "yolt101-biomarker-reductions"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "source_outcome_recorded",
+        "progeria-mice-2021": "no_catalog_row",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "no_catalog_row",
+        "kcnj13-retina-2023": "no_catalog_row",
+        "abe8e-y149v-2026": "no_catalog_row",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "no_catalog_row",
+        "clonal-hematopoiesis-2014": "no_catalog_row",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "no_catalog_row",
+        "pcsk9-vereve102-humans-2026": "source_outcome_recorded",
+        "pcsk9-yolt101-humans-2026": "source_outcome_recorded",
+        "sickle-beacon-risto-2026": "source_outcome_recorded"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "cps1-clinical-response",
+          "verve102-biomarker-reductions",
+          "yolt101-biomarker-reductions",
+          "beacon-no-severe-vocs"
+        ],
+        "undocumented": []
+      }
+    },
+    {
+      "domain": "clonal_behavior",
+      "studies": 23,
+      "source_outcome_recorded": 1,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 22,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [],
+        "source_reports_signal": [
+          "clonal-hematopoiesis-age-prevalence"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "no_catalog_row",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "no_catalog_row",
+        "kcnj13-retina-2023": "no_catalog_row",
+        "abe8e-y149v-2026": "no_catalog_row",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "no_catalog_row",
+        "clonal-hematopoiesis-2014": "source_outcome_recorded",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "no_catalog_row",
+        "pcsk9-vereve102-humans-2026": "no_catalog_row",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "no_catalog_row"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "clonal-hematopoiesis-age-prevalence"
+        ],
+        "undocumented": []
+      }
+    },
+    {
+      "domain": "delivery",
+      "studies": 23,
+      "source_outcome_recorded": 2,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 21,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [],
+        "source_reports_signal": [
+          "pcsk9-primates-single-dose-delivery",
+          "pcsk9-macaques-lnp-editing",
+          "pcsk9-macaques-organ-distribution"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "no_catalog_row",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "no_catalog_row",
+        "kcnj13-retina-2023": "no_catalog_row",
+        "abe8e-y149v-2026": "no_catalog_row",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "no_catalog_row",
+        "clonal-hematopoiesis-2014": "no_catalog_row",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "source_outcome_recorded",
+        "pcsk9-macaques-2021": "source_outcome_recorded",
+        "pcsk9-vereve102-humans-2026": "no_catalog_row",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "no_catalog_row"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "pcsk9-macaques-lnp-editing",
+          "pcsk9-macaques-organ-distribution"
+        ],
+        "undocumented": [
+          "pcsk9-primates-single-dose-delivery"
+        ]
+      }
+    },
+    {
+      "domain": "dna_product",
+      "studies": 23,
+      "source_outcome_recorded": 11,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 12,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [
+          "progeria-liver-snv-composition"
+        ],
+        "source_reports_signal": [
+          "progeria-molecular-correction",
+          "cbe-engineering-offtarget-reduction",
+          "col7a1-rdeb-allele-correction",
+          "kcnj13-mouse-rpe-editing",
+          "plant-cbe-on-target-conversion",
+          "tyr-ipsc-cas9-correction",
+          "rice-seedcoat-cbe-method",
+          "beacon-ontarget-alleles",
+          "cbe2016-target-conversion",
+          "abe2017-target-conversion",
+          "prime2019-search-replace"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "source_outcome_recorded",
+        "abe-2017": "source_outcome_recorded",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "source_outcome_recorded",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "source_outcome_recorded",
+        "cbe-fidelity-2020": "source_outcome_recorded",
+        "col7a1-rdeb-2022": "source_outcome_recorded",
+        "kcnj13-retina-2023": "source_outcome_recorded",
+        "abe8e-y149v-2026": "no_catalog_row",
+        "plant-cbe-2017": "source_outcome_recorded",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "no_catalog_row",
+        "clonal-hematopoiesis-2014": "no_catalog_row",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "source_outcome_recorded",
+        "rice-seedcoat-cbe-2021": "source_outcome_recorded",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "no_catalog_row",
+        "pcsk9-vereve102-humans-2026": "no_catalog_row",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "source_outcome_recorded"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "kcnj13-mouse-rpe-editing",
+          "tyr-ipsc-cas9-correction",
+          "beacon-ontarget-alleles"
+        ],
+        "undocumented": [
+          "progeria-molecular-correction",
+          "progeria-liver-snv-composition",
+          "cbe-engineering-offtarget-reduction",
+          "col7a1-rdeb-allele-correction",
+          "plant-cbe-on-target-conversion",
+          "rice-seedcoat-cbe-method",
+          "cbe2016-target-conversion",
+          "abe2017-target-conversion",
+          "prime2019-search-replace"
+        ]
+      }
+    },
+    {
+      "domain": "durability",
+      "studies": 23,
+      "source_outcome_recorded": 3,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 20,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [],
+        "source_reports_signal": [
+          "pcsk9-primates-8month-stability",
+          "pcsk9-macaques-redose-immune",
+          "verve102-biomarker-durability"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "no_catalog_row",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "no_catalog_row",
+        "kcnj13-retina-2023": "no_catalog_row",
+        "abe8e-y149v-2026": "no_catalog_row",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "no_catalog_row",
+        "clonal-hematopoiesis-2014": "no_catalog_row",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "source_outcome_recorded",
+        "pcsk9-macaques-2021": "source_outcome_recorded",
+        "pcsk9-vereve102-humans-2026": "source_outcome_recorded",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "no_catalog_row"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "pcsk9-macaques-redose-immune",
+          "verve102-biomarker-durability"
+        ],
+        "undocumented": [
+          "pcsk9-primates-8month-stability"
+        ]
+      }
+    },
+    {
+      "domain": "molecular_function",
+      "studies": 23,
+      "source_outcome_recorded": 5,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 18,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [],
+        "source_reports_signal": [
+          "col7a1-rdeb-collagen-restoration",
+          "kcnj13-ipsc-rpe-channel-rescue",
+          "cancer-sebe-inducible-screens",
+          "tyr-ipsc-multilineage-capacity",
+          "beacon-hemoglobin-switch"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "no_catalog_row",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "source_outcome_recorded",
+        "kcnj13-retina-2023": "source_outcome_recorded",
+        "abe8e-y149v-2026": "no_catalog_row",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "source_outcome_recorded",
+        "car-t-pik3cd-2026": "no_catalog_row",
+        "clonal-hematopoiesis-2014": "no_catalog_row",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "source_outcome_recorded",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "no_catalog_row",
+        "pcsk9-vereve102-humans-2026": "no_catalog_row",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "source_outcome_recorded"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "kcnj13-ipsc-rpe-channel-rescue",
+          "tyr-ipsc-multilineage-capacity",
+          "beacon-hemoglobin-switch"
+        ],
+        "undocumented": [
+          "col7a1-rdeb-collagen-restoration",
+          "cancer-sebe-inducible-screens"
+        ]
+      }
+    },
+    {
+      "domain": "rna_outcomes",
+      "studies": 23,
+      "source_outcome_recorded": 3,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 20,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [
+          "col7a1-rdeb-rna-outcomes"
+        ],
+        "source_reports_no_signal": [],
+        "source_reports_signal": [
+          "rna-assay-domain",
+          "abe8e-rna-offtarget-signal"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "source_outcome_recorded",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "no_catalog_row",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "source_outcome_recorded",
+        "kcnj13-retina-2023": "no_catalog_row",
+        "abe8e-y149v-2026": "source_outcome_recorded",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "no_catalog_row",
+        "clonal-hematopoiesis-2014": "no_catalog_row",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "no_catalog_row",
+        "pcsk9-vereve102-humans-2026": "no_catalog_row",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "no_catalog_row"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [],
+        "undocumented": [
+          "rna-assay-domain",
+          "col7a1-rdeb-rna-outcomes",
+          "abe8e-rna-offtarget-signal"
+        ]
+      }
+    },
+    {
+      "domain": "structural_dna",
+      "studies": 23,
+      "source_outcome_recorded": 6,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 17,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [
+          "cbe-wgs-clonal-validation"
+        ],
+        "source_reports_no_signal": [
+          "abe8e-y149v-goti-background",
+          "pcsk9-macaques-no-detected-offtargets"
+        ],
+        "source_reports_signal": [
+          "progeria-vector-integration",
+          "abe8e-genomewide-snv-signal",
+          "plant-cbe-genomewide-offtargets",
+          "stemcell-mutation-accumulation-rates"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "source_outcome_recorded",
+        "cbe-fidelity-2020": "source_outcome_recorded",
+        "col7a1-rdeb-2022": "no_catalog_row",
+        "kcnj13-retina-2023": "no_catalog_row",
+        "abe8e-y149v-2026": "source_outcome_recorded",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "source_outcome_recorded",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "no_catalog_row",
+        "clonal-hematopoiesis-2014": "no_catalog_row",
+        "stemcell-mutation-accumulation-2016": "source_outcome_recorded",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "source_outcome_recorded",
+        "pcsk9-vereve102-humans-2026": "no_catalog_row",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "no_catalog_row"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "pcsk9-macaques-no-detected-offtargets"
+        ],
+        "undocumented": [
+          "progeria-vector-integration",
+          "cbe-wgs-clonal-validation",
+          "abe8e-genomewide-snv-signal",
+          "abe8e-y149v-goti-background",
+          "plant-cbe-genomewide-offtargets",
+          "stemcell-mutation-accumulation-rates"
+        ]
+      }
+    },
+    {
+      "domain": "survival",
+      "studies": 23,
+      "source_outcome_recorded": 3,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 20,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [],
+        "source_reports_signal": [
+          "progeria-survival",
+          "progeria-earlier-cohort-survival",
+          "car-t-pik3cd-nalm6-survival",
+          "clonal-hematopoiesis-mortality"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "source_outcome_recorded",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "no_catalog_row",
+        "kcnj13-retina-2023": "no_catalog_row",
+        "abe8e-y149v-2026": "no_catalog_row",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "source_outcome_recorded",
+        "clonal-hematopoiesis-2014": "source_outcome_recorded",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "no_catalog_row",
+        "pcsk9-vereve102-humans-2026": "no_catalog_row",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "no_catalog_row"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "progeria-survival",
+          "progeria-earlier-cohort-survival",
+          "car-t-pik3cd-nalm6-survival",
+          "clonal-hematopoiesis-mortality"
+        ],
+        "undocumented": []
+      }
+    },
+    {
+      "domain": "tissue_function",
+      "studies": 23,
+      "source_outcome_recorded": 5,
+      "explicit_review_gap": 0,
+      "no_catalog_row": 18,
+      "observations_by_status": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [],
+        "source_reports_signal": [
+          "progeria-vascular-response",
+          "kcnj13-retinal-functional-rescue",
+          "abe8e-y149v-ht1-model-rescue",
+          "car-t-pik3cd-context-mutations",
+          "beacon-engraftment"
+        ]
+      },
+      "coverage_by_study": {
+        "cbe-2016": "no_catalog_row",
+        "abe-2017": "no_catalog_row",
+        "rna-offtargets-2019": "no_catalog_row",
+        "prime-2019": "no_catalog_row",
+        "cps1-case-2025": "no_catalog_row",
+        "progeria-mice-2021": "source_outcome_recorded",
+        "cbe-fidelity-2020": "no_catalog_row",
+        "col7a1-rdeb-2022": "no_catalog_row",
+        "kcnj13-retina-2023": "source_outcome_recorded",
+        "abe8e-y149v-2026": "source_outcome_recorded",
+        "plant-cbe-2017": "no_catalog_row",
+        "plant-cbe-offtargets-2019": "no_catalog_row",
+        "cancer-be-screens-2026": "no_catalog_row",
+        "car-t-pik3cd-2026": "source_outcome_recorded",
+        "clonal-hematopoiesis-2014": "no_catalog_row",
+        "stemcell-mutation-accumulation-2016": "no_catalog_row",
+        "tyr-ipsc-correction-2025": "no_catalog_row",
+        "rice-seedcoat-cbe-2021": "no_catalog_row",
+        "pcsk9-primates-2021": "no_catalog_row",
+        "pcsk9-macaques-2021": "no_catalog_row",
+        "pcsk9-vereve102-humans-2026": "no_catalog_row",
+        "pcsk9-yolt101-humans-2026": "no_catalog_row",
+        "sickle-beacon-risto-2026": "source_outcome_recorded"
+      },
+      "observation_ids_by_independent_unit_count": {
+        "recorded": [
+          "beacon-engraftment"
+        ],
+        "undocumented": [
+          "progeria-vascular-response",
+          "kcnj13-retinal-functional-rescue",
+          "abe8e-y149v-ht1-model-rescue",
+          "car-t-pik3cd-context-mutations"
+        ]
+      }
+    }
+  ],
+  "totals": {
+    "studies": 23,
+    "domains": 11,
+    "observations": 54,
+    "observations_by_independent_unit_count": {
+      "recorded": 27,
+      "undocumented": 27
+    },
+    "observation_ids_by_role_and_status": {
+      "benefit": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [
+          "beacon-no-severe-vocs"
+        ],
+        "source_reports_signal": [
+          "cps1-clinical-response",
+          "progeria-vascular-response",
+          "progeria-survival",
+          "progeria-earlier-cohort-survival",
+          "col7a1-rdeb-collagen-restoration",
+          "kcnj13-retinal-functional-rescue",
+          "kcnj13-ipsc-rpe-channel-rescue",
+          "abe8e-y149v-ht1-model-rescue",
+          "car-t-pik3cd-context-mutations",
+          "car-t-pik3cd-nalm6-survival",
+          "pcsk9-primates-8month-stability",
+          "verve102-biomarker-reductions",
+          "verve102-biomarker-durability",
+          "yolt101-biomarker-reductions",
+          "beacon-hemoglobin-switch",
+          "beacon-engraftment"
+        ]
+      },
+      "context": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [
+          "progeria-liver-snv-composition"
+        ],
+        "source_reports_signal": [
+          "progeria-molecular-correction",
+          "cbe-engineering-offtarget-reduction",
+          "col7a1-rdeb-allele-correction",
+          "kcnj13-mouse-rpe-editing",
+          "plant-cbe-on-target-conversion",
+          "cancer-sebe-inducible-screens",
+          "clonal-hematopoiesis-age-prevalence",
+          "stemcell-mutation-accumulation-rates",
+          "tyr-ipsc-cas9-correction",
+          "tyr-ipsc-multilineage-capacity",
+          "rice-seedcoat-cbe-method",
+          "pcsk9-primates-single-dose-delivery",
+          "pcsk9-macaques-lnp-editing",
+          "pcsk9-macaques-redose-immune",
+          "pcsk9-macaques-organ-distribution",
+          "beacon-ontarget-alleles",
+          "cbe2016-target-conversion",
+          "abe2017-target-conversion",
+          "prime2019-search-replace"
+        ]
+      },
+      "harm": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [
+          "cbe-wgs-clonal-validation",
+          "col7a1-rdeb-rna-outcomes"
+        ],
+        "source_reports_no_signal": [
+          "cps1-original-adverse-events",
+          "abe8e-y149v-goti-background",
+          "car-t-pik3cd-safety-panels",
+          "pcsk9-macaques-no-detected-offtargets",
+          "yolt101-adverse-events"
+        ],
+        "source_reports_signal": [
+          "rna-assay-domain",
+          "progeria-necropsy-liver-tumors",
+          "progeria-vector-integration",
+          "abe8e-genomewide-snv-signal",
+          "abe8e-rna-offtarget-signal",
+          "plant-cbe-genomewide-offtargets",
+          "clonal-hematopoiesis-adverse-associations",
+          "clonal-hematopoiesis-mortality",
+          "verve102-adverse-events",
+          "beacon-adverse-events"
+        ]
+      },
+      "unclear": {
+        "not_assessed_in_review": [],
+        "source_reports_mixed": [],
+        "source_reports_no_signal": [],
+        "source_reports_signal": []
+      }
+    }
+  },
+  "outcomes_sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f",
+  "study_catalog_sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58",
+  "limits": [
+    "A missing row is undocumented in this catalog, never unmeasured in the source.",
+    "source_reports_no_signal is a recorded status, distinct from a missing row and from zero risk.",
+    "No combined efficacy, safety or evidence-quality score is calculated."
+  ]
+}

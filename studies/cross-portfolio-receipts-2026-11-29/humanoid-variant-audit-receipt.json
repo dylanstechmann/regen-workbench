@@ -1,0 +1,138 @@
+{
+  "schema": "humanoid-robotics/variant-audit/1",
+  "comparison_id": "pocket-pal-inert-transfer-variants",
+  "robot_id": "pocket-pal",
+  "scope": "simulation_only",
+  "required_objects": [
+    "farm_tote_label",
+    "inert_lab_carrier"
+  ],
+  "status": "eligible_for_simulated_comparison",
+  "blockers": [],
+  "evidence": {
+    "robot_profile": {
+      "project": "humanoid-robotics",
+      "artifact": "robots/pocket-pal/profile.json",
+      "expected_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+      "actual_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+      "verified": true
+    },
+    "variant_comparison": {
+      "project": "machine-cad-agent",
+      "artifact": "examples/variant-comparison-inert-transfer.json",
+      "expected_sha256": "c35a2f2e17d88de70e847a3f8e0b1ba78f269a9763ab6200eed0a42f91f96337",
+      "actual_sha256": "c35a2f2e17d88de70e847a3f8e0b1ba78f269a9763ab6200eed0a42f91f96337",
+      "verified": true
+    },
+    "course_schedule": {
+      "project": "uniStemCourseSimulators",
+      "artifact": "content/courses/robotics/labs/humanoid-workspace.csv",
+      "expected_sha256": "e0349973267b5f41c481525ddca15c889ddc170ff7e5e64e5733ea72c0a7a5af",
+      "actual_sha256": "e0349973267b5f41c481525ddca15c889ddc170ff7e5e64e5733ea72c0a7a5af",
+      "verified": true
+    }
+  },
+  "course_workspace_context": {
+    "row_count": 8,
+    "zones": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "humanoid_concept_rows": 4,
+    "human_rows": 4
+  },
+  "variants": [
+    {
+      "variant_id": "manual_fixture",
+      "morphology": "manual_fixture",
+      "label": "Manual bench fixture with human operator custody",
+      "workspace_footprint_class": "bench_compact_manual",
+      "checked_poses": 0,
+      "frame_count": 6,
+      "assumed_duration_minutes": 15.0,
+      "assumed_energy_kwh": 0.0,
+      "required_supervisor_interventions": 1,
+      "custody_verified": true,
+      "custody_counts": {
+        "farm_tote_label": {
+          "acquired": 1,
+          "released": 1
+        },
+        "inert_lab_carrier": {
+          "acquired": 1,
+          "released": 1
+        }
+      },
+      "final_human_review": true,
+      "blockers": []
+    },
+    {
+      "variant_id": "stationary_arm",
+      "morphology": "fixed_arm",
+      "label": "Stationary bench-mounted arm concept",
+      "workspace_footprint_class": "fixed_pedestal_cell",
+      "checked_poses": 0,
+      "frame_count": 8,
+      "assumed_duration_minutes": 20.0,
+      "assumed_energy_kwh": 0.4,
+      "required_supervisor_interventions": 1,
+      "custody_verified": true,
+      "custody_counts": {
+        "farm_tote_label": {
+          "acquired": 1,
+          "released": 1
+        },
+        "inert_lab_carrier": {
+          "acquired": 1,
+          "released": 1
+        }
+      },
+      "final_human_review": true,
+      "blockers": []
+    },
+    {
+      "variant_id": "pocket_pal_humanoid",
+      "morphology": "humanoid",
+      "label": "Pocket Pal digital humanoid concept",
+      "workspace_footprint_class": "mobile_biped_corridor_and_bench",
+      "checked_poses": 0,
+      "frame_count": 10,
+      "assumed_duration_minutes": 30.0,
+      "assumed_energy_kwh": 1.0,
+      "required_supervisor_interventions": 2,
+      "custody_verified": true,
+      "custody_counts": {
+        "farm_tote_label": {
+          "acquired": 1,
+          "released": 1
+        },
+        "inert_lab_carrier": {
+          "acquired": 1,
+          "released": 1
+        }
+      },
+      "final_human_review": true,
+      "blockers": []
+    }
+  ],
+  "comparison_summary": {
+    "variant_count": 3,
+    "all_checked_poses_zero": true,
+    "all_custody_verified": true,
+    "lowest_assumed_duration_variant": "manual_fixture",
+    "lowest_assumed_energy_variant": "manual_fixture",
+    "lowest_supervisor_interventions_variant": "manual_fixture",
+    "humanoid_vs_manual_duration_ratio": 2.0,
+    "humanoid_vs_manual_energy_delta_kwh": 1.0,
+    "footprint_classes": {
+      "manual_fixture": "bench_compact_manual",
+      "stationary_arm": "fixed_pedestal_cell",
+      "pocket_pal_humanoid": "mobile_biped_corridor_and_bench"
+    },
+    "note": "All duration, energy, and intervention figures are synthetic concept assumptions with checked_poses == 0; not measured performance."
+  },
+  "manufacturing_release": false,
+  "physical_operation_authorized": false
+}

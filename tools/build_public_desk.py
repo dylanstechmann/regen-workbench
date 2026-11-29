@@ -86,11 +86,14 @@ def build(output, *, repo_root=ROOT, revision):
 <p class="evidence-tag kind-{row['evidence_kind']}">{escape(progress.KINDS[row['evidence_kind']])}</p>
 <h3><a class="entry-link" href="#{ident}">{escape(row['title'])}</a></h3>
 <p class="result">{escape(row['result'])}</p>
+<p class="boundary">{len(artifacts)} of {len(artifacts)} artifact digests match at export. Scientific review is unrecorded in this catalog.</p>
 <div class="boundary"><h4>Limits of this result</h4><p>{escape(row['boundary'])}</p></div>
 <div class="next-step"><h4>Next useful step</h4><p>{escape(row['next_step'])}</p></div>
 <nav class="artifact-links" aria-label="Files for {escape(row['title'], quote=True)}">{''.join(links)}</nav></article>''')
         manifest_rows.append({key: row[key] for key in ["id", "title", "topic", "updated_on", "evidence_kind", "result", "boundary", "next_step"]}
-                             | {"evidence_label": progress.KINDS[row["evidence_kind"]], "artifacts": artifacts})
+                             | {"evidence_label": progress.KINDS[row["evidence_kind"]], "artifacts": artifacts,
+                                "artifact_integrity": {"matched": len(artifacts), "declared": len(artifacts)},
+                                "scientific_review": "unrecorded_in_catalog"})
     body = f'''<main id="main" class="dashboard">
 <section class="intro" aria-labelledby="intro-title"><div><p class="eyebrow">REGENERATION / DURABLE YOUTHFUL FUNCTION</p>
 <h1 id="intro-title">Restoration research,<br>with the evidence in view.</h1>

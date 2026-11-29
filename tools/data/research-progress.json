@@ -668,6 +668,32 @@
           "bytes_utf8_lf": 7737
         }
       ]
+    },
+    {
+      "id": "editing-independent-unit-coverage",
+      "title": "Which genome-editing observations have a denominator?",
+      "topic": "Genome repair and aging evidence",
+      "updated_on": "2026-11-29",
+      "evidence_kind": "source_inventory",
+      "result": "The catalog records an independent-unit count for 27 of 54 observations. In its progeria mouse study, three of seven observation rows have a count.",
+      "boundary": "Counts apply to individual outcome rows. Reused cohorts and undocumented counts preclude a pooled denominator. Human benefit and rejuvenation remain unassessed.",
+      "next_step": "Trace missing counts to their source and record which outcomes reuse a cohort.",
+      "artifacts": [
+        {
+          "id": "inventory-summary",
+          "label": "Read the aging-model example",
+          "path": "studies/independent-unit-coverage-2026-11-29/SUMMARY.md",
+          "sha256_lf_text": "b5512aa9fa819a49ba896fca4ce35b36bb67621b946753417ec46cbb040937af",
+          "bytes_utf8_lf": 2376
+        },
+        {
+          "id": "domain-rollup",
+          "label": "Inspect denominator coverage by domain",
+          "path": "studies/independent-unit-coverage-2026-11-29/domain-rollup.json",
+          "sha256_lf_text": "0373c0861d8019452e34b9c729861c8a0cf29452aaf8359279b133a2dbc26b1d",
+          "bytes_utf8_lf": 27129
+        }
+      ]
     }
   ]
 }

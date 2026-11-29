@@ -1,0 +1,693 @@
+{
+  "schema": "humanoid-robotics/readiness-audit/1",
+  "check_id": "pocket-pal-stage-0-to-4-readiness",
+  "robot_id": "pocket-pal",
+  "scope": "simulation_only",
+  "status": "simulation_rehearsal_only_fabrication_blocked",
+  "eligible_for_simulation_rehearsal": true,
+  "eligible_for_fabrication": false,
+  "manufacturing_release": false,
+  "physical_operation_authorized": false,
+  "integrity_blockers": [],
+  "evidence": {
+    "robot_profile": {
+      "project": "humanoid-robotics",
+      "artifact": "robots/pocket-pal/profile.json",
+      "expected_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+      "actual_sha256": "1a14fce5c086627c3e0df86cfd4e5cc1801b071b7c6e7cc230cc8fc80ae3030d",
+      "verified": true
+    },
+    "pocket_pal_config": {
+      "project": "machine-cad-agent",
+      "artifact": "configs/pocket_pal.json",
+      "expected_sha256": "9823e7208c01e831d9792b1005614dce90d960b28d7627dd8aad990602d3aeeb",
+      "actual_sha256": "9823e7208c01e831d9792b1005614dce90d960b28d7627dd8aad990602d3aeeb",
+      "verified": true
+    },
+    "hardware_reference": {
+      "project": "machine-cad-agent",
+      "artifact": "configs/hardware_reference.json",
+      "expected_sha256": "531ed0c63f7e2f8185f4e4377c10a43ec9e86670d1d0763c5167df54252e89d4",
+      "actual_sha256": "531ed0c63f7e2f8185f4e4377c10a43ec9e86670d1d0763c5167df54252e89d4",
+      "verified": true
+    },
+    "bunker_quality_gates": {
+      "project": "open-construction-equipment",
+      "artifact": "projects/bunker01/construction/quality-gates.csv",
+      "expected_sha256": "d74176e2b6d8572a4263d1823bcd95c182125e44224470a72f21f6dcdfcdc485",
+      "actual_sha256": "d74176e2b6d8572a4263d1823bcd95c182125e44224470a72f21f6dcdfcdc485",
+      "verified": true
+    }
+  },
+  "nominal_cad_envelope": {
+    "source_project": "machine-cad-agent",
+    "source_config": "configs/pocket_pal.json",
+    "parameter_count": 38,
+    "body_width_mm": 190.0,
+    "body_height_mm": 210.0,
+    "shoulder_span_mm": 220.0,
+    "gripper_max_opening_mm": 130.0,
+    "provenance": "nominal_cad_design_inputs_not_measured_hardware"
+  },
+  "hardware_reference_measurements": {
+    "profile_id": "owned-nij-blender-orgain-vanilla",
+    "status": "reference_only_unmeasured",
+    "manufacturing_release": false,
+    "owner_variant_confirmed": false,
+    "missing_measurement_count": 18,
+    "reference_only_count": 5,
+    "measured_count": 0,
+    "missing_fields": [
+      "blender.usable_capacity_ml",
+      "blender.maximum_fill_ml",
+      "blender.cup_opening_height_mm",
+      "blender.base_height_mm",
+      "blender.cap_diameter_mm",
+      "blender.thread_pitch_mm",
+      "blender.mass_empty_kg",
+      "blender.cap_seating_torque_nm",
+      "blender.cap_damage_torque_nm",
+      "blender.cap_reopening_torque_nm",
+      "powder.tub_outer_diameter_mm",
+      "powder.tub_overall_height_mm",
+      "powder.cap_diameter_mm",
+      "powder.included_scoop_volume_ml",
+      "powder.actual_level_scoop_mass_g",
+      "powder.powder_bulk_density_g_per_ml",
+      "powder.thread_pitch_mm",
+      "powder.cap_seating_torque_nm"
+    ],
+    "reference_only_fields": [
+      "blender.outer_diameter_mm",
+      "blender.overall_height_mm",
+      "powder.manufacturer_serving_scoops",
+      "powder.manufacturer_serving_mass_g",
+      "powder.net_content_mass_g"
+    ],
+    "measured_fields": [],
+    "declared_missing_measurements": [
+      "Actual blender maximum fill and usable capacity; cup opening and removable-cap geometry",
+      "Blender base/cup/lid heights, grip features, empty and filled masses",
+      "Both cap diameters, thread geometry, seating/reopening torques and slip thresholds",
+      "Actual Orgain tub dimensions, included scoop volume and repeatable level-scoop mass",
+      "Water supply geometry and dispensing calibration"
+    ],
+    "groups": {
+      "blender": {
+        "missing_count": 10,
+        "reference_only_count": 2,
+        "measured_count": 0,
+        "missing_fields": [
+          "usable_capacity_ml",
+          "maximum_fill_ml",
+          "cup_opening_height_mm",
+          "base_height_mm",
+          "cap_diameter_mm",
+          "thread_pitch_mm",
+          "mass_empty_kg",
+          "cap_seating_torque_nm",
+          "cap_damage_torque_nm",
+          "cap_reopening_torque_nm"
+        ],
+        "reference_only_fields": [
+          "outer_diameter_mm",
+          "overall_height_mm"
+        ],
+        "measured_fields": []
+      },
+      "powder": {
+        "missing_count": 8,
+        "reference_only_count": 3,
+        "measured_count": 0,
+        "missing_fields": [
+          "tub_outer_diameter_mm",
+          "tub_overall_height_mm",
+          "cap_diameter_mm",
+          "included_scoop_volume_ml",
+          "actual_level_scoop_mass_g",
+          "powder_bulk_density_g_per_ml",
+          "thread_pitch_mm",
+          "cap_seating_torque_nm"
+        ],
+        "reference_only_fields": [
+          "manufacturer_serving_scoops",
+          "manufacturer_serving_mass_g",
+          "net_content_mass_g"
+        ],
+        "measured_fields": []
+      }
+    }
+  },
+  "site_construction_gates": {
+    "total_gates": 15,
+    "unresolved_count": 15,
+    "unresolved_gate_ids": [
+      "BG-001",
+      "BG-002",
+      "BG-003",
+      "BG-004",
+      "BG-005",
+      "BG-006",
+      "BG-007",
+      "BG-008",
+      "BG-009",
+      "BG-010",
+      "BG-011",
+      "BG-012",
+      "BG-013",
+      "BG-014",
+      "BG-015"
+    ],
+    "gates": [
+      {
+        "gate_id": "BG-001",
+        "name": "Requirements and non-habitable use classification",
+        "related_work_packages": "BW-001",
+        "acceptance_authority": "Owner with AHJ and responsible design leads as required",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-002",
+        "name": "Site legal property and permit pathway",
+        "related_work_packages": "BW-002",
+        "acceptance_authority": "Owner property authority and applicable AHJs",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-003",
+        "name": "Official utility locates and conflict clearance",
+        "related_work_packages": "BW-004",
+        "acceptance_authority": "Competent excavation person utility owners and responsible site authority",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-004",
+        "name": "Geotechnical groundwater and soil basis",
+        "related_work_packages": "BW-003",
+        "acceptance_authority": "Qualified geotechnical engineer and competent excavation person within respective scopes",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-005",
+        "name": "Structural reinforcement concrete mix and durability release",
+        "related_work_packages": "BW-006",
+        "acceptance_authority": "Responsible structural engineer with geotechnical and materials review as required",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-006",
+        "name": "Excavation protective system access and rescue readiness",
+        "related_work_packages": "BW-006",
+        "acceptance_authority": "Competent excavation person responsible engineers employer and site authority",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-007",
+        "name": "Environmental archaeological contamination and spoil acceptance",
+        "related_work_packages": "BW-003",
+        "acceptance_authority": "Responsible environmental heritage specialists and applicable authorities",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-008",
+        "name": "Lifting plan equipment rigging and inspection",
+        "related_work_packages": "BW-013",
+        "acceptance_authority": "Qualified lift director or equivalent responsible lifting authority",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-009",
+        "name": "Formwork reinforcement embeds and preplacement inspection",
+        "related_work_packages": "BW-013",
+        "acceptance_authority": "Responsible structural engineer formwork specialist and required inspectors",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-010",
+        "name": "Concrete placement tests cure and structural acceptance",
+        "related_work_packages": "BW-014",
+        "acceptance_authority": "Responsible structural/materials engineers and required testing/inspection authorities",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-011",
+        "name": "Waterproofing and drainage acceptance",
+        "related_work_packages": "BW-015",
+        "acceptance_authority": "Responsible civil/waterproofing designers and required inspectors",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-012",
+        "name": "Backfill compaction and restoration acceptance",
+        "related_work_packages": "BW-016",
+        "acceptance_authority": "Responsible geotechnical/structural/civil reviewers and required inspectors",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-013",
+        "name": "Electrical fire ventilation controls and life-safety acceptance",
+        "related_work_packages": "BW-020",
+        "acceptance_authority": "Qualified electrical mechanical/fire and life-safety reviewers plus AHJs as required",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-014",
+        "name": "Final authority acceptance and maintenance handover",
+        "related_work_packages": "BW-021",
+        "acceptance_authority": "Applicable AHJs responsible engineers owner and maintenance receiver",
+        "status": "UNRESOLVED"
+      },
+      {
+        "gate_id": "BG-015",
+        "name": "Final occupancy and use classification",
+        "related_work_packages": "BW-022",
+        "acceptance_authority": "AHJ owner and responsible fire/life-safety authority",
+        "status": "UNRESOLVED"
+      }
+    ]
+  },
+  "stage_gates": {
+    "portfolio_contract": {
+      "stage": "Stage 0",
+      "status": "passed_simulation_contract",
+      "blocker_count": 0,
+      "blockers": []
+    },
+    "whole_body_simulation": {
+      "stage": "Stage 1",
+      "status": "blocked",
+      "blocker_count": 2,
+      "blockers": [
+        "PROFILE-WHOLE_BODY_SIMULATION",
+        "PROFILE-BALANCE_AND_CONTACT"
+      ]
+    },
+    "subsystem_evidence": {
+      "stage": "Stage 2",
+      "status": "blocked",
+      "blocker_count": 20,
+      "blockers": [
+        "HW-NULL-BLENDER-USABLE_CAPACITY_ML",
+        "HW-NULL-BLENDER-MAXIMUM_FILL_ML",
+        "HW-NULL-BLENDER-CUP_OPENING_HEIGHT_MM",
+        "HW-NULL-BLENDER-BASE_HEIGHT_MM",
+        "HW-NULL-BLENDER-CAP_DIAMETER_MM",
+        "HW-NULL-BLENDER-THREAD_PITCH_MM",
+        "HW-NULL-BLENDER-MASS_EMPTY_KG",
+        "HW-NULL-BLENDER-CAP_SEATING_TORQUE_NM",
+        "HW-NULL-BLENDER-CAP_DAMAGE_TORQUE_NM",
+        "HW-NULL-BLENDER-CAP_REOPENING_TORQUE_NM",
+        "HW-NULL-POWDER-TUB_OUTER_DIAMETER_MM",
+        "HW-NULL-POWDER-TUB_OVERALL_HEIGHT_MM",
+        "HW-NULL-POWDER-CAP_DIAMETER_MM",
+        "HW-NULL-POWDER-INCLUDED_SCOOP_VOLUME_ML",
+        "HW-NULL-POWDER-ACTUAL_LEVEL_SCOOP_MASS_G",
+        "HW-NULL-POWDER-POWDER_BULK_DENSITY_G_PER_ML",
+        "HW-NULL-POWDER-THREAD_PITCH_MM",
+        "HW-NULL-POWDER-CAP_SEATING_TORQUE_NM",
+        "SUBSYS-ACTUATOR",
+        "SUBSYS-SENSOR-COMPUTE-POWER"
+      ]
+    },
+    "protective_functions_and_stopping": {
+      "stage": "Stage 2-3",
+      "status": "blocked",
+      "blocker_count": 2,
+      "blockers": [
+        "PROFILE-MEASURED_STOPPING",
+        "PROFILE-PROTECTIVE_FUNCTIONS"
+      ]
+    },
+    "fabrication_release": {
+      "stage": "Stage 3",
+      "status": "blocked",
+      "blocker_count": 3,
+      "blockers": [
+        "PROFILE-MANUFACTURING_RELEASE",
+        "SUBSYS-STRUCTURAL-FEA",
+        "SUBSYS-DRAWINGS-BOM-REVIEW"
+      ]
+    },
+    "site_construction_gates": {
+      "stage": "Stage 3-4",
+      "status": "blocked",
+      "blocker_count": 15,
+      "blockers": [
+        "OCE-BG-001",
+        "OCE-BG-002",
+        "OCE-BG-003",
+        "OCE-BG-004",
+        "OCE-BG-005",
+        "OCE-BG-006",
+        "OCE-BG-007",
+        "OCE-BG-008",
+        "OCE-BG-009",
+        "OCE-BG-010",
+        "OCE-BG-011",
+        "OCE-BG-012",
+        "OCE-BG-013",
+        "OCE-BG-014",
+        "OCE-BG-015"
+      ]
+    }
+  },
+  "blocker_count": 42,
+  "blockers": [
+    {
+      "id": "PROFILE-WHOLE_BODY_SIMULATION",
+      "gate": "whole_body_simulation",
+      "category": "robot_profile_evidence",
+      "item": "whole_body_simulation",
+      "status": "missing",
+      "reason": "robots/pocket-pal/profile.json records evidence.whole_body_simulation as 'missing'."
+    },
+    {
+      "id": "PROFILE-BALANCE_AND_CONTACT",
+      "gate": "whole_body_simulation",
+      "category": "robot_profile_evidence",
+      "item": "balance_and_contact",
+      "status": "missing",
+      "reason": "robots/pocket-pal/profile.json records evidence.balance_and_contact as 'missing'."
+    },
+    {
+      "id": "PROFILE-MEASURED_STOPPING",
+      "gate": "protective_functions_and_stopping",
+      "category": "robot_profile_evidence",
+      "item": "measured_stopping",
+      "status": "missing",
+      "reason": "robots/pocket-pal/profile.json records evidence.measured_stopping as 'missing'."
+    },
+    {
+      "id": "PROFILE-PROTECTIVE_FUNCTIONS",
+      "gate": "protective_functions_and_stopping",
+      "category": "robot_profile_evidence",
+      "item": "protective_functions",
+      "status": "missing",
+      "reason": "robots/pocket-pal/profile.json records evidence.protective_functions as 'missing'."
+    },
+    {
+      "id": "PROFILE-MANUFACTURING_RELEASE",
+      "gate": "fabrication_release",
+      "category": "robot_profile_evidence",
+      "item": "manufacturing_release",
+      "status": "missing",
+      "reason": "robots/pocket-pal/profile.json records evidence.manufacturing_release as 'missing'."
+    },
+    {
+      "id": "HW-NULL-BLENDER-USABLE_CAPACITY_ML",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.usable_capacity_ml",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.usable_capacity_ml (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-MAXIMUM_FILL_ML",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.maximum_fill_ml",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.maximum_fill_ml (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-CUP_OPENING_HEIGHT_MM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.cup_opening_height_mm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.cup_opening_height_mm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-BASE_HEIGHT_MM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.base_height_mm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.base_height_mm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-CAP_DIAMETER_MM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.cap_diameter_mm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.cap_diameter_mm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-THREAD_PITCH_MM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.thread_pitch_mm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.thread_pitch_mm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-MASS_EMPTY_KG",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.mass_empty_kg",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.mass_empty_kg (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-CAP_SEATING_TORQUE_NM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.cap_seating_torque_nm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.cap_seating_torque_nm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-CAP_DAMAGE_TORQUE_NM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.cap_damage_torque_nm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.cap_damage_torque_nm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-BLENDER-CAP_REOPENING_TORQUE_NM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "blender.cap_reopening_torque_nm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for blender.cap_reopening_torque_nm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-POWDER-TUB_OUTER_DIAMETER_MM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "powder.tub_outer_diameter_mm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for powder.tub_outer_diameter_mm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-POWDER-TUB_OVERALL_HEIGHT_MM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "powder.tub_overall_height_mm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for powder.tub_overall_height_mm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-POWDER-CAP_DIAMETER_MM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "powder.cap_diameter_mm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for powder.cap_diameter_mm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-POWDER-INCLUDED_SCOOP_VOLUME_ML",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "powder.included_scoop_volume_ml",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for powder.included_scoop_volume_ml (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-POWDER-ACTUAL_LEVEL_SCOOP_MASS_G",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "powder.actual_level_scoop_mass_g",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for powder.actual_level_scoop_mass_g (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-POWDER-POWDER_BULK_DENSITY_G_PER_ML",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "powder.powder_bulk_density_g_per_ml",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for powder.powder_bulk_density_g_per_ml (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-POWDER-THREAD_PITCH_MM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "powder.thread_pitch_mm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for powder.thread_pitch_mm (unmeasured)."
+    },
+    {
+      "id": "HW-NULL-POWDER-CAP_SEATING_TORQUE_NM",
+      "gate": "subsystem_evidence",
+      "category": "missing_hardware_measurement",
+      "item": "powder.cap_seating_torque_nm",
+      "status": "missing_null",
+      "reason": "machine-cad-agent/configs/hardware_reference.json has null for powder.cap_seating_torque_nm (unmeasured)."
+    },
+    {
+      "id": "SUBSYS-ACTUATOR",
+      "gate": "subsystem_evidence",
+      "category": "subsystem_qualification_gap",
+      "item": "actuator_torque_thermal_backlash",
+      "status": "missing",
+      "reason": "No selected actuator bench torque, thermal, current, or backlash evidence."
+    },
+    {
+      "id": "SUBSYS-SENSOR-COMPUTE-POWER",
+      "gate": "subsystem_evidence",
+      "category": "subsystem_qualification_gap",
+      "item": "sensor_compute_power_comms",
+      "status": "missing",
+      "reason": "No reviewed sensor, compute, power, or communications qualification records."
+    },
+    {
+      "id": "SUBSYS-STRUCTURAL-FEA",
+      "gate": "fabrication_release",
+      "category": "subsystem_qualification_gap",
+      "item": "structural_fea_and_fasteners",
+      "status": "missing",
+      "reason": "No structural FEA, tolerance stackup, bearing, or fastener qualification."
+    },
+    {
+      "id": "SUBSYS-DRAWINGS-BOM-REVIEW",
+      "gate": "fabrication_release",
+      "category": "subsystem_qualification_gap",
+      "item": "versioned_drawings_bom_review",
+      "status": "missing",
+      "reason": "No versioned fabrication drawings, released BOM, assembly records, or independent review."
+    },
+    {
+      "id": "OCE-BG-001",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-001",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-001 (Requirements and non-habitable use classification) remains UNRESOLVED; authority: Owner with AHJ and responsible design leads as required."
+    },
+    {
+      "id": "OCE-BG-002",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-002",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-002 (Site legal property and permit pathway) remains UNRESOLVED; authority: Owner property authority and applicable AHJs."
+    },
+    {
+      "id": "OCE-BG-003",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-003",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-003 (Official utility locates and conflict clearance) remains UNRESOLVED; authority: Competent excavation person utility owners and responsible site authority."
+    },
+    {
+      "id": "OCE-BG-004",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-004",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-004 (Geotechnical groundwater and soil basis) remains UNRESOLVED; authority: Qualified geotechnical engineer and competent excavation person within respective scopes."
+    },
+    {
+      "id": "OCE-BG-005",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-005",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-005 (Structural reinforcement concrete mix and durability release) remains UNRESOLVED; authority: Responsible structural engineer with geotechnical and materials review as required."
+    },
+    {
+      "id": "OCE-BG-006",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-006",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-006 (Excavation protective system access and rescue readiness) remains UNRESOLVED; authority: Competent excavation person responsible engineers employer and site authority."
+    },
+    {
+      "id": "OCE-BG-007",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-007",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-007 (Environmental archaeological contamination and spoil acceptance) remains UNRESOLVED; authority: Responsible environmental heritage specialists and applicable authorities."
+    },
+    {
+      "id": "OCE-BG-008",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-008",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-008 (Lifting plan equipment rigging and inspection) remains UNRESOLVED; authority: Qualified lift director or equivalent responsible lifting authority."
+    },
+    {
+      "id": "OCE-BG-009",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-009",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-009 (Formwork reinforcement embeds and preplacement inspection) remains UNRESOLVED; authority: Responsible structural engineer formwork specialist and required inspectors."
+    },
+    {
+      "id": "OCE-BG-010",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-010",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-010 (Concrete placement tests cure and structural acceptance) remains UNRESOLVED; authority: Responsible structural/materials engineers and required testing/inspection authorities."
+    },
+    {
+      "id": "OCE-BG-011",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-011",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-011 (Waterproofing and drainage acceptance) remains UNRESOLVED; authority: Responsible civil/waterproofing designers and required inspectors."
+    },
+    {
+      "id": "OCE-BG-012",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-012",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-012 (Backfill compaction and restoration acceptance) remains UNRESOLVED; authority: Responsible geotechnical/structural/civil reviewers and required inspectors."
+    },
+    {
+      "id": "OCE-BG-013",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-013",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-013 (Electrical fire ventilation controls and life-safety acceptance) remains UNRESOLVED; authority: Qualified electrical mechanical/fire and life-safety reviewers plus AHJs as required."
+    },
+    {
+      "id": "OCE-BG-014",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-014",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-014 (Final authority acceptance and maintenance handover) remains UNRESOLVED; authority: Applicable AHJs responsible engineers owner and maintenance receiver."
+    },
+    {
+      "id": "OCE-BG-015",
+      "gate": "site_construction_gates",
+      "category": "unresolved_site_construction_gate",
+      "item": "BG-015",
+      "status": "UNRESOLVED",
+      "reason": "BUNKER-01 quality gate BG-015 (Final occupancy and use classification) remains UNRESOLVED; authority: AHJ owner and responsible fire/life-safety authority."
+    }
+  ]
+}

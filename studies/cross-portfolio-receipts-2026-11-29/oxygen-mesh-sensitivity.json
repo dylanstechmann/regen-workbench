@@ -1,0 +1,235 @@
+{
+  "base_parameters": {
+    "bulk_oxygen_mol_m3": 0.2,
+    "diffusivity_m2_s": 2e-09,
+    "kinetics": "michaelis_menten",
+    "km_mol_m3": 0.01,
+    "radius_um": 300.0,
+    "shells": 160,
+    "threshold_mol_m3": 0.02,
+    "transfer_m_s": 2e-05,
+    "vmax_mol_m3_s": 0.02
+  },
+  "biological_calibration_established": false,
+  "boundaries": {
+    "illustrative_parameters_only": true,
+    "not_a_pump_flow": true,
+    "not_biological_calibration": true,
+    "not_physical_equivalence": true,
+    "numerical_discretization_only": true,
+    "threshold_not_hypoxia": true
+  },
+  "boundary_statements": [
+    "Mesh refinement verifies numerical discretization convergence of the steady spherical finite-volume solver only.",
+    "Mesh convergence is NOT biological calibration, parameter identification, experimental validation, or physical equivalence across geometries.",
+    "All kinetic and boundary parameters remain illustrative unless independently measured and calibrated outside this audit.",
+    "The user-selected reporting threshold is a descriptive concentration cut, not a hypoxia, viability, or potency limit.",
+    "not_a_pump_flow: surface mass transfer is an idealized boundary resistance, not a pump flow or perfusion rate."
+  ],
+  "diagnostics": {
+    "core_delta_monotone_nonincreasing": true,
+    "l1_monotone_nonincreasing": true,
+    "l2_monotone_nonincreasing": true,
+    "linf_monotone_nonincreasing": true,
+    "max_scaled_equation_residual": 5.5965989788942877e-11,
+    "max_surface_influx_conservation_residual": 6.751669692544076e-13
+  },
+  "geometry": "sphere",
+  "input_sha256": null,
+  "interpolation_method": {
+    "basis": "piecewise_linear_on_normalized_position",
+    "domain": [
+      0.0,
+      1.0
+    ],
+    "endpoint_convention": "r=0 repeats innermost shell center; r=R uses boundary surface concentration",
+    "weighting": "uniform_over_normalized_radius_not_volume_weighted"
+  },
+  "interpretation": [
+    "Each coarser mesh profile is compared against the finest mesh in the requested sequence using exact piecewise-linear integration on normalized position x = r/R in [0, 1].",
+    "Linf, L1, and L2 differences compare each coarser mesh to the finest mesh (a numerical self-reference, not an exact analytic solution or measured profile).",
+    "Observed empirical convergence order compares consecutive coarser meshes against the finest reference; near the finest mesh the reference subtraction slightly biases the apparent order upward.",
+    "Surface influx conservation residual reports the relative discrepancy between integrated spherical uptake and surface oxygen influx at each mesh."
+  ],
+  "meshes": [
+    {
+      "core_concentration_delta_mol_m3": 1.7290531689114277e-05,
+      "core_oxygen_mol_m3": 0.007912858158512623,
+      "fraction_volume_below_threshold": 0.05943036229886392,
+      "is_reference_finest": false,
+      "nodes": 41,
+      "normalized_step_dx": 0.024390243902439025,
+      "profile_points": 43,
+      "radial_step_um": 7.317073170731708,
+      "scaled_equation_residual": 5.305534125955496e-11,
+      "solver_iterations": 7,
+      "surface_concentration_delta_mol_m3": 5.935652816008163e-06,
+      "surface_influx_conservation_residual": 6.432228681316911e-13,
+      "surface_influx_mol_s": 1.9063853220676444e-12,
+      "surface_oxygen_mol_m3": 0.11571926459863875,
+      "total_uptake_mol_s": 1.906385322066418e-12,
+      "volume_mean_oxygen_mol_m3": 0.06822742675806946,
+      "vs_finest_mol_m3": {
+        "comparison_knots": 363,
+        "l1_mol_m3": 9.813565571633342e-06,
+        "l2_mol_m3": 1.1065289629966286e-05,
+        "linf_mol_m3": 1.7898718355080848e-05,
+        "max_abs_at_normalized_position": 0.2196261682242991
+      },
+      "vs_finest_normalized": {
+        "l1_normalized": 7.99772413036884e-05,
+        "l2_normalized": 9.220709736959903e-05,
+        "linf_normalized": 0.00020401321953489315,
+        "max_abs_at_normalized_position": 0.9878048780487804
+      }
+    },
+    {
+      "core_concentration_delta_mol_m3": 4.224859065347225e-06,
+      "core_oxygen_mol_m3": 0.007899792485888856,
+      "fraction_volume_below_threshold": 0.0616587730340715,
+      "is_reference_finest": false,
+      "nodes": 81,
+      "normalized_step_dx": 0.012345679012345678,
+      "profile_points": 83,
+      "radial_step_um": 3.7037037037037037,
+      "scaled_equation_residual": 5.5301511558100076e-11,
+      "solver_iterations": 7,
+      "surface_concentration_delta_mol_m3": 1.4474630729288673e-06,
+      "surface_influx_conservation_residual": 6.671281137563686e-13,
+      "surface_influx_mol_s": 1.9064868425279027e-12,
+      "surface_oxygen_mol_m3": 0.11571477640889567,
+      "total_uptake_mol_s": 1.906486842526631e-12,
+      "volume_mean_oxygen_mol_m3": 0.06825862801979733,
+      "vs_finest_mol_m3": {
+        "comparison_knots": 401,
+        "l1_mol_m3": 2.4305407528427494e-06,
+        "l2_mol_m3": 2.7394287433774876e-06,
+        "linf_mol_m3": 4.6728409340279775e-06,
+        "max_abs_at_normalized_position": 0.9938271604938271
+      },
+      "vs_finest_normalized": {
+        "l1_normalized": 1.9795313758009553e-05,
+        "l2_normalized": 2.2854006764966054e-05,
+        "linf_normalized": 5.272322318272682e-05,
+        "max_abs_at_normalized_position": 0.9938271604938271
+      }
+    },
+    {
+      "core_concentration_delta_mol_m3": 8.55302753040646e-07,
+      "core_oxygen_mol_m3": 0.00789642292957655,
+      "fraction_volume_below_threshold": 0.0599161666803649,
+      "is_reference_finest": false,
+      "nodes": 161,
+      "normalized_step_dx": 0.006211180124223602,
+      "profile_points": 163,
+      "radial_step_um": 1.8633540372670807,
+      "scaled_equation_residual": 5.5828324957435876e-11,
+      "solver_iterations": 7,
+      "surface_concentration_delta_mol_m3": 2.928518370720612e-07,
+      "surface_influx_conservation_residual": 6.734745066654603e-13,
+      "surface_influx_mol_s": 1.9065129592187722e-12,
+      "surface_oxygen_mol_m3": 0.11571362179765982,
+      "total_uptake_mol_s": 1.9065129592174882e-12,
+      "volume_mean_oxygen_mol_m3": 0.06826665644074359,
+      "vs_finest_mol_m3": {
+        "comparison_knots": 484,
+        "l1_mol_m3": 5.280930293798374e-07,
+        "l2_mol_m3": 6.049308872777658e-07,
+        "linf_mol_m3": 1.2604849033981402e-06,
+        "max_abs_at_normalized_position": 0.9968944099378882
+      },
+      "vs_finest_normalized": {
+        "l1_normalized": 4.249756234434255e-06,
+        "l2_normalized": 5.076258302771708e-06,
+        "linf_normalized": 1.3406833510254401e-05,
+        "max_abs_at_normalized_position": 0.9968944099378882
+      }
+    },
+    {
+      "core_concentration_delta_mol_m3": 0.0,
+      "core_oxygen_mol_m3": 0.007895567626823509,
+      "fraction_volume_below_threshold": 0.06047787710308944,
+      "is_reference_finest": true,
+      "nodes": 321,
+      "normalized_step_dx": 0.003115264797507788,
+      "profile_points": 323,
+      "radial_step_um": 0.9345794392523364,
+      "scaled_equation_residual": 5.5965989788942877e-11,
+      "solver_iterations": 7,
+      "surface_concentration_delta_mol_m3": 0.0,
+      "surface_influx_conservation_residual": 6.751669692544076e-13,
+      "surface_influx_mol_s": 1.9065195833712677e-12,
+      "surface_oxygen_mol_m3": 0.11571332894582274,
+      "total_uptake_mol_s": 1.9065195833699805e-12,
+      "volume_mean_oxygen_mol_m3": 0.06826869285563243,
+      "vs_finest_mol_m3": {
+        "comparison_knots": 323,
+        "l1_mol_m3": 0.0,
+        "l2_mol_m3": 0.0,
+        "linf_mol_m3": 0.0,
+        "max_abs_at_normalized_position": 0.0
+      },
+      "vs_finest_normalized": {
+        "l1_normalized": 0.0,
+        "l2_normalized": 0.0,
+        "linf_normalized": 0.0,
+        "max_abs_at_normalized_position": 0.0
+      }
+    }
+  ],
+  "nodes": [
+    41,
+    81,
+    161,
+    321
+  ],
+  "observed_convergence_orders": [
+    {
+      "coarse_nodes": 41,
+      "fine_nodes": 81,
+      "observed_order_core_delta": 2.069643952536623,
+      "observed_order_l1_mol_m3": 2.0497853878959895,
+      "observed_order_l1_normalized": 2.0507326569975013,
+      "observed_order_l2_mol_m3": 2.0503902426885814,
+      "observed_order_l2_normalized": 2.0486967141285843,
+      "observed_order_linf_mol_m3": 1.9723998794647981,
+      "observed_order_linf_normalized": 1.987331915277873,
+      "refinement_ratio": 1.975609756097561
+    },
+    {
+      "coarse_nodes": 81,
+      "fine_nodes": 161,
+      "observed_order_core_delta": 2.3251671354416255,
+      "observed_order_l1_mol_m3": 2.2222650916718805,
+      "observed_order_l1_normalized": 2.239714588397549,
+      "observed_order_l2_mol_m3": 2.1986738750261905,
+      "observed_order_l2_normalized": 2.1901748389400146,
+      "observed_order_linf_mol_m3": 1.9073597713567507,
+      "observed_order_linf_normalized": 1.9932762210833521,
+      "refinement_ratio": 1.9876543209876543
+    }
+  ],
+  "parameters_sha256": "39baa3b3b1606e5a52829a03af4c4c0c6a766669ef70fce00ed7a85ca8757f1c",
+  "provenance": {
+    "biological_calibration_established": false,
+    "input_sha256": null,
+    "parameters_sha256": "39baa3b3b1606e5a52829a03af4c4c0c6a766669ef70fce00ed7a85ca8757f1c",
+    "parameters_status": "illustrative_uncalibrated",
+    "scientific_review": "not_established_by_this_tool"
+  },
+  "reference_mesh": {
+    "core_oxygen_mol_m3": 0.007895567626823509,
+    "nodes": 321,
+    "radial_step_um": 0.9345794392523364,
+    "surface_influx_conservation_residual": 6.751669692544076e-13,
+    "surface_influx_mol_s": 1.9065195833712677e-12,
+    "surface_oxygen_mol_m3": 0.11571332894582274,
+    "total_uptake_mol_s": 1.9065195833699805e-12
+  },
+  "schema": "organoid-oxygen-lab/mesh-sensitivity/1",
+  "scientific_review": "not_established_by_this_tool",
+  "software": {
+    "oxygenlab": "0.1.0"
+  },
+  "synthetic": true
+}

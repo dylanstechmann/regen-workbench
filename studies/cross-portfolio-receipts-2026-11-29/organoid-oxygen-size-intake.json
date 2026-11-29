@@ -1,0 +1,21 @@
+{
+  "area_px2": {
+    "max": 125676.0,
+    "median": 70688.0,
+    "min": 31428.0
+  },
+  "calibration_verified": false,
+  "development_only": true,
+  "equivalent_radius_um": {
+    "max": 400.01956580164466,
+    "median": 300.00459486187737,
+    "min": 200.03842733819093
+  },
+  "notes": "Projected from organoid-phenotyping export-oxygen-size-interval (handoff_sha256=cd564fea83f39f8256c21aec51118148e0387751f91814066bbba4d5f3ede6dd, source_receipt_sha256=e31cfd065e6c2543b51358e28b7e26b6a4b56707a232a1e7550cbf00344cc626, study_plan_sha256=0aa44de454421ae64c34c7a9a2c75c22cd02bc2534dd002dc9de03707612f1ad, object_count=3, missing_frame_count=1)",
+  "scale_provenance": "synthetic_test_scale_uncalibrated",
+  "schema": "organoid-size-interval-handoff/1",
+  "shape_assumption": "explicit_equivalent_circle_area_to_sphere_radius_assumption",
+  "source_repo": "organoid-phenotyping",
+  "specimen_id": "kidney_dev:n_objects=3:missing_frames=1:held_out_excluded",
+  "um_per_px": 2.0
+}
