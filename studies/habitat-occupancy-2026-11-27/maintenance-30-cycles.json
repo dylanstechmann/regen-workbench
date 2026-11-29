@@ -1,0 +1,347 @@
+{
+  "schema": "synthetic-habitat-maintenance-audit/1",
+  "runs": [
+    {
+      "scenario": "earth-underground",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "deliveries_enabled": true,
+      "subsystems": {
+        "scrubber": {
+          "failures": 30,
+          "repairs": 30,
+          "spares_used": 30,
+          "spares_delivered": 30,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 2.0,
+          "final_down_units": 0
+        },
+        "treatment": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 3.0,
+          "spares_overflow": 27.0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 5.0,
+          "final_down_units": 0
+        },
+        "rejection": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 2.0,
+          "spares_overflow": 28.0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 3.0,
+          "final_down_units": 0
+        }
+      },
+      "labor": {
+        "available_hours": 240.0,
+        "used_hours": 60.0,
+        "unmet_hours": 0.0
+      },
+      "totals": {
+        "scrubber_failures": 30,
+        "scrubber_spares_delivered": 30,
+        "scrubber_spares_overflow": 0,
+        "treatment_failures": 0,
+        "treatment_spares_delivered": 3.0,
+        "treatment_spares_overflow": 27.0,
+        "rejection_failures": 0,
+        "rejection_spares_delivered": 2.0,
+        "rejection_spares_overflow": 28.0
+      }
+    },
+    {
+      "scenario": "earth-underground",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "deliveries_enabled": false,
+      "subsystems": {
+        "scrubber": {
+          "failures": 30,
+          "repairs": 2,
+          "spares_used": 2,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 55,
+          "first_service_loss_hour": 60.0,
+          "final_spares": 0.0,
+          "final_down_units": 28
+        },
+        "treatment": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 2.0,
+          "final_down_units": 0
+        },
+        "rejection": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 1.0,
+          "final_down_units": 0
+        }
+      },
+      "labor": {
+        "available_hours": 240.0,
+        "used_hours": 4.0,
+        "unmet_hours": 1624.0
+      },
+      "totals": {
+        "scrubber_failures": 30,
+        "scrubber_spares_delivered": 0,
+        "scrubber_spares_overflow": 0,
+        "treatment_failures": 0,
+        "treatment_spares_delivered": 0,
+        "treatment_spares_overflow": 0,
+        "rejection_failures": 0,
+        "rejection_spares_delivered": 0,
+        "rejection_spares_overflow": 0
+      }
+    },
+    {
+      "scenario": "moon-subsurface",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "deliveries_enabled": true,
+      "subsystems": {
+        "scrubber": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 3.0,
+          "spares_overflow": 27.0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 5.0,
+          "final_down_units": 0
+        },
+        "treatment": {
+          "failures": 30,
+          "repairs": 30,
+          "spares_used": 30,
+          "spares_delivered": 30,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 2.0,
+          "final_down_units": 0
+        },
+        "rejection": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 2.0,
+          "spares_overflow": 28.0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 3.0,
+          "final_down_units": 0
+        }
+      },
+      "labor": {
+        "available_hours": 240.0,
+        "used_hours": 90.0,
+        "unmet_hours": 0.0
+      },
+      "totals": {
+        "scrubber_failures": 0,
+        "scrubber_spares_delivered": 3.0,
+        "scrubber_spares_overflow": 27.0,
+        "treatment_failures": 30,
+        "treatment_spares_delivered": 30,
+        "treatment_spares_overflow": 0,
+        "rejection_failures": 0,
+        "rejection_spares_delivered": 2.0,
+        "rejection_spares_overflow": 28.0
+      }
+    },
+    {
+      "scenario": "moon-subsurface",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "deliveries_enabled": false,
+      "subsystems": {
+        "scrubber": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 2.0,
+          "final_down_units": 0
+        },
+        "treatment": {
+          "failures": 30,
+          "repairs": 2,
+          "spares_used": 2,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 54,
+          "first_service_loss_hour": 72.0,
+          "final_spares": 0.0,
+          "final_down_units": 28
+        },
+        "rejection": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 1.0,
+          "final_down_units": 0
+        }
+      },
+      "labor": {
+        "available_hours": 240.0,
+        "used_hours": 6.0,
+        "unmet_hours": 2352.0
+      },
+      "totals": {
+        "scrubber_failures": 0,
+        "scrubber_spares_delivered": 0,
+        "scrubber_spares_overflow": 0,
+        "treatment_failures": 30,
+        "treatment_spares_delivered": 0,
+        "treatment_spares_overflow": 0,
+        "rejection_failures": 0,
+        "rejection_spares_delivered": 0,
+        "rejection_spares_overflow": 0
+      }
+    },
+    {
+      "scenario": "mars-subsurface",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "deliveries_enabled": true,
+      "subsystems": {
+        "scrubber": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 3.0,
+          "spares_overflow": 27.0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 5.0,
+          "final_down_units": 0
+        },
+        "treatment": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 3.0,
+          "spares_overflow": 27.0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 5.0,
+          "final_down_units": 0
+        },
+        "rejection": {
+          "failures": 30,
+          "repairs": 30,
+          "spares_used": 30,
+          "spares_delivered": 30,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 1.0,
+          "final_down_units": 0
+        }
+      },
+      "labor": {
+        "available_hours": 240.0,
+        "used_hours": 75.0,
+        "unmet_hours": 0.0
+      },
+      "totals": {
+        "scrubber_failures": 0,
+        "scrubber_spares_delivered": 3.0,
+        "scrubber_spares_overflow": 27.0,
+        "treatment_failures": 0,
+        "treatment_spares_delivered": 3.0,
+        "treatment_spares_overflow": 27.0,
+        "rejection_failures": 30,
+        "rejection_spares_delivered": 30,
+        "rejection_spares_overflow": 0
+      }
+    },
+    {
+      "scenario": "mars-subsurface",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "deliveries_enabled": false,
+      "subsystems": {
+        "scrubber": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 2.0,
+          "final_down_units": 0
+        },
+        "treatment": {
+          "failures": 0,
+          "repairs": 0,
+          "spares_used": 0,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 0,
+          "first_service_loss_hour": null,
+          "final_spares": 2.0,
+          "final_down_units": 0
+        },
+        "rejection": {
+          "failures": 30,
+          "repairs": 1,
+          "spares_used": 1,
+          "spares_delivered": 0,
+          "spares_overflow": 0,
+          "service_loss_intervals": 57,
+          "first_service_loss_hour": 36.0,
+          "final_spares": 0.0,
+          "final_down_units": 29
+        }
+      },
+      "labor": {
+        "available_hours": 240.0,
+        "used_hours": 2.5,
+        "unmet_hours": 2175.0
+      },
+      "totals": {
+        "scrubber_failures": 0,
+        "scrubber_spares_delivered": 0,
+        "scrubber_spares_overflow": 0,
+        "treatment_failures": 0,
+        "treatment_spares_delivered": 0,
+        "treatment_spares_overflow": 0,
+        "rejection_failures": 30,
+        "rejection_spares_delivered": 0,
+        "rejection_spares_overflow": 0
+      }
+    }
+  ]
+}

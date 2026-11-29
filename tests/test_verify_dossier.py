@@ -41,14 +41,18 @@ def archive_bytes(members: dict[str, bytes], *, index_paths: list[str] | None = 
     return buffer.getvalue()
 
 
-def dossier_document(linked: dict | None = None) -> bytes:
-    return json.dumps({
+def dossier_document(linked: dict | None = None, *, runs: list | None = None,
+                     run_source_lineage: dict | None = None) -> bytes:
+    document = {
         "blueprint": {"id": "tissues", "title": "Tissue regeneration"},
         "campaigns": [],
-        "runs": [],
+        "runs": runs or [],
         "linked_research": linked or {"experiments": [], "model_bundles": []},
         "exported_utc": "2026-10-07T00:00:00Z",
-    }).encode()
+    }
+    if run_source_lineage is not None:
+        document["run_source_lineage"] = run_source_lineage
+    return json.dumps(document).encode()
 
 
 def plan_document(inputs: list[dict] | None = None) -> bytes:
@@ -75,6 +79,49 @@ def minimal_members(**extra: bytes) -> dict[str, bytes]:
     }
     members.update(extra)
     return members
+
+
+def run_lineage_members():
+    """One valid, relocatable search snapshot and its original absolute-path receipt."""
+    run_id = "a" * 32
+    provider = "pubmed"
+    receipt_name = "1234567890123456789_desk-fetch.json"
+    snapshot = b'{"redacted": true}\n'
+    digest = hashlib.sha256(snapshot).hexdigest()
+    receipt = json.dumps({
+        "action": "desk-fetch",
+        "when": "2026-11-28T00:00:00Z",
+        "payload": {"provider": provider, "run_id": run_id,
+                    "snapshot": "JSON reserialized with configured credentials redacted"},
+        "outputs": [{"path": f"/historical/workstation/data/desk/runs/{run_id}/{provider}.json",
+                     "sha256": digest, "bytes": len(snapshot)}],
+    }, indent=2).encode()
+    snapshot_path = f"runs/{run_id}/{provider}.json"
+    receipt_path = f"run-source-lineage/{run_id}/{receipt_name}"
+    snapshot_lineage = {
+        "provider": provider,
+        "declared_snapshot_sha256": digest,
+        "declared_receipt_name": receipt_name,
+        "archived_snapshot_path": snapshot_path,
+        "archived_snapshot_sha256": digest,
+        "archived_receipt_path": receipt_path,
+        "archived_receipt_sha256": hashlib.sha256(receipt).hexdigest(),
+        "collection_status": "collected",
+        "problems": [],
+    }
+    lineage = {"schema_version": 1, "collection_status": "complete", "runs": [{
+        "run_id": run_id, "declaration_status": "declared", "lineage_status": "collected_unverified",
+        "snapshots": [snapshot_lineage],
+    }]}
+    run = {"id": run_id, "kind": "search", "status": "complete", "blueprint_id": "tissues",
+           "created_utc": "2026-11-28T00:00:00Z",
+           "result": {"hits": [], "providers": [{
+               "provider": provider, "status": "ok", "count": 0,
+               "file": f"{provider}.json", "sha256": digest, "receipt": receipt_name,
+           }]}}
+    members = minimal_members(**{snapshot_path: snapshot, receipt_path: receipt})
+    members["dossier.json"] = dossier_document(runs=[run], run_source_lineage=lineage)
+    return members, receipt_path, snapshot_lineage
 
 
 def write_archive(directory: Path, blob: bytes, name: str = "dossier.zip") -> Path:
@@ -266,6 +313,181 @@ class VerifyDossierTests(unittest.TestCase):
             report = verify_dossier(write_archive(Path(temp), archive_bytes(swapped), name="swapped.zip"))
             self.assertEqual(report["ancestry_resolved"], "unresolved")
             self.assertIn(output, report["ancestry"]["mismatched"])
+
+    def test_valid_run_source_lineage_verifies_and_legacy_state_is_explicit(self):
+        members, _receipt_path, _lineage = run_lineage_members()
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+            legacy = verify_dossier(write_archive(Path(temp), archive_bytes(minimal_members()), name="legacy.zip"),
+                                    strict=True)
+        self.assertTrue(report["verified"], report["errors"])
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertEqual(report["ancestry_resolved"], "resolved")
+        self.assertEqual(report["run_source_lineage"]["status"], "resolved")
+        self.assertEqual(report["run_source_lineage"]["runs"][0]["snapshots"][0]["status"], "resolved")
+        self.assertEqual(report["scientific_lineage"], "no_research_records")
+        self.assertEqual(report["scientific_review"], "not_established_by_this_tool")
+        self.assertEqual(report["reproduction"], "not_attempted")
+        self.assertTrue(legacy["verified"], legacy["errors"])
+        self.assertEqual(legacy["run_source_lineage"]["status"], "not_declared")
+        self.assertEqual(legacy["run_source_lineage"]["availability"], "unavailable")
+
+    def test_omitted_run_lineage_is_not_accepted_as_legacy_absence(self):
+        members, _receipt_path, _lineage = run_lineage_members()
+        document = json.loads(members["dossier.json"])
+        document["run_source_lineage"]["runs"] = []
+        members["dossier.json"] = json.dumps(document).encode()
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+        self.assertFalse(report["verified"])
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertEqual(report["run_source_lineage"]["status"], "unresolved")
+        self.assertTrue(any("omitted from run-source lineage coverage" in problem
+                            for problem in report["run_source_lineage"]["problems"]))
+
+    def test_original_run_result_provider_and_snapshot_digest_are_binding(self):
+        for field, value, expected_problem in (
+            ("provider", "openalex", "provider coverage"),
+            ("sha256", "0" * 64, "original run-result declaration"),
+        ):
+            with self.subTest(field=field):
+                members, _receipt_path, _lineage = run_lineage_members()
+                document = json.loads(members["dossier.json"])
+                document["runs"][0]["result"]["providers"][0][field] = value
+                members["dossier.json"] = json.dumps(document).encode()
+                with tempfile.TemporaryDirectory() as temp:
+                    report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+                self.assertFalse(report["verified"])
+                self.assertTrue(report["bytes_verified"], report["errors"])
+                self.assertEqual(report["run_source_lineage"]["status"], "unresolved")
+                self.assertTrue(any(expected_problem in problem
+                                    for problem in report["run_source_lineage"]["problems"]))
+
+    def test_false_not_declared_cannot_hide_original_snapshot_declaration(self):
+        members, _receipt_path, _lineage = run_lineage_members()
+        document = json.loads(members["dossier.json"])
+        document["run_source_lineage"]["runs"][0] = {
+            "run_id": "a" * 32, "declaration_status": "not_declared",
+            "lineage_status": "unavailable", "snapshots": [],
+        }
+        members["dossier.json"] = json.dumps(document).encode()
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+        self.assertFalse(report["verified"])
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertEqual(report["run_source_lineage"]["status"], "unresolved")
+        self.assertTrue(any("falsely claims not_declared" in problem
+                            for problem in report["run_source_lineage"]["problems"]))
+
+    def test_legacy_run_results_without_snapshot_references_remain_valid(self):
+        for state in ("missing", "null"):
+            with self.subTest(state=state):
+                provider = {"provider": "pubmed", "status": "ok", "count": 0}
+                if state == "null":
+                    provider["receipt"] = None
+                run = {"id": "d" * 32, "kind": "search", "status": "complete", "blueprint_id": "tissues",
+                       "created_utc": "2026-11-28T00:00:00Z",
+                       "result": {"hits": [], "providers": [provider]}}
+                members = minimal_members()
+                members["dossier.json"] = dossier_document(runs=[run])
+                with tempfile.TemporaryDirectory() as temp:
+                    report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+                self.assertTrue(report["verified"], report["errors"])
+                self.assertEqual(report["run_source_lineage"]["status"], "not_declared")
+                self.assertEqual(report["run_source_lineage"]["availability"], "unavailable")
+
+    def test_malformed_receipt_cannot_impersonate_legacy_absence(self):
+        for malformed in (123, {}, True, []):
+            for lineage_state in ("not_declared", "omitted"):
+                with self.subTest(receipt=malformed, lineage_state=lineage_state):
+                    members, _receipt_path, _lineage = run_lineage_members()
+                    document = json.loads(members["dossier.json"])
+                    document["runs"][0]["result"]["providers"][0]["receipt"] = malformed
+                    if lineage_state == "omitted":
+                        del document["run_source_lineage"]
+                    else:
+                        document["run_source_lineage"]["runs"][0] = {
+                            "run_id": "a" * 32, "declaration_status": "not_declared",
+                            "lineage_status": "unavailable", "snapshots": [],
+                        }
+                    members["dossier.json"] = json.dumps(document).encode()
+                    with tempfile.TemporaryDirectory() as temp:
+                        report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+                    self.assertFalse(report["verified"])
+                    self.assertTrue(report["bytes_verified"], report["errors"])
+                    self.assertEqual(report["ancestry_resolved"], "unresolved")
+                    self.assertEqual(report["run_source_lineage"]["status"], "unresolved")
+                    self.assertNotEqual(report["run_source_lineage"]["status"], "not_declared")
+                    problems = report["run_source_lineage"]["problems"]
+                    self.assertTrue(any("malformed non-string receipt" in problem for problem in problems))
+                    expected = "falsely claims not_declared" if lineage_state == "not_declared" else "lineage is omitted"
+                    self.assertTrue(any(expected in problem for problem in problems))
+
+    def test_deleted_run_receipt_is_unresolved_without_changing_archived_byte_integrity(self):
+        members, receipt_path, _lineage = run_lineage_members()
+        del members[receipt_path]
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+        self.assertFalse(report["verified"])
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertEqual(report["ancestry_resolved"], "unresolved")
+        self.assertEqual(report["run_source_lineage"]["status"], "unresolved")
+        self.assertTrue(any("receipt is missing" in problem
+                            for problem in report["run_source_lineage"]["problems"]))
+
+    def test_modified_run_receipt_is_unresolved_even_when_inventory_is_refreshed(self):
+        members, receipt_path, lineage = run_lineage_members()
+        receipt = json.loads(members[receipt_path])
+        members[receipt_path] = json.dumps(receipt, indent=4).encode()
+        lineage["archived_receipt_sha256"] = "0" * 64  # export declaration still names the original receipt
+        members["dossier.json"] = dossier_document(
+            runs=[json.loads(members["dossier.json"])["runs"][0]],
+            run_source_lineage={"schema_version": 1, "collection_status": "complete", "runs": [{
+                "run_id": "a" * 32, "declaration_status": "declared",
+                "lineage_status": "collected_unverified", "snapshots": [lineage]}]})
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+        self.assertFalse(report["verified"])
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertTrue(any("receipt digest" in problem for problem in report["run_source_lineage"]["problems"]))
+
+    def test_wrong_receipt_run_provider_or_snapshot_digest_is_rejected(self):
+        for field, value in (("run_id", "b" * 32), ("provider", "openalex")):
+            with self.subTest(field=field):
+                members, receipt_path, lineage = run_lineage_members()
+                receipt = json.loads(members[receipt_path])
+                receipt["payload"][field] = value
+                members[receipt_path] = json.dumps(receipt).encode()
+                lineage["archived_receipt_sha256"] = hashlib.sha256(members[receipt_path]).hexdigest()
+                with tempfile.TemporaryDirectory() as temp:
+                    report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+                self.assertFalse(report["verified"])
+                self.assertTrue(report["bytes_verified"], report["errors"])
+                self.assertTrue(any(f"payload.{field}" in problem
+                                    for problem in report["run_source_lineage"]["problems"]))
+
+        members, receipt_path, lineage = run_lineage_members()
+        receipt = json.loads(members[receipt_path])
+        receipt["outputs"][0]["sha256"] = "0" * 64
+        members[receipt_path] = json.dumps(receipt).encode()
+        lineage["archived_receipt_sha256"] = hashlib.sha256(members[receipt_path]).hexdigest()
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+        self.assertFalse(report["verified"])
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertTrue(any("output digest" in problem for problem in report["run_source_lineage"]["problems"]))
+
+    def test_forged_absolute_receipt_output_cannot_redirect_snapshot_resolution(self):
+        members, receipt_path, lineage = run_lineage_members()
+        receipt = json.loads(members[receipt_path])
+        receipt["outputs"][0]["path"] = "/etc/passwd"
+        members[receipt_path] = json.dumps(receipt).encode()
+        lineage["archived_receipt_sha256"] = hashlib.sha256(members[receipt_path]).hexdigest()
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), archive_bytes(members)), strict=True)
+        self.assertFalse(report["verified"])
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertTrue(any("output basename" in problem for problem in report["run_source_lineage"]["problems"]))
 
     def test_archive_without_a_plan_warns_instead_of_failing(self):
         members = minimal_members()

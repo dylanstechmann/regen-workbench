@@ -238,9 +238,9 @@ validated data eligibility, and run-to-revision bindings.
 | **D1 — Scientific revisions** | Content-addressed question, hypothesis-set, source observation and review revisions; supersession and current pointers | Partial: question revisions and supersession exist; source observations, reviews and run binding remain | Archived runs/dossiers resolve original revisions; source edits mark dependent plans/results stale |
 | **D2 — Dataset cards** | Access/license, exact file inventory, unit hierarchy, units/calibration, groups, age/stage, raw/aggregate status, exclusions | Partial: structured cards exist; sibling ectogenesis intake offers local byte checks; source rights, review and eligibility remain unverified | Invalid pooling and missing identities produce explicit scope restrictions; publication presence does not create a measurement |
 | **D3 — Discriminating plans** | Immutable method-neutral research plan with favored/simple/alternative explanations and opposing measurable predictions | Partial: draft plan structure exists; it is not frozen or bound to a run | Plans specify what would favor each explanation and what remains ambiguous; associations retain observational status |
-| **D4 — Frozen evaluation** | Pin dataset, preprocessing, split and method revisions; registry of bounded sibling receipt adapters | Partial (2026-10-07): plan freeze, hash-chained holdout ledger and receipt bindings exist with two adapters; jobs submitted through the Desk are not bound, preprocessing is pinned as a description and the freeze clock is self-reported | Every metric resolves to exact inputs/code; changing the plan yields a new exploratory revision; final-test access is recorded |
+| **D4 — Frozen evaluation** | Pin dataset, preprocessing, split and method revisions; registry of bounded sibling receipt adapters | Partial (2026-11-28): plan freeze, hash-chained holdout ledger and receipt bindings exist with three adapters, including a development-only organoid agreement-audit adapter that cannot support a confirmatory claim; jobs submitted through the Desk are not bound, preprocessing is pinned as a description and the freeze clock is self-reported | Every metric resolves to exact inputs/code; changing the plan yields a new exploratory revision; final-test access is recorded |
 | **D5 — Scientific review** | Append-only supported-within-scope/contradicted/inconclusive/not-testable decisions, rationale and next discriminator | Proposed: the verifier already reports separate byte, ancestry, lineage and review statuses (review is always `not_established_by_this_tool`), but no decision records exist | Byte integrity, computational reproduction, accepted annotation and scientific review are distinct statuses |
-| **D6 — Portable reproduction** | Common bounded export collector, standalone verifier and reproduction manifest | Partial: standalone verifier, reproduction plan and the common bounded collector (R3) exist; a rerun harness does not | A relocated dossier verifies; eligible public analyses rerun; missing/private inputs and corrupt/escaping files fail explicitly |
+| **D6 — Portable reproduction** | Common bounded export collector, standalone verifier and reproduction manifest | Partial: standalone verifier, reproduction plan and common bounded collector (R3) exist. The narrow standalone `tools/rerun_check.py` harness supports one allowlisted pinned `regenbench regress` entry point; dossier-driven rerun from `reproduction-plan.json` does not exist | A relocated dossier verifies; eligible public analyses rerun; missing/private inputs and corrupt/escaping files fail explicitly |
 
 ### Initial Release A implementation (2026-10-06)
 
@@ -278,9 +278,12 @@ Three append-only record types now sit on a saved analysis plan (details in
   development or final-test touch (evaluate, tune, inspect labels, export
   predictions);
 - an **evaluation binding** reads one sibling-repository receipt once, through a
-  registered adapter (regen-benchmark-kit metrics or a generic receipt format),
-  and checks pinned inputs, split agreement, sealed groups used in training,
-  producer-reported overlap, method revision and timing.
+  registered adapter (regen-benchmark-kit metrics, a generic receipt format or a
+  development-only organoid agreement audit), and checks pinned inputs, split
+  agreement, sealed groups used in training, producer-reported overlap, method
+  revision and timing. An agreement audit binds as `bound_development_audit`
+  even when its receipt postdates the freeze, and can never support a
+  confirmatory claim.
 
 From these the Desk recomputes a claim state (`holdout_sealed`,
 `single_final_evaluation_recorded`, `holdout_reused_not_independent`,
@@ -302,13 +305,15 @@ before the senescence-module-score GSE160356 check was run, then a ledger event 
 binding. The Desk derived freeze status `exploratory` (the library is not an identified independent unit) and claim
 state `exploratory_only`, so the record does not support a confirmatory claim, whatever the analysis found.
 
-Not done, and not implied: bindings for jobs submitted through the Desk; adapters
-for the other sibling tools (organoid agreement audits, ectogenesis receipts);
-authenticated reviewers or external timestamping (the freeze clock, the "results
-inspected" attestation and ledger actors are self-reported); pinning
-preprocessing as code rather than a description; recomputing a receipt's metrics;
-D5 decision records; and any scientific review of a frozen analysis. A clean
-record means only that the recorded procedure was followed.
+Not done, and not implied: bindings for jobs submitted through the Desk; an
+adapter for ectogenesis receipts; authenticated reviewers or external timestamping
+(the freeze clock, the "results inspected" attestation and ledger actors are
+self-reported); pinning preprocessing as code rather than a description;
+recomputing a receipt's metrics; D5 decision records; and any scientific review
+of a frozen analysis. The organoid agreement-audit adapter is present, but it is
+development-only and non-confirmatory: it compares two annotations and makes no
+biological claim. A clean record means only that the recorded procedure was
+followed.
 
 Remaining D4 plan fields not yet pinned by the freeze beyond what the pinned plan
 revision itself contains, to be pinned through the existing run submission and

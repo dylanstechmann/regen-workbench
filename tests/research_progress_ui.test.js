@@ -12,7 +12,8 @@ function node(tag,text) {
 }
 const nodes = Object.fromEntries(['progress-records','progress-topic','progress-count'].map(id=>['#'+id,node('div')]));
 const row={id:'demo',title:'Previous result',topic:'Demo',updated_on:'2026-10-19',evidence_label:'Illustrative model',
-  available:true,result:'Previous numerical claim',boundary:'Synthetic',next_step:'Qualify data',artifacts:[{label:'Prior report',url:'/old-report'}]};
+  available:true,result:'Previous numerical claim',boundary:'Synthetic',next_step:'Qualify data',artifacts:[{label:'Prior report',url:'/old-report',
+    bytes_utf8_lf:28,sha256_lf_text:'a'.repeat(64)}]};
 const context={el:node,badge:text=>node('span',text),safeLink:(text,url)=>({tag:'a',text,url}),
   Option:function(text,value){this.text=text;this.value=value;},$:selector=>nodes[selector],progressRecords:null,progressRequestGeneration:0,
   api:async()=>({updates:[row],count:1})};
@@ -22,6 +23,8 @@ vm.runInContext(functions,context);
   await context.refreshProgress();
   assert.equal(context.progressRecords.length,1);
   assert.ok(JSON.stringify(nodes['#progress-records']).includes('Previous numerical claim'));
+  assert.ok(JSON.stringify(nodes['#progress-records']).includes('UTF-8 with LF line endings · 28 bytes'));
+  assert.ok(JSON.stringify(nodes['#progress-records']).includes('SHA-256 '+ 'a'.repeat(64)));
   let reject;
   context.api=()=>new Promise((resolve,rejectApi)=>{reject=rejectApi;});
   const pending=context.refreshProgress();
@@ -46,6 +49,7 @@ vm.runInContext(functions,context);
   await older;
   assert.ok(!JSON.stringify(nodes['#progress-records']).includes('Previous numerical claim'));
   assert.ok(JSON.stringify(nodes['#progress-records']).includes('Progress entry needs review'));
+  assert.ok(!JSON.stringify(nodes['#progress-records']).includes('SHA-256'));
   // A superseded error must not clear a newer successful result.
   requests.length=0;
   const staleError=context.refreshProgress(),fresh=context.refreshProgress();

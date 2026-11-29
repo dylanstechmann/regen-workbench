@@ -1,0 +1,115 @@
+{
+  "aggregate": {
+    "any_reserve_crossing": true,
+    "max_shortfall_ratio": 0.6666666666666666,
+    "mean_service_fraction": 0.22222222222222224,
+    "min_service_fraction": 0.0,
+    "n_ledger_crossing_sites": 3,
+    "n_lumped_attention_sites": 3,
+    "n_shortfall_sites": 2,
+    "n_sites": 3,
+    "support_state_counts": {
+      "ledger_crossing": 0,
+      "nominal": 0,
+      "reserve_crossing": 0,
+      "service_degraded": 1,
+      "shortfall": 2
+    }
+  },
+  "boundaries": [
+    "Synthetic bookkeeping only: this summary is not life-support validation.",
+    "Not a culture-chamber specification: no atmosphere, thermal, maintenance, water, food, pressure, radiation, egress or occupancy setpoint is defined, checked or recommended.",
+    "Habitat atmosphere, thermal and maintenance ledgers are invented schedules, not measurements, engineering analyses or certification evidence.",
+    "No habitat code is imported and no sibling repository is discovered; only this explicit input file is read.",
+    "No units are converted into biological quantities and no dimensionless value is mapped to gestational time, physiology or clinical outcome.",
+    "No real habitat coupling, closed-loop control, device command or procurement action is produced."
+  ],
+  "fixture_notice": "Artificial dimensionless software fixture; no physiological calibration, biological prediction or machine-control output.",
+  "input_sha256": "73837c5223455ddabe10d529d04e39c3eeaa98e4da652424ea1613ba56c67ba3",
+  "interface_contract": "synthetic site-comparison-style handoff; declared dimensionless fields only",
+  "limits": [
+    "Every declared value is an invented dimensionless software quantity.",
+    "The consumer maps only the declared support_interface block; sibling autonomy and occupancy ledgers are shape context and are not interpreted.",
+    "A support state is a bookkeeping label derived from declared flags, not a safety, reliability or readiness assessment.",
+    "No claim about complete gestation, surrogacy, congenital outcomes or life-support sufficiency is computed."
+  ],
+  "notice": "Artificial dimensionless software fixture; no physiological calibration, biological prediction or machine-control output.",
+  "result_kind": "dimensionless_habitat_support_interface",
+  "schema_version": 1,
+  "sites": [
+    {
+      "ledger_crossings": {
+        "atmosphere": true,
+        "maintenance": true,
+        "thermal": false
+      },
+      "lumped_attention_flag": true,
+      "reserve_crossing": false,
+      "scenario": "earth-underground",
+      "service_fraction": 0.33333333333333337,
+      "shortfall_ratio": 0.0,
+      "station_channels": {
+        "ledger": "crossed",
+        "reserve": "intact",
+        "service": "partial",
+        "shortfall": "none"
+      },
+      "support_state": "service_degraded"
+    },
+    {
+      "ledger_crossings": {
+        "atmosphere": false,
+        "maintenance": true,
+        "thermal": true
+      },
+      "lumped_attention_flag": true,
+      "reserve_crossing": true,
+      "scenario": "moon-subsurface",
+      "service_fraction": 0.33333333333333337,
+      "shortfall_ratio": 0.6666666666666666,
+      "station_channels": {
+        "ledger": "crossed",
+        "reserve": "crossed",
+        "service": "partial",
+        "shortfall": "declared"
+      },
+      "support_state": "shortfall"
+    },
+    {
+      "ledger_crossings": {
+        "atmosphere": true,
+        "maintenance": true,
+        "thermal": true
+      },
+      "lumped_attention_flag": true,
+      "reserve_crossing": true,
+      "scenario": "mars-subsurface",
+      "service_fraction": 0.0,
+      "shortfall_ratio": 0.3333333333333333,
+      "station_channels": {
+        "ledger": "crossed",
+        "reserve": "crossed",
+        "service": "partial",
+        "shortfall": "declared"
+      },
+      "support_state": "shortfall"
+    }
+  ],
+  "source_context": {
+    "days": 30,
+    "duration_hours": 720.0,
+    "oxygen_makeup_enabled": true
+  },
+  "source_schema": "synthetic-habitat-site-comparison/1",
+  "station_framing": {
+    "analogy": "Synthetic station-level support channels in the spirit of the T32 observability addendum.",
+    "independent_channels": [
+      "service",
+      "reserve",
+      "shortfall",
+      "ledger"
+    ],
+    "lumped_attention_flag": "Collapses every declared channel; retained to show that one busy-or-not flag loses which support channel moved.",
+    "not_a_station_model": true
+  }
+}

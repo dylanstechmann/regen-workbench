@@ -1,8 +1,10 @@
 """Progress cards must preserve evidence types and withhold stale or undeclared files."""
+from contextlib import redirect_stdout
 import copy
 import hashlib
 import http.client
 from http.server import ThreadingHTTPServer
+import io
 import json
 import shutil
 import subprocess
@@ -63,11 +65,81 @@ class ProgressTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             progress.artifact_file(self.root, "demo-model", "report")
 
+    def test_offline_preflight_reports_unavailable_artifact_ids(self):
+        other = copy.deepcopy(self.document["updates"][0])
+        other["id"] = "another-model"
+        self.document["updates"].append(other)
+        self.save()
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(progress.main([], repo_root=self.root), 0)
+        self.assertEqual(json.loads(output.getvalue()), {
+            "entry_count": 2, "available_entry_count": 2,
+            "unavailable_entries": {}, "artifact_failures": {},
+        })
+
+        self.report.unlink()
+        self.result.write_text('{"measured":true}\n', encoding="utf-8")
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(progress.main([], repo_root=self.root), 1)
+        self.assertEqual(json.loads(output.getvalue()), {
+            "entry_count": 2, "available_entry_count": 0,
+            "unavailable_entries": {
+                "demo-model": ["report", "results"],
+                "another-model": ["report", "results"],
+            },
+            "artifact_failures": {
+                "demo-model": {"report": "missing", "results": "pin_mismatch"},
+                "another-model": {"report": "missing", "results": "pin_mismatch"},
+            },
+        })
+
+    def test_offline_preflight_reports_safe_diagnostics_for_bad_inputs(self):
+        for content, reason in [
+            (b"\xff", "invalid_utf8"),
+            (b"x" * (progress.MAX_TEXT_BYTES + 1), "too_large"),
+            (b"# synthetic software fixture\n", "pin_mismatch"),
+        ]:
+            with self.subTest(reason=reason):
+                self.report.write_bytes(content)
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(progress.main([], repo_root=self.root), 1)
+                self.assertEqual(json.loads(output.getvalue())["artifact_failures"], {
+                    "demo-model": {"report": reason},
+                })
+
+        self.document["updates"][0]["artifacts"][0]["path"] = "studies/../private.md"
+        self.save()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(progress.main([], repo_root=self.root), 1)
+        self.assertEqual(json.loads(output.getvalue())["artifact_failures"], {
+            "demo-model": {"report": "unsafe_path"},
+        })
+        self.assertNotIn("private.md", output.getvalue())
+
+    def test_offline_preflight_rejects_an_empty_catalog_explicitly(self):
+        self.document["updates"] = []
+        self.save()
+        errors = io.StringIO()
+        with redirect_stdout(io.StringIO()) as output, patch("sys.stderr", errors):
+            with self.assertRaises(SystemExit) as raised:
+                progress.main([], repo_root=self.root)
+        self.assertEqual(raised.exception.code, 2)
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn("at least one curated entry", errors.getvalue())
+
     def test_windows_line_endings_do_not_invalidate_same_text(self):
         self.report.write_bytes(b"# Synthetic software fixture\r\n")
         self.assertTrue(progress.catalog(self.root)["updates"][0]["available"])
         content, _ = progress.artifact_file(self.root, "demo-model", "report")
         self.assertNotIn(b"\r", content)
+        artifact = progress.catalog(self.root)["updates"][0]["artifacts"][0]
+        self.assertEqual(artifact["bytes_utf8_lf"], len(content))
+        self.assertEqual(artifact["sha256_lf_text"], hashlib.sha256(content).hexdigest())
 
     def test_undeclared_private_absolute_and_traversal_paths_are_not_served(self):
         with self.assertRaises(ValueError):
@@ -141,6 +213,67 @@ class ProgressTests(unittest.TestCase):
         self.assertIn("research_plan", {card["evidence_kind"] for card in cards})
         self.assertIn("illustrative_model", {card["evidence_kind"] for card in cards})
         self.assertIn("observational_reanalysis", {card["evidence_kind"] for card in cards})
+
+    def test_thermal_card_prose_stays_within_its_pinned_artifact(self):
+        rows = {row["id"]: row for row in progress._document(ROOT)}
+        card = rows["habitat-thermal-rejection"]
+        artifact = next(item for item in card["artifacts"] if item["id"] == "thermal-report")
+        document = json.loads((ROOT / artifact["path"]).read_text(encoding="utf-8"))
+        self.assertEqual({run["scenario"] for run in document["runs"]},
+                         {"earth-underground", "moon-subsurface", "mars-subsurface"})
+        self.assertNotIn("outage", card["result"].lower())
+        self.assertNotIn("26.3", card["result"])
+
+    def test_habitat_closed_loop_cards_pin_exact_study_bytes(self):
+        study = ROOT / "studies/habitat-closed-loop-2026-11-28"
+        expected_files = {
+            "collection-30-cycles.json": (11403, "b735a2ba78f3980db2193a302210e5cc0961c8b5391d08c7e0904930022b1dbe"),
+            "shared-bus-30-cycles.json": (699978, "da0ab712f7068dce6d51aafe300eb698e518ea5c5ff3800309a4e6ab51e341aa"),
+            "multilevel-30-cycles.json": (708234, "710e360285f3295e197124e311a09cc421767504846e06c994e08d0a28de6a9f"),
+            "multilevel-fixture-30-cycles.json": (707357, "88e4825be4f4c9c0917546cab1c66b63451431b993f530640848718c8923188e"),
+            "support-interface-input.json": (9075, "73837c5223455ddabe10d529d04e39c3eeaa98e4da652424ea1613ba56c67ba3"),
+            "womb-support-interface-summary.json": (4442, "455e566df6611fa66c9f87ec51d66c10c0f22a14da690d67fad8da799558f7e8"),
+            "womb-support-interface-receipt.json": (7737, "1bf3aeedf60c09baefd55236e9af0408f53555e815ec64978ca8dab47a1f09fe"),
+        }
+        for name, (size, digest) in expected_files.items():
+            with self.subTest(file=name):
+                content = (study / name).read_bytes()
+                self.assertEqual(len(content), size)
+                self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
+                self.assertNotIn(b"\r", content)
+        rows = progress._document(ROOT)
+        self.assertEqual(len(rows), 27)
+        self.assertEqual(sum(len(row["artifacts"]) for row in rows), 49)
+        expected_cards = {
+            "habitat-water-collection": [("collection-report", "collection-30-cycles.json", 11403,
+                "b735a2ba78f3980db2193a302210e5cc0961c8b5391d08c7e0904930022b1dbe")],
+            "habitat-shared-electricity": [("shared-bus-report", "shared-bus-30-cycles.json", 699978,
+                "da0ab712f7068dce6d51aafe300eb698e518ea5c5ff3800309a4e6ab51e341aa")],
+            "habitat-multilevel-construction": [
+                ("multilevel-report", "multilevel-30-cycles.json", 708234,
+                 "710e360285f3295e197124e311a09cc421767504846e06c994e08d0a28de6a9f"),
+                ("multilevel-fixture-report", "multilevel-fixture-30-cycles.json", 707357,
+                 "88e4825be4f4c9c0917546cab1c66b63451431b993f530640848718c8923188e"),
+            ],
+            "habitat-support-interface": [
+                ("support-input", "support-interface-input.json", 9075,
+                 "73837c5223455ddabe10d529d04e39c3eeaa98e4da652424ea1613ba56c67ba3"),
+                ("womb-summary", "womb-support-interface-summary.json", 4442,
+                 "455e566df6611fa66c9f87ec51d66c10c0f22a14da690d67fad8da799558f7e8"),
+                ("womb-receipt", "womb-support-interface-receipt.json", 7737,
+                 "1bf3aeedf60c09baefd55236e9af0408f53555e815ec64978ca8dab47a1f09fe"),
+            ],
+        }
+        by_id = {row["id"]: row for row in rows}
+        for entry_id, expected in expected_cards.items():
+            with self.subTest(entry=entry_id):
+                row = by_id[entry_id]
+                self.assertEqual(row["evidence_kind"], "illustrative_model")
+                self.assertEqual(row["topic"], "Habitat life-support accounting")
+                actual = [(artifact["id"], artifact["path"].rsplit("/", 1)[-1],
+                           artifact["bytes_utf8_lf"], artifact["sha256_lf_text"])
+                          for artifact in row["artifacts"]]
+                self.assertEqual(actual, expected)
 
     @unittest.skipUnless(shutil.which("node"), "Node runtime needed for frontend regression")
     def test_frontend_failed_refresh_withholds_previously_visible_results(self):

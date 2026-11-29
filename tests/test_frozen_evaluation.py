@@ -311,6 +311,32 @@ class AssessmentTests(unittest.TestCase):
         supported = self.assess(freeze, [("final_test", "evaluate")], [self.binding(freeze)])
         self.assertTrue(supported["record_supports_confirmatory_claim"])
 
+    def test_a_forged_audit_binding_cannot_support_a_confirmatory_claim(self):
+        freeze = freeze_record()
+        cases = {
+            "top-level evidence kind": {"adapter": "organoid-agreement/1",
+                                        "evidence_kind": "development_agreement_audit"},
+            "normalized evidence kind": {
+                "adapter": "organoid-agreement/1",
+                "normalized": {"evidence_kind": "development_agreement_audit",
+                               "confirmatory_eligible": False}},
+            "top-level ineligible": {"confirmatory_eligible": False},
+            "normalized ineligible": {"normalized": {"confirmatory_eligible": False}},
+        }
+        for label, extra in cases.items():
+            with self.subTest(label):
+                content = {"freeze_revision_id": freeze["revision_id"], "stage": "final_test",
+                           "binding_status": "bound_prospective",
+                           "receipt": {"sha256": "9" * 64},
+                           "final_test_groups_evaluated": ["well-c"],
+                           "final_test_groups_in_training": []}
+                content.update(extra)
+                binding = stored("evaluation_binding", "forged", content, "9" * 32)
+                result = self.assess(freeze, [("final_test", "evaluate")], [binding])
+                self.assertEqual(result["claim_status"], "single_final_evaluation_recorded")
+                self.assertFalse(result["record_supports_confirmatory_claim"])
+                self.assertEqual(len(result["bindings"]), 1)
+
     def test_reuse_and_tuning_compromise_the_holdout(self):
         freeze = freeze_record()
         reused = self.assess(freeze, [("final_test", "evaluate"), ("final_test", "evaluate")])
@@ -515,6 +541,256 @@ class BindingTests(unittest.TestCase):
         # The kit's report has no creation time, so a development binding is never 'prospective'.
         self.assertEqual(content["binding_status"], "bound_timing_unverified")
         self.assertEqual(self.statuses(content)["split_matches_freeze"], "pass")
+
+
+AGREEMENT_FIXTURE = ROOT / "tests" / "fixtures" / "organoid_agreement" / "development-agreement-receipt.json"
+
+
+def agreement_receipt():
+    return json.loads(AGREEMENT_FIXTURE.read_text(encoding="utf-8"))
+
+
+def audit_request(**overrides):
+    base = request()
+    value = {
+        "plan_revision_id": base["plan_revision_id"],
+        "method": {"owner_repository": "organoid-phenotyping", "revision": COMMIT, "version": "0.1.0",
+                   "entry_point": "organoid-phenotyping measure",
+                   "preprocessing": "supplied masks; no model fit",
+                   "parameters": "match_iou_threshold 0.5; containment_fraction 0.5"},
+        "split": base["split"],
+        "primary_metric": {"name": "mean_matched_iou", "direction": "higher_is_better",
+                           "baseline": "reference_annotation"},
+        "results_inspected_before_freeze": False, "inspection_statement": "",
+    }
+    value.update(overrides)
+    return fe.validate_freeze_request(value)
+
+
+class OrganoidAgreementTests(unittest.TestCase):
+    def bind(self, freeze, receipt, stage="development"):
+        raw = json.dumps(receipt).encode()
+        return fe.build_binding_content(
+            {"freeze_revision_id": freeze["revision_id"], "adapter": "organoid-agreement/1",
+             "stage": stage, "receipt_path": "agreement.json"},
+            freeze=freeze, receipt_bytes=raw, receipt_name="agreement.json", bound_utc=AFTER_FREEZE)
+
+    def final_test_audit(self):
+        receipt = agreement_receipt()
+        audit = receipt["agreement_audit"]
+        receipt["folds"] = [{"train_groups": [], "test_groups": ["well-c"]}]
+        audit["per_group"] = [{
+            "group_id": "well-c", "n_frames": 1, "n_frames_with_matched_objects": 1,
+            "n_specimens": 1, "mean_matched_iou": 1.0, "mean_matched_dice": 1.0,
+            "total_predicted_objects": 1, "total_reference_objects": 1,
+            "total_split_reference_objects": 0, "total_merged_predicted_objects": 0}]
+        audit["per_specimen"] = [{
+            "group_id": "well-c", "specimen_id": "s4", "n_frames": 1,
+            "n_frames_with_matched_objects": 1, "mean_matched_iou": 1.0, "mean_matched_dice": 1.0,
+            "total_predicted_objects": 1, "total_reference_objects": 1,
+            "total_split_reference_objects": 0, "total_merged_predicted_objects": 0}]
+        audit.update({"n_frames": 1, "n_groups": 1, "n_specimens": 1,
+                      "n_frames_with_matched_objects": 1, "n_frames_without_matched_objects": 0,
+                      "pooled_frame_mean_matched_iou": 1.0, "equal_group_mean_matched_iou": 1.0,
+                      "n_groups_contributing_to_equal_group_mean": 1,
+                      "total_predicted_objects": 1, "total_reference_objects": 1,
+                      "total_split_reference_objects": 0, "total_merged_predicted_objects": 0})
+        return receipt
+
+    def test_adapter_preserves_specimen_grouping_and_recomputes_the_summary(self):
+        normalized = fe.adapt_organoid_agreement(agreement_receipt())
+        self.assertEqual(normalized["adapter"], "organoid-agreement/1")
+        self.assertEqual(normalized["evidence_kind"], "development_agreement_audit")
+        self.assertFalse(normalized["confirmatory_eligible"])
+        self.assertEqual(normalized["input_sha256"], [DATA_SHA])
+        self.assertEqual(normalized["baseline_names"], ["reference_annotation"])
+        self.assertEqual(normalized["folds"], [
+            {"train_groups": [], "test_groups": ["well-a"]},
+            {"train_groups": [], "test_groups": ["well-b"]},
+        ])
+        audit = normalized["agreement_audit"]
+        self.assertEqual((audit["n_frames"], audit["n_groups"], audit["n_specimens"]), (4, 2, 3))
+        self.assertEqual((audit["n_frames_with_matched_objects"],
+                          audit["n_frames_without_matched_objects"]), (3, 1))
+        self.assertAlmostEqual(audit["pooled_frame_mean_matched_iou"], 2.5 / 3)
+        self.assertAlmostEqual(audit["equal_group_mean_matched_iou"], 0.875)
+        self.assertEqual([item["group_id"] for item in audit["per_group"]], ["well-a", "well-b"])
+        self.assertEqual([(item["group_id"], item["specimen_id"]) for item in audit["per_specimen"]],
+                         [("well-a", "s1"), ("well-a", "s2"), ("well-b", "s3")])
+        self.assertEqual(audit["per_group"][0]["n_specimens"], 2)
+        self.assertEqual(audit["audit_inputs"]["manifest_sha256"], DATA_SHA)
+
+    def test_adapter_rejects_matched_counts_that_disagree_with_specimens(self):
+        receipt = agreement_receipt()
+        audit = receipt["agreement_audit"]
+        audit["per_group"][0].update({"n_frames": 3, "n_frames_with_matched_objects": 2,
+                                      "n_specimens": 2})
+        audit["per_group"][1].update({"n_frames": 2, "n_frames_with_matched_objects": 1,
+                                      "n_specimens": 2})
+        audit["per_specimen"] = [
+            {"group_id": "well-a", "specimen_id": "s1", "n_frames": 2,
+             "n_frames_with_matched_objects": 1, "mean_matched_iou": 0.75,
+             "mean_matched_dice": 0.75, "total_predicted_objects": 3,
+             "total_reference_objects": 2, "total_split_reference_objects": 1,
+             "total_merged_predicted_objects": 0},
+            {"group_id": "well-a", "specimen_id": "s2", "n_frames": 1,
+             "n_frames_with_matched_objects": 0, "mean_matched_iou": None,
+             "mean_matched_dice": None, "total_predicted_objects": 1,
+             "total_reference_objects": 1, "total_split_reference_objects": 0,
+             "total_merged_predicted_objects": 0},
+            {"group_id": "well-b", "specimen_id": "s3", "n_frames": 1,
+             "n_frames_with_matched_objects": 1, "mean_matched_iou": 1.0,
+             "mean_matched_dice": 1.0, "total_predicted_objects": 1,
+             "total_reference_objects": 1, "total_split_reference_objects": 0,
+             "total_merged_predicted_objects": 0},
+            {"group_id": "well-b", "specimen_id": "s4", "n_frames": 1,
+             "n_frames_with_matched_objects": 1, "mean_matched_iou": 1.0,
+             "mean_matched_dice": 1.0, "total_predicted_objects": 0,
+             "total_reference_objects": 0, "total_split_reference_objects": 0,
+             "total_merged_predicted_objects": 0},
+        ]
+        audit.update({"n_frames": 5, "n_groups": 2, "n_specimens": 4,
+                      "n_frames_with_matched_objects": 3,
+                      "n_frames_without_matched_objects": 2,
+                      "pooled_frame_mean_matched_iou": 2.5 / 3,
+                      "equal_group_mean_matched_iou": 0.875,
+                      "n_groups_contributing_to_equal_group_mean": 2,
+                      "total_predicted_objects": 5, "total_reference_objects": 4,
+                      "total_split_reference_objects": 1,
+                      "total_merged_predicted_objects": 0})
+        with self.assertRaisesRegex(fe.FrozenEvaluationError, "matched-frame"):
+            fe.adapt_organoid_agreement(receipt)
+
+    def test_adapter_requires_group_and_specimen_means_exactly_when_matched(self):
+        group_missing = agreement_receipt()
+        audit = group_missing["agreement_audit"]
+        audit["per_group"][0]["mean_matched_iou"] = None
+        audit["n_groups_contributing_to_equal_group_mean"] = 1
+        audit["pooled_frame_mean_matched_iou"] = 1.0
+        audit["equal_group_mean_matched_iou"] = 1.0
+        with self.assertRaisesRegex(fe.FrozenEvaluationError,
+                                    "Agreement group must report a mean IoU"):
+            fe.adapt_organoid_agreement(group_missing)
+        specimen_missing = agreement_receipt()
+        specimen_missing["agreement_audit"]["per_specimen"][0]["mean_matched_iou"] = None
+        with self.assertRaisesRegex(fe.FrozenEvaluationError,
+                                    "Agreement specimen must report a mean IoU"):
+            fe.adapt_organoid_agreement(specimen_missing)
+
+    def test_adapter_uses_per_group_as_the_authoritative_summary_table(self):
+        receipt = agreement_receipt()
+        audit = receipt["agreement_audit"]
+        audit["per_group"][0]["mean_matched_iou"] = 0.5
+        audit["per_group"][0]["mean_matched_dice"] = 0.5
+        audit["pooled_frame_mean_matched_iou"] = (0.5 * 2 + 1.0) / 3
+        audit["equal_group_mean_matched_iou"] = (0.5 + 1.0) / 2
+        summary = fe.adapt_organoid_agreement(receipt)["agreement_audit"]
+        self.assertAlmostEqual(summary["pooled_frame_mean_matched_iou"], (0.5 * 2 + 1.0) / 3)
+        self.assertAlmostEqual(summary["equal_group_mean_matched_iou"], 0.75)
+        self.assertEqual([item["mean_matched_iou"] for item in summary["per_specimen"]],
+                         [0.75, 0.75, 1.0])
+
+    def test_adapter_rejects_specimen_ids_reused_across_groups(self):
+        receipt = agreement_receipt()
+        receipt["agreement_audit"]["per_specimen"][2]["specimen_id"] = "s1"
+        with self.assertRaisesRegex(fe.FrozenEvaluationError, "reuse a specimen ID"):
+            fe.adapt_organoid_agreement(receipt)
+
+    def test_generic_adapter_refuses_agreement_audit_receipts(self):
+        with self.assertRaisesRegex(fe.FrozenEvaluationError, "organoid-agreement/1"):
+            fe.adapt_evaluation_receipt(agreement_receipt())
+
+    def test_adapter_rejects_confirmatory_or_inconsistent_documents(self):
+        cases = []
+        missing = agreement_receipt()
+        del missing["agreement_audit"]
+        cases.append(missing)
+        for field, value in (("kind", "confirmatory_evaluation"),
+                             ("is_development_agreement_audit", False),
+                             ("is_confirmatory_evaluation", True),
+                             ("confirmatory_claim_allowed", True),
+                             ("scope", "final_test"),
+                             ("held_out_groups_excluded", False)):
+            receipt = agreement_receipt()
+            receipt["agreement_audit"][field] = value
+            cases.append(receipt)
+        training = agreement_receipt()
+        training["folds"][0]["train_groups"] = ["well-a"]
+        cases.append(training)
+        missing_group = agreement_receipt()
+        missing_group["agreement_audit"]["per_group"].pop()
+        cases.append(missing_group)
+        unknown_specimen = agreement_receipt()
+        unknown_specimen["agreement_audit"]["per_specimen"][0]["group_id"] = "well-z"
+        cases.append(unknown_specimen)
+        unpinned = agreement_receipt()
+        unpinned["input_sha256"] = ["f" * 64]
+        cases.append(unpinned)
+        bad_mean = agreement_receipt()
+        bad_mean["agreement_audit"]["pooled_frame_mean_matched_iou"] = 0.1
+        cases.append(bad_mean)
+        bad_count = agreement_receipt()
+        bad_count["agreement_audit"]["n_frames"] = 99
+        cases.append(bad_count)
+        bad_specimen = agreement_receipt()
+        bad_specimen["agreement_audit"]["per_specimen"][0]["n_frames"] = 99
+        cases.append(bad_specimen)
+        bad_limits = agreement_receipt()
+        bad_limits["agreement_audit"]["limitations"] = []
+        cases.append(bad_limits)
+        for receipt in cases:
+            with self.subTest(receipt=receipt.get("agreement_audit", {}).get("kind")):
+                with self.assertRaises(fe.FrozenEvaluationError):
+                    fe.adapt_organoid_agreement(receipt)
+
+    def test_development_audit_binds_but_never_supports_a_confirmatory_claim(self):
+        freeze = freeze_record(req=audit_request())
+        self.assertEqual(freeze["content"]["freeze_status"], "confirmatory")
+        events = chain(freeze, ("final_test", "evaluate"))
+        content = self.bind(freeze, agreement_receipt())
+        self.assertEqual(content["binding_status"], "bound_development_audit")
+        statuses = {item["id"]: item["status"] for item in content["checks"]}
+        self.assertEqual(statuses["split_matches_freeze"], "pass")
+        self.assertEqual(statuses["inputs_pinned"], "pass")
+        self.assertEqual(statuses["method_revision_matches"], "pass")
+        self.assertEqual(statuses["confirmatory_evidence"], "not_applicable")
+        binding = stored("evaluation_binding", "agreement", content, "9" * 32)
+        assessment = fe.assess_freeze(freeze, events, [binding])
+        self.assertEqual(assessment["claim_status"], "single_final_evaluation_recorded")
+        self.assertFalse(assessment["record_supports_confirmatory_claim"])
+        self.assertEqual(assessment["bindings"][0]["adapter"], "organoid-agreement/1")
+        self.assertEqual(assessment["bindings"][0]["evidence_kind"], "development_agreement_audit")
+
+    def test_a_retrospective_agreement_audit_never_claims_confirmation(self):
+        freeze = freeze_record(req=audit_request(
+            results_inspected_before_freeze=True,
+            inspection_statement="The masks existed before this plan was frozen."))
+        self.assertEqual(freeze["content"]["freeze_status"], "retrospective")
+        events = chain(freeze, ("final_test", "evaluate"))
+        content = self.bind(freeze, agreement_receipt())
+        self.assertEqual(content["binding_status"], "bound_development_audit")
+        binding = stored("evaluation_binding", "agreement", content, "9" * 32)
+        assessment = fe.assess_freeze(freeze, events, [binding])
+        self.assertEqual(assessment["claim_status"], "retrospective_not_confirmatory")
+        self.assertFalse(assessment["record_supports_confirmatory_claim"])
+
+    def test_a_final_test_agreement_audit_cannot_claim_held_out_exclusion(self):
+        freeze = freeze_record(req=audit_request())
+        events = chain(freeze, ("final_test", "evaluate"))
+        content = self.bind(freeze, self.final_test_audit(), stage="final_test")
+        self.assertEqual(content["binding_status"], "mismatch")
+        self.assertEqual(content["final_test_groups_evaluated"], ["well-c"])
+        statuses = {item["id"]: item["status"] for item in content["checks"]}
+        self.assertEqual(statuses["agreement_audit_scope"], "fail")
+        binding = stored("evaluation_binding", "agreement", content, "9" * 32)
+        assessment = fe.assess_freeze(freeze, events, [binding])
+        self.assertEqual(assessment["claim_status"], "single_final_evaluation_recorded")
+        self.assertFalse(assessment["record_supports_confirmatory_claim"])
+
+    def test_binding_request_accepts_the_organoid_adapter(self):
+        request_value = {"freeze_revision_id": FREEZE_ID, "adapter": "organoid-agreement/1",
+                         "stage": "development", "receipt_path": "agreement.json"}
+        self.assertEqual(fe.validate_binding_request(request_value)["adapter"], "organoid-agreement/1")
 
 
 if __name__ == "__main__":

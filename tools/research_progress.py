@@ -1,12 +1,15 @@
 """Read-only, explicitly curated progress cards; no study execution or source fetching."""
 from __future__ import annotations
 
+import argparse
 from datetime import date
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
 from urllib.parse import urlencode
+
+ROOT = Path(__file__).resolve().parents[1]
 
 KINDS = {
     "research_plan": "Research objectives and plan",
@@ -73,29 +76,57 @@ def _document(repo_root, catalog_path=None):
     return rows
 
 
+class _ArtifactCheckError(ValueError):
+    def __init__(self, reason, message):
+        super().__init__(message)
+        self.reason = reason
+
+
 def _artifact_bytes(repo_root, artifact):
     name = artifact["path"]
     relative = PurePosixPath(name)
     if ("\\" in name or ":" in name or relative.is_absolute() or ".." in relative.parts
             or not relative.parts or relative.parts[0] != "studies"
             or relative.suffix not in {".md", ".json", ".csv", ".tsv"}):
-        raise ValueError("Artifact is outside the permitted study text files")
+        raise _ArtifactCheckError("unsafe_path", "Artifact is outside the permitted study text files")
     current = repo_root
     for part in relative.parts:
         current = current / part
         if current.is_symlink() or getattr(current.lstat(), "st_file_attributes", 0) & 0x400:
-            raise ValueError("Study artifacts cannot pass through symbolic links")
+            raise _ArtifactCheckError("unsafe_path", "Study artifacts cannot pass through symbolic links")
     path = current.resolve(strict=True)
-    path.relative_to(repo_root.resolve() / "studies")
-    if not path.is_file() or path.stat().st_size > MAX_TEXT_BYTES:
-        raise ValueError("Study text file is unavailable or too large")
-    raw = path.read_bytes()
+    if not path.is_relative_to(repo_root.resolve() / "studies"):
+        raise _ArtifactCheckError("unsafe_path", "Artifact is outside the permitted study text files")
+    if not path.is_file():
+        raise _ArtifactCheckError("unreadable", "Study artifact must be a regular text file")
+    if path.stat().st_size > MAX_TEXT_BYTES:
+        raise _ArtifactCheckError("too_large", "Study text file is too large")
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_TEXT_BYTES + 1)
     if len(raw) > MAX_TEXT_BYTES:
-        raise ValueError("Study text file is too large")
+        raise _ArtifactCheckError("too_large", "Study text file is too large")
     content = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
     if len(content) != artifact["bytes_utf8_lf"] or hashlib.sha256(content).hexdigest() != artifact["sha256_lf_text"]:
-        raise ValueError("Study text differs from the reviewed catalog version")
+        raise _ArtifactCheckError("pin_mismatch", "Study text differs from the reviewed catalog version")
     return content
+
+
+def _artifact_failures(repo_root, artifacts):
+    failures = {}
+    for artifact in artifacts:
+        try:
+            _artifact_bytes(repo_root, artifact)
+        except _ArtifactCheckError as error:
+            failures[artifact["id"]] = error.reason
+        except FileNotFoundError:
+            failures[artifact["id"]] = "missing"
+        except OSError:
+            failures[artifact["id"]] = "unreadable"
+        except UnicodeError:
+            failures[artifact["id"]] = "invalid_utf8"
+        except ValueError:
+            failures[artifact["id"]] = "unsafe_path"
+    return failures
 
 
 def catalog(repo_root, catalog_path=None):
@@ -103,12 +134,7 @@ def catalog(repo_root, catalog_path=None):
     repo_root = Path(repo_root)
     cards = []
     for row in _document(repo_root, catalog_path):
-        errors = []
-        for artifact in row["artifacts"]:
-            try:
-                _artifact_bytes(repo_root, artifact)
-            except (OSError, ValueError, UnicodeError):
-                errors.append(artifact["id"])
+        errors = list(_artifact_failures(repo_root, row["artifacts"]))
         card = {key: row[key] for key in ["id", "title", "topic", "updated_on", "evidence_kind"]}
         card.update(evidence_label=KINDS[row["evidence_kind"]], available=not errors)
         if errors:
@@ -117,6 +143,7 @@ def catalog(repo_root, catalog_path=None):
         else:
             card.update({key: row[key] for key in ["result", "boundary", "next_step"]})
             card["artifacts"] = [{"id": a["id"], "label": a["label"],
+                "bytes_utf8_lf": a["bytes_utf8_lf"], "sha256_lf_text": a["sha256_lf_text"],
                 "url": "/api/research-progress/artifact?" + urlencode({"update_id": row["id"], "artifact_id": a["id"]})}
                 for a in row["artifacts"]]
         cards.append(card)
@@ -137,3 +164,32 @@ def artifact_file(repo_root, update_id, artifact_id, catalog_path=None):
             raise ValueError("Unknown progress artifact")
         return contents[artifact_id], "text/plain; charset=utf-8"
     raise ValueError("Unknown progress card")
+
+
+def main(argv=None, *, repo_root=ROOT):
+    parser = argparse.ArgumentParser(description="Verify all Research Desk artifact pins offline")
+    parser.parse_args(argv)
+    try:
+        repo_root = Path(repo_root)
+        rows = _document(repo_root)
+        if not rows:
+            raise ValueError("A public edition requires at least one curated entry")
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    failures_by_entry = {}
+    for row in rows:
+        failures = _artifact_failures(repo_root, row["artifacts"])
+        if failures:
+            failures_by_entry[row["id"]] = failures
+    report = {
+        "entry_count": len(rows),
+        "available_entry_count": len(rows) - len(failures_by_entry),
+        "unavailable_entries": {entry: list(failures) for entry, failures in failures_by_entry.items()},
+        "artifact_failures": failures_by_entry,
+    }
+    print(json.dumps(report, indent=2))
+    return 1 if failures_by_entry else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

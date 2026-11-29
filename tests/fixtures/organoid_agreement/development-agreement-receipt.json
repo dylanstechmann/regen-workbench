@@ -1,0 +1,156 @@
+{
+  "schema": "regen-workbench/evaluation-receipt/1",
+  "producer": {
+    "tool": "organoid-phenotyping",
+    "version": "0.1.0",
+    "code_revision": null
+  },
+  "created_utc": "2026-10-07T13:00:00+00:00",
+  "input_sha256": [
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  ],
+  "folds": [
+    {
+      "train_groups": [],
+      "test_groups": [
+        "well-a"
+      ]
+    },
+    {
+      "train_groups": [],
+      "test_groups": [
+        "well-b"
+      ]
+    }
+  ],
+  "model_names": [
+    "supplied_mask"
+  ],
+  "baseline_names": [
+    "reference_annotation"
+  ],
+  "metric_names": [
+    "mean_matched_iou",
+    "mean_matched_dice",
+    "mean_absolute_matched_area_error_pixels"
+  ],
+  "reported_leakage": [
+    {
+      "id": "specimen_overlap:biological_unit_id",
+      "count": 0
+    },
+    {
+      "id": "exact_image_overlap:source_image_sha256",
+      "count": 0
+    }
+  ],
+  "seed": null,
+  "agreement_audit": {
+    "kind": "development_agreement_audit",
+    "is_development_agreement_audit": true,
+    "is_confirmatory_evaluation": false,
+    "confirmatory_claim_allowed": false,
+    "scope": "development",
+    "held_out_groups_excluded": true,
+    "grouping_field": "biological_unit_id",
+    "grouping_unit": "source well",
+    "matching_rule": "One-to-one greedy matching by descending intersection-over-union, keeping pairs at or above match_iou_threshold.",
+    "match_iou_threshold": 0.5,
+    "containment_fraction": 0.5,
+    "n_frames": 4,
+    "n_groups": 2,
+    "n_specimens": 3,
+    "n_frames_with_matched_objects": 3,
+    "n_frames_without_matched_objects": 1,
+    "pooled_frame_mean_matched_iou": 0.8333333333333334,
+    "equal_group_mean_matched_iou": 0.875,
+    "n_groups_contributing_to_equal_group_mean": 2,
+    "total_predicted_objects": 5,
+    "total_reference_objects": 4,
+    "total_split_reference_objects": 1,
+    "total_merged_predicted_objects": 0,
+    "per_group": [
+      {
+        "group_id": "well-a",
+        "n_frames": 3,
+        "n_frames_with_matched_objects": 2,
+        "n_specimens": 2,
+        "mean_matched_iou": 0.75,
+        "mean_matched_dice": 0.75,
+        "total_predicted_objects": 4,
+        "total_reference_objects": 3,
+        "total_split_reference_objects": 1,
+        "total_merged_predicted_objects": 0
+      },
+      {
+        "group_id": "well-b",
+        "n_frames": 1,
+        "n_frames_with_matched_objects": 1,
+        "n_specimens": 1,
+        "mean_matched_iou": 1.0,
+        "mean_matched_dice": 1.0,
+        "total_predicted_objects": 1,
+        "total_reference_objects": 1,
+        "total_split_reference_objects": 0,
+        "total_merged_predicted_objects": 0
+      }
+    ],
+    "per_specimen": [
+      {
+        "group_id": "well-a",
+        "specimen_id": "s1",
+        "n_frames": 2,
+        "n_frames_with_matched_objects": 1,
+        "mean_matched_iou": 0.75,
+        "mean_matched_dice": 0.75,
+        "total_predicted_objects": 3,
+        "total_reference_objects": 2,
+        "total_split_reference_objects": 1,
+        "total_merged_predicted_objects": 0
+      },
+      {
+        "group_id": "well-a",
+        "specimen_id": "s2",
+        "n_frames": 1,
+        "n_frames_with_matched_objects": 1,
+        "mean_matched_iou": 0.75,
+        "mean_matched_dice": 0.75,
+        "total_predicted_objects": 1,
+        "total_reference_objects": 1,
+        "total_split_reference_objects": 0,
+        "total_merged_predicted_objects": 0
+      },
+      {
+        "group_id": "well-b",
+        "specimen_id": "s3",
+        "n_frames": 1,
+        "n_frames_with_matched_objects": 1,
+        "mean_matched_iou": 1.0,
+        "mean_matched_dice": 1.0,
+        "total_predicted_objects": 1,
+        "total_reference_objects": 1,
+        "total_split_reference_objects": 0,
+        "total_merged_predicted_objects": 0
+      }
+    ],
+    "audit_inputs": {
+      "manifest_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "study_plan_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "measurement_receipt_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "instance_agreement_csv_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "supplied_mask_sha256": [
+        "1111111111111111111111111111111111111111111111111111111111111111",
+        "2222222222222222222222222222222222222222222222222222222222222222"
+      ],
+      "reference_mask_sha256": [
+        "3333333333333333333333333333333333333333333333333333333333333333",
+        "4444444444444444444444444444444444444444444444444444444444444444"
+      ]
+    },
+    "not_confirmatory_reason": "An agreement audit compares two supplied annotations. It is not a confirmatory evaluation and cannot support a confirmatory claim.",
+    "limitations": [
+      "Only development groups are exported; final-test groups are excluded.",
+      "Frames are repeated observations, not independent biological units."
+    ]
+  }
+}

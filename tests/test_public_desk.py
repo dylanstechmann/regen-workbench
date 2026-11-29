@@ -88,10 +88,41 @@ class PublicDeskTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             public.build(self.root / "other", repo_root=self.repo, revision="main")
 
+    def test_habitat_entries_export_whole_cards_with_exact_model_artifacts(self):
+        public.build(self.output, repo_root=ROOT, revision=REVISION)
+        source = json.loads((ROOT / "tools/data/research-progress.json").read_text(encoding="utf-8"))
+        source_rows = {row["id"]: row for row in source["updates"]}
+        exported = json.loads((self.output / "catalog.json").read_text(encoding="utf-8"))
+        exported_rows = {row["id"]: row for row in exported["updates"]}
+        expected = {
+            "habitat-atmosphere-audit": ["atmosphere-report"],
+            "habitat-thermal-rejection": ["thermal-report"],
+            "habitat-maintenance-spares": ["maintenance-report"],
+            "habitat-water-collection": ["collection-report"],
+            "habitat-shared-electricity": ["shared-bus-report"],
+            "habitat-multilevel-construction": ["multilevel-report", "multilevel-fixture-report"],
+            "habitat-support-interface": ["support-input", "womb-summary", "womb-receipt"],
+        }
+        for entry_id, artifact_ids in expected.items():
+            with self.subTest(entry=entry_id):
+                source_row = source_rows[entry_id]
+                row = exported_rows[entry_id]
+                self.assertEqual(row["evidence_kind"], "illustrative_model")
+                self.assertEqual(row["evidence_label"], "Illustrative model")
+                for field in ["title", "topic", "updated_on", "result", "boundary", "next_step"]:
+                    self.assertEqual(row[field], source_row[field])
+                self.assertEqual([artifact["id"] for artifact in row["artifacts"]], artifact_ids)
+                for artifact in row["artifacts"]:
+                    content = (self.output / artifact["download"]).read_bytes()
+                    original = (ROOT / artifact["path"]).read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+                    self.assertEqual(content, original)
+                    self.assertEqual(len(content), artifact["bytes_utf8_lf"])
+                    self.assertEqual(hashlib.sha256(content).hexdigest(), artifact["sha256_lf_text"])
+
     def test_all_public_files_work_beneath_a_project_site_subdirectory(self):
         public.build(self.output, repo_root=ROOT, revision=REVISION)
         catalog = json.loads((self.output / "catalog.json").read_text(encoding="utf-8"))
-        self.assertGreaterEqual(catalog["count"], 20)
+        self.assertEqual(catalog["count"], 27)
         for path in self.output.rglob("*.html"):
             parser = Links()
             parser.feed(path.read_text(encoding="utf-8"))

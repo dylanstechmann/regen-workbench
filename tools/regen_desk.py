@@ -20,6 +20,19 @@ import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+def _download_failure(kind):
+    """Canonical, bounded user-facing download failure messages for the export/download paths
+    and the browser failure matrix. Every message states that nothing was downloaded."""
+    messages = {
+        "missing-artifact": "Download failed: a selected run snapshot or artifact is missing. Nothing was downloaded.",
+        "oversize-artifact": "Download failed: a selected run snapshot or artifact exceeds the bounded export size. Nothing was downloaded.",
+        "hash-mismatch": "Download failed: an exported artifact's bytes do not match its recorded SHA-256. Nothing was downloaded.",
+    }
+    if kind not in messages:
+        raise ValueError("Unknown download failure kind")
+    return messages[kind]
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
@@ -29,6 +42,7 @@ import archive_collector as ac
 import frozen_evaluation as fe
 import regen
 import research_progress
+from regen_cellxgene import CellxGeneError, public_get as cellxgene_public_get, search_collections
 from regen_compute import compound_screen, manifest, write_json
 
 HOME = Path(__file__).resolve().parents[1]
@@ -75,6 +89,7 @@ PROVIDERS = {
     "core": ("CORE", "CORE_API_KEY", True),
     "brave": ("Brave web / forums", "BRAVE_SEARCH_API_KEY", True),
     "exa": ("Exa web / forums", "EXA_API_KEY", True),
+    "cellxgene": ("CZ CELLxGENE Discover", None, False),
 }
 KINDS = {"search", "compound", "neighbors", "variants", "compare", "conformers", "docking"}
 BLUEPRINT_FIELDS = ("title", "area", "query", "question", "who", "what", "where", "when", "why", "how", "falsifier", "desired_changes")
@@ -90,6 +105,8 @@ RESEARCH_RECORD_TYPES = DESIGN_RECORD_TYPES | set(fe.FROZEN_RECORD_TYPES)
 RESEARCH_ACCESS_STATES = {"public_open", "controlled", "request_required", "unavailable", "synthetic_example"}
 RESEARCH_HYPOTHESIS_ID = re.compile(r"[a-z0-9][a-z0-9_-]{1,63}")
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+DESK_FETCH_RECEIPT_NAME = re.compile(r"[0-9]{19}_desk-fetch\.json")
+DESK_SNAPSHOT_PROVIDER = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
 def research_text(value, label, maximum=4000, *, empty=False):
@@ -1500,6 +1517,14 @@ class ProviderError(Exception):
     pass
 
 
+def cellxgene_get(url):
+    """Use only the standalone adapter's bounded, redirect-refusing public GET."""
+    try:
+        return cellxgene_public_get(url)
+    except CellxGeneError as exc:
+        raise ProviderError(str(exc)) from None
+
+
 def fetch_json(url, headers=None, body=None):
     """Only internal adapters supply URLs. Never return credential-bearing errors."""
     headers = {"User-Agent": regen.UA, "Accept": "application/json", **(headers or {})}
@@ -1594,6 +1619,13 @@ def search_provider(provider, query, limit):
         raw = fetch_json("https://api.search.brave.com/res/v1/web/search?" + urlencode({"q": query, "count": limit}), {"X-Subscription-Token": key})
         return raw, [hit(provider, r.get("title"), r.get("url"), r.get("age", ""), snippet=r.get("description", ""),
                          evidence_type="web lead; claim and source type unreviewed") for r in raw.get("web", {}).get("results", [])]
+    if provider == "cellxgene":
+        raw, records = search_collections(query, limit, cellxgene_get)
+        rows = [hit(provider, record["title"], record["url"], record.get("date", ""),
+                    evidence_type="public dataset metadata; measurements not reviewed",
+                    **{key: value for key, value in record.items() if key not in {"title", "url", "date"}})
+                for record in records]
+        return raw, rows
     raw = fetch_json("https://api.exa.ai/search", {"x-api-key": key}, {"query": query, "numResults": limit, "type": "auto"})
     return raw, [hit(provider, r.get("title"), r.get("url"), r.get("publishedDate", ""), evidence_type="web lead; claim and source type unreviewed") for r in raw.get("results", [])]
 
@@ -1703,12 +1735,16 @@ class Desk:
             current = self.store.get("bioprint_state") or bioprint_exchange.empty_state()
             return bioprint_exchange.preview_import(bundle, current)
 
-    def apply_bioprint_import(self, data):
+    def apply_bioprint_import(self, data, expected_preview=None):
         bundle = bioprint_exchange.validate_bundle(data)
         with self.lock:
             before = json.loads(json.dumps(self.store))
             try:
                 preview = bioprint_exchange.preview_import(bundle, self._bioprint_state())
+                if expected_preview is not None and (
+                        expected_preview.get("bundleSha256") != preview["bundleSha256"] or
+                        expected_preview.get("expectedStoreSha256") != preview["expectedStoreSha256"]):
+                    raise ValueError("Import preview is stale; preview again before apply")
                 self.store["bioprint_state"] = bioprint_exchange.apply_import(bundle, self._bioprint_state())
                 self.store["bioprint_imports"].append({"bundleId": bundle["bundleId"],
                     "bundleSha256": preview["bundleSha256"], "appliedAt": regen.now(),
@@ -1723,8 +1759,135 @@ class Desk:
 
     def export_bioprint_results(self, data):
         with self.lock:
-            bundle_id = data.get("bundleId") if isinstance(data, dict) else None
-            return bioprint_exchange.export_selected_results(data, self.root / "bioprint-exports" / (bundle_id or "export"))
+            export_id = uuid.uuid4().hex
+            report = bioprint_exchange.export_selected_results(data, self.root / "bioprint-exports" / export_id)
+            return {**report, "exportId": export_id}
+    def preview_bioprint_submission(self, data):
+        """Review a stored query against a chosen existing blueprint; never dispatch."""
+        with self.lock:
+            state = self.store.get("bioprint_state") or bioprint_exchange.empty_state()
+            query = next((item for item in state["queries"] if item["id"] == data.get("queryId")), None)
+            if query is None:
+                raise ValueError("Unknown imported query")
+            blueprint_id = data.get("blueprintId")
+            if not any(item["id"] == blueprint_id for item in self.store["blueprints"]):
+                raise ValueError("Select an existing blueprint")
+            if any(provider not in PROVIDERS for provider in query["providerIds"]) or query["limit"] > 10:
+                raise ValueError("Query providers or limit exceed the existing queue contract")
+            request = {"kind": "search", "blueprint_id": blueprint_id, "query": query["query"],
+                       "providers": query["providerIds"], "limit": query["limit"]}
+            token = bioprint_exchange.sha256_bytes(bioprint_exchange.canonical_json_bytes({
+                "request": request, "query": query, "state": state}))
+            return {"queryId": query["id"], "request": request, "reviewToken": token,
+                    "notice": "Submission sends query text to the listed providers. Import alone never submits."}
+
+    def submit_bioprint_query(self, data):
+        if data.get("confirmed") is not True:
+            raise ValueError("Explicit reviewed submission confirmation is required")
+        with self.lock:
+            review = self.preview_bioprint_submission(data)
+            token = data.get("reviewToken")
+            if token != review["reviewToken"]:
+                raise ValueError("Query review is stale; review again")
+            submissions = self.store.setdefault("bioprint_submissions", {})
+            if token in submissions:
+                return json.loads(json.dumps(submissions[token]))
+            # Persist ambiguity BEFORE dispatch. A crash or save failure after queueing
+            # must never trigger automatic duplicate submission on a repeated click.
+            receipt = {"queryId": review["queryId"], "reviewToken": token,
+                       "status": "submission-unknown", "deskRunId": None, "createdAt": regen.now()}
+            submissions[token] = receipt
+            self.save_store()
+            run = self.submit(review["request"])
+            receipt.update(status=run["status"], deskRunId=run["id"])
+            self.save_store()
+            return json.loads(json.dumps(receipt))
+
+    def export_bioprint_archive(self, data):
+        """Only stored record IDs and bounded native run JSON snapshots are selectable."""
+        with self.lock:
+            state = self.store.get("bioprint_state") or bioprint_exchange.empty_state()
+            selection = {"bundleId": f"bundle-{uuid.uuid4().hex}", "createdAt": bioprint_exchange.utc_instant(), "files": []}
+            allowed = {"hypothesisIds": "hypotheses", "queryIds": "queries", "modelRunIds": "modelRuns",
+                       "evidenceIds": "evidence", "artifactIds": "artifacts"}
+            if set(data) - set(allowed) - {"deskRunIds"}:
+                raise ValueError("Export accepts stored IDs only")
+            for key, group in allowed.items():
+                ids = data.get(key, [])
+                if not isinstance(ids, list) or len(ids) > 500 or any(not isinstance(value, str) for value in ids) or len(set(ids)) != len(ids):
+                    raise ValueError("Export selection must contain bounded unique IDs")
+                records = {record["id"]: record for record in state[group]}
+                if any(value not in records for value in ids):
+                    raise ValueError("Unknown selected record")
+                selection[group] = [records[value] for value in ids]
+            if selection["artifacts"]:
+                raise ValueError("Imported artifact bytes are not stored by Desk; reselect original files in Workbench")
+            hypotheses = {record["id"]: record for record in state["hypotheses"]}
+            queries = {record["id"]: record for record in state["queries"]}
+            evidence = {record["id"]: record for record in state["evidence"]}
+            selected_hypotheses = {record["id"] for record in selection["hypotheses"]}
+            selected_queries = {record["id"] for record in selection["queries"]}
+            selected_evidence = {record["id"] for record in selection["evidence"]}
+            for run in selection["modelRuns"]:
+                if run.get("queryPlanId"):
+                    selected_queries.add(run["queryPlanId"])
+            changed = True
+            while changed:
+                before = (len(selected_hypotheses), len(selected_queries), len(selected_evidence))
+                for query_id in list(selected_queries):
+                    if query_id not in queries:
+                        raise ValueError("Missing query dependency")
+                    selected_hypotheses.add(queries[query_id]["hypothesisId"])
+                for hypothesis_id in list(selected_hypotheses):
+                    if hypothesis_id not in hypotheses:
+                        raise ValueError("Missing hypothesis dependency")
+                    card = hypotheses[hypothesis_id]
+                    selected_hypotheses.update(card["parentHypothesisIds"])
+                    selected_queries.update(card["queryPlanIds"])
+                    selected_evidence.update(card["supportingEvidenceIds"] + card["contradictingEvidenceIds"])
+                changed = before != (len(selected_hypotheses), len(selected_queries), len(selected_evidence))
+            if any(evidence_id not in evidence for evidence_id in selected_evidence):
+                raise ValueError("Missing evidence dependency")
+            selection["hypotheses"] = [record for record in state["hypotheses"] if record["id"] in selected_hypotheses]
+            selection["queries"] = [record for record in state["queries"] if record["id"] in selected_queries]
+            selection["evidence"] = [record for record in state["evidence"] if record["id"] in selected_evidence]
+            run_ids = data.get("deskRunIds", [])
+            if not isinstance(run_ids, list) or len(run_ids) > 100 or any(not isinstance(value, str) for value in run_ids) or len(set(run_ids)) != len(run_ids):
+                raise ValueError("Select at most 100 unique Desk run IDs")
+            for run_id in run_ids:
+                if not isinstance(run_id, str) or not re.fullmatch(r"[a-f0-9]{32}", run_id):
+                    raise ValueError("Invalid Desk run ID")
+                path = self.runs / run_id / "run.json"
+                if not path.exists() or path.is_symlink() or not path.resolve().is_relative_to(self.runs.resolve()):
+                    raise ValueError(_download_failure("missing-artifact"))
+                if path.stat().st_size > bioprint_exchange.MAX_ARTIFACT_BYTES:
+                    raise ValueError(_download_failure("oversize-artifact"))
+                run = json.loads(path.read_bytes())
+                native_status = run["status"]
+                status = "succeeded" if native_status == "complete" else native_status
+                if status not in bioprint_exchange.RUN_STATUSES:
+                    raise ValueError("Unsupported Desk run status")
+                snapshot = bioprint_exchange.canonical_json_bytes(redact(run))
+                filename = f"run-{run_id}.json"
+                selection["files"].append((filename, snapshot))
+                selection["modelRuns"].append({"id": f"desk-{run_id}", "modelId": "desk-search",
+                    "status": status, "note": f"Desk native status {native_status}; full redacted JSON snapshot supplied as an artifact.",
+                    "queryPlanId": None, "deskRunId": run_id})
+                selection["artifacts"].append({"id": f"artifact-{run_id}", "filename": filename,
+                    "mediaType": "application/json", "bytes": len(snapshot),
+                    "sha256": bioprint_exchange.sha256_bytes(snapshot),
+                    "provenance": {"producer": "ResearchDesk saved run snapshot (agent-run)",
+                                   "modelRunIds": [f"desk-{run_id}"], "evidenceIds": []}})
+            report = self.export_bioprint_results(selection)
+            root = Path(report["manifest"]).parent
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+                for name in ["bioprint-results.json", *report["files"]]:
+                    data = (root / name).read_bytes()
+                    if name in report["files"] and bioprint_exchange.sha256_bytes(data) != report["files"][name]:
+                        raise ValueError(_download_failure("hash-mismatch"))
+                    archive.writestr(name, data)
+            return buffer.getvalue()
 
     def save_store(self):
         temp = self.store_path.with_suffix(".tmp")
@@ -2758,16 +2921,21 @@ class Desk:
             card = cards.get(experiment_id)
             if card is None:
                 raise ValueError(f"Selected experiment is no longer valid: {experiment_id}")
-            manifest_path = (HOME / card["manifest_path"]).resolve(strict=True)
-            document = validator.validate_experiment_manifest(manifest_path, repo_root=HOME)
+            manifest_path = Path(os.path.abspath(HOME / card["manifest_path"]))
+            try:
+                manifest_path.relative_to(HOME)
+            except ValueError as exc:
+                raise ValueError(f"Selected experiment manifest escapes the workbench: {experiment_id}") from exc
+            snapshot = validator.validate_experiment_manifest_snapshot(manifest_path, repo_root=HOME)
+            document = snapshot.document
             archived = []
             manifest_archive = f"linked-research/experiments/{experiment_id}/experiment.json"
-            manifest_bytes = manifest_path.read_bytes()
+            manifest_bytes = snapshot.manifest_bytes
             add_file(manifest_archive, manifest_bytes, archived)
             for artifact in document["artifacts"]:
                 if artifact["kind"] != "analysis_output" or artifact.get("repository") != document["repository_id"]:
                     continue
-                raw = validator._artifact_bytes(HOME, document["repository_id"], artifact)
+                raw = snapshot.analysis_outputs.get(artifact["id"])
                 if raw is None:
                     raise ValueError(f"Selected experiment output is unavailable: {artifact['id']}")
                 suffix = Path(artifact.get("member_path", artifact["path"])).suffix.lower()
@@ -2950,6 +3118,120 @@ class Desk:
                 "linked_research": linked_research, "markdown": "\n\n".join(parts),
                 "public_draft": "\n\n".join(public_parts), "exported_utc": regen.now()}
 
+    @staticmethod
+    def _canonical_snapshot_declaration(run, declaration):
+        """Whether every field needed for exact snapshot retention is canonical."""
+        run_id = run.get("id")
+        provider = declaration.get("provider")
+        digest = declaration.get("sha256")
+        receipt = declaration.get("receipt")
+        return (run.get("kind") in {"search", "compound", "neighbors"}
+                and isinstance(run_id, str) and re.fullmatch(r"[a-f0-9]{32}", run_id)
+                and isinstance(provider, str) and DESK_SNAPSHOT_PROVIDER.fullmatch(provider)
+                and declaration.get("file") == f"{provider}.json"
+                and isinstance(digest, str) and SHA256_HEX.fullmatch(digest)
+                and isinstance(receipt, str) and DESK_FETCH_RECEIPT_NAME.fullmatch(receipt))
+
+    @staticmethod
+    def _run_snapshot_declarations(run):
+        """Return only snapshot/receipt references written by completed Desk fetch results."""
+        result = run.get("result") if isinstance(run.get("result"), dict) else {}
+        if run.get("kind") == "search":
+            rows = [({**item, "provider": item.get("provider")} if isinstance(item, dict) else {})
+                    for item in result.get("providers", []) if isinstance(item, dict) and item.get("status") == "ok"]
+        elif run.get("kind") in {"compound", "neighbors"}:
+            rows = []
+            for item in result.get("snapshots", []):
+                if isinstance(item, dict) and isinstance(item.get("file"), str):
+                    rows.append({**item, "provider": Path(item["file"]).stem})
+        else:
+            return []
+        declarations = []
+        for item in rows:
+            declarations.append({key: item.get(key) for key in ("provider", "file", "sha256", "receipt")})
+        return declarations
+
+    def _collect_run_source_lineage(self, collector, dossier):
+        """Archive only canonical desk-fetch receipts named by retained Desk snapshot results."""
+        lineage_runs = []
+        for run in dossier["runs"]:
+            if run.get("kind") not in {"search", "compound", "neighbors"}:
+                continue
+            run_id = run.get("id")
+            # Missing and null receipt fields are legacy absence. Present non-string values remain
+            # declarations so they are surfaced as malformed instead of downgraded to legacy archives.
+            declarations = [item for item in self._run_snapshot_declarations(run)
+                            if item.get("receipt") is not None]
+            if not declarations:
+                lineage_runs.append({"run_id": run_id, "declaration_status": "not_declared",
+                                     "lineage_status": "unavailable", "snapshots": []})
+                continue
+            snapshots = []
+            for declaration in declarations:
+                provider = declaration.get("provider")
+                filename = declaration.get("file")
+                receipt_name = declaration.get("receipt")
+                valid_snapshot = (isinstance(run_id, str) and re.fullmatch(r"[a-f0-9]{32}", run_id)
+                                  and isinstance(provider, str) and DESK_SNAPSHOT_PROVIDER.fullmatch(provider)
+                                  and filename == f"{provider}.json")
+                snapshot_path = f"runs/{run_id}/{filename}" if valid_snapshot else None
+                snapshot_bytes = collector.blobs.get(snapshot_path) if snapshot_path else None
+                valid_receipt = isinstance(receipt_name, str) and DESK_FETCH_RECEIPT_NAME.fullmatch(receipt_name)
+                receipt_path = f"run-source-lineage/{run_id}/{receipt_name}" if valid_receipt and valid_snapshot else None
+                problems = []
+                if not valid_snapshot:
+                    problems.append({"kind": "unsafe_snapshot_reference",
+                                     "detail": "snapshot declaration is not a canonical provider JSON file in this run"})
+                elif snapshot_bytes is None:
+                    problems.append({"kind": "snapshot_unavailable",
+                                     "detail": "declared redacted snapshot was not collected"})
+                if not valid_receipt:
+                    malformed = receipt_name is not None and not isinstance(receipt_name, str)
+                    problems.append({
+                        "kind": "malformed_receipt_declaration" if malformed else "unsafe_receipt_reference",
+                        "detail": ("receipt declaration must be a string when present; missing or null is legacy absence"
+                                   if malformed else "receipt reference is not a canonical desk-fetch receipt name"),
+                    })
+                receipt_bytes = None
+                if receipt_path is not None:
+                    try:
+                        receipt_bytes = ac.read_regular_file(regen.PROV, receipt_name,
+                                                             limit=collector.max_member_bytes)
+                    except ac.SourceRefused as exc:
+                        problems.append({"kind": exc.kind, "detail": exc.detail})
+                        collector.exclude(receipt_path, exc.kind, exc.detail)
+                    else:
+                        collector.add(receipt_path, receipt_bytes, run_source_receipt=True)
+                if snapshot_bytes is None and snapshot_path is not None:
+                    exclusion = {"path": snapshot_path, "kind": "snapshot_unavailable",
+                                 "reason": "declared redacted snapshot was not collected"}
+                    if exclusion not in collector.excluded:
+                        collector.exclude(exclusion["path"], exclusion["kind"], exclusion["reason"])
+                snapshots.append({
+                    "provider": provider,
+                    "declared_snapshot_sha256": declaration.get("sha256"),
+                    "declared_receipt_name": receipt_name if valid_receipt else None,
+                    "archived_snapshot_path": snapshot_path,
+                    "archived_snapshot_sha256": (hashlib.sha256(snapshot_bytes).hexdigest()
+                                                 if snapshot_bytes is not None else None),
+                    "archived_receipt_path": receipt_path if receipt_bytes is not None else None,
+                    "archived_receipt_sha256": (hashlib.sha256(receipt_bytes).hexdigest()
+                                                if receipt_bytes is not None else None),
+                    "collection_status": "unresolved" if problems else "collected",
+                    "problems": problems,
+                })
+            lineage_runs.append({"run_id": run_id, "declaration_status": "declared",
+                                 "lineage_status": ("incomplete" if any(item["problems"] for item in snapshots)
+                                                    else "collected_unverified"),
+                                 "snapshots": snapshots})
+        dossier["run_source_lineage"] = {
+            "schema_version": 1,
+            "collection_status": ("incomplete" if any(item["lineage_status"] == "incomplete" for item in lineage_runs)
+                                  else "complete"),
+            "runs": lineage_runs,
+            "attestation": "Receipts identify retained redacted, reserialized snapshots, not original wire bytes or source quality.",
+        }
+
     def _collect_run(self, collector, run):
         """Add one run folder's files to ``collector``, each read once and never through a link.
 
@@ -2977,6 +3259,10 @@ class Desk:
                 sources[relative] = ac.read_regular_file(run_dir, relative, limit=collector.max_member_bytes)
             except ac.SourceRefused as exc:
                 collector.exclude(f"runs/{run_id}/{relative}", exc.kind, exc.detail)
+        receipt_bound_snapshots = {}
+        for item in self._run_snapshot_declarations(run):
+            if self._canonical_snapshot_declaration(run, item):
+                receipt_bound_snapshots.setdefault(item["file"], set()).add(item["sha256"])
         declared = {}
         if "manifest.json" in sources:
             try:
@@ -2989,6 +3275,11 @@ class Desk:
             source_sha256 = hashlib.sha256(original).hexdigest()
             if relative == "run.json":
                 archived = json.dumps(redact(run), ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8")
+            elif receipt_bound_snapshots.get(relative) == {source_sha256}:
+                # Only a complete canonical declaration whose digest identifies these exact source bytes
+                # can bypass normal redaction. Desk.snapshot already redacted these bytes; retaining them
+                # exactly keeps the desk-fetch receipt output digest bound to the archived snapshot.
+                archived = original
             else:
                 archived, suffix = original, Path(relative).suffix.lower()
                 if suffix in {".json", ".md", ".txt", ".csv"}:
@@ -3015,7 +3306,6 @@ class Desk:
         collector = ac.ArchiveCollector()
         for name, content in (("research_dossier.md", dossier["markdown"]), ("public_draft.md", dossier["public_draft"])):
             collector.add(name, content.encode("utf-8"))
-        collector.add("dossier.json", json.dumps(dossier, ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8"))
         collector.add("research_records.json",
                       json.dumps({"schema_version": 1, "records": dossier["research_records"]},
                                  ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8"))
@@ -3023,6 +3313,8 @@ class Desk:
             collector.exclude(f"runs/{item['run_id']}/{item['file']}", item["kind"], item["detail"])
         for run in dossier["runs"]:
             self._collect_run(collector, run)
+        self._collect_run_source_lineage(collector, dossier)
+        collector.add("dossier.json", json.dumps(dossier, ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8"))
         for archived_path, source_bytes in sorted(linked_files.items()):
             collector.add(archived_path, source_bytes, selected_research_artifact=True)
         collector.add("reproduction-plan.json",
@@ -3163,16 +3455,25 @@ def make_handler(desk):
             try:
                 route = urlsplit(self.path).path
                 size = int(self.headers.get("Content-Length", "0"))
-                if route in {"/api/bioprint/preview", "/api/bioprint/apply"}:
+                if route in {"/api/bioprint/preview", "/api/bioprint/apply", "/api/bioprint/export",
+                             "/api/bioprint/review-query", "/api/bioprint/submit-query"}:
                     if not 0 < size <= 5 * 1024 * 1024:
                         return self.send(413, {"error": "Exchange manifest must be 1-5242880 bytes"})
                     self.connection.settimeout(30)
                     payload = json.loads(self.rfile.read(size))
                     if not isinstance(payload, dict):
                         raise ValueError("Expected a JSON object")
-                    exchange_action = {"/api/bioprint/preview": desk.preview_bioprint_import,
-                                       "/api/bioprint/apply": desk.apply_bioprint_import}[route]
-                    return self.send(200, exchange_action(payload))
+                    if route == "/api/bioprint/export":
+                        return self.send(200, desk.export_bioprint_archive(payload), "application/zip")
+                    if route == "/api/bioprint/review-query":
+                        return self.send(200, desk.preview_bioprint_submission(payload))
+                    if route == "/api/bioprint/submit-query":
+                        return self.send(200, desk.submit_bioprint_query(payload))
+                    if route == "/api/bioprint/apply":
+                        if set(payload) != {"bundle", "preview"} or not isinstance(payload["preview"], dict):
+                            raise ValueError("Apply requires a bundle and preview token")
+                        return self.send(200, desk.apply_bioprint_import(payload["bundle"], payload["preview"]))
+                    return self.send(200, desk.preview_bioprint_import(payload))
                 if not 0 < size <= 64000:
                     return self.send(413, {"error": "Request must be 1-64000 bytes"})
                 self.connection.settimeout(10)

@@ -31,7 +31,8 @@ published-data analyses, observational comparisons, synthetic examples and
 conditional calculations retain separate labels, limitations and next steps.
 The curated catalog lives in `tools/data/research-progress.json`; it does not
 search for files, fetch sources or execute studies. Declared local study text
-must match its canonical UTF-8/LF size and SHA-256. If any linked file changes,
+must match its canonical UTF-8/LF size and SHA-256. Open **Verify download**
+under a file link to compare its byte count and digest with your copy. If any linked file changes,
 the entire card's conclusion and downloads are withheld until the catalog is
 reviewed. Downloads recheck the card; failed or superseded refreshes cannot
 restore an earlier displayed finding. These are integrity checks, not proof of
@@ -113,12 +114,22 @@ Each compatible view can be downloaded as JSON with its report IDs, versions,
 input hash, comparison metric, per-condition values, missingness and deltas.
 
 - **Evidence:** PubMed, Europe PMC, OpenAlex, ClinicalTrials.gov, Semantic
-  Scholar, CORE, Brave and Exa. Select sources and request 1-10 results each.
-  Bibliographic metadata is unreviewed until assessed. Registered/completed
-  trials are not assumed to have positive results. Web hits remain leads.
-  The display deduplicates DOI/PMID/exact-title matches where possible;
-  original provider records remain in the run. This is not an exhaustive
-  systematic search or a count of independent replications.
+  Scholar, CORE, Brave, Exa and CZ CELLxGENE Discover. Select 1-8 providers and
+  request 1-10 results each; the ninth registry entry does not raise the
+  selection cap. Bibliographic metadata is unreviewed until assessed.
+  Registered/completed trials are not assumed to have positive results. Web hits
+  remain leads. CELLxGENE accepts a canonical collection UUID for one exact
+  public detail lookup, or text for client-side matching over one PUBLIC list
+  response. Its evidence label is exactly **public dataset metadata;
+  measurements not reviewed**. Version-pinned manifests describe remote H5AD
+  identities and declared sizes only: no asset request, measurements import or
+  scientific review occurs, and dataset/source and attribution review remain
+  required. List-stub title/cell-count omissions stay visible while identities,
+  versions and assets remain mandatory. Existing queued execution, raw metadata
+  snapshots, reviewed Bioprint submission tokens and partial-provider failure
+  handling are reused. The display deduplicates DOI/PMID/exact-title matches
+  where possible; original provider records remain in the run. This is not an
+  exhaustive systematic search or a count of independent replications.
 - **Claims and observations:** Record papers, preprints, anecdotes, vendor
   claims and personal observations, with population, direction, confounders
   and source URL. All start unreviewed. The interface does not infer efficacy
@@ -179,6 +190,17 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   the output hashes and split receipt, then copies only bounded CSV/JSON/Markdown
   outputs into the study folder. It does not copy raw images or overlays and
   does not mark a cyst assay as measured merely because mask geometry exists.
+
+  The package can also export a development-only object-agreement receipt for
+  the frozen-evaluation registry:
+  `organoid-phenotyping export-development-agreement-receipt --manifest PATH
+  --plan PATH --receipt PATH --out NEW.json`. It rechecks the manifest, plan,
+  measurement receipt and `instance_agreement.csv` hashes, excludes frozen
+  final-test groups, and keeps per-group and per-specimen denominators. Bind it
+  with the `organoid-agreement/1` adapter. The receipt is a development
+  agreement audit, not a confirmatory evaluation: it cannot support a
+  confirmatory claim and establishes no mask correctness or biological outcome.
+  The freeze clock and ledger actors remain self-reported.
 
   The sibling package can also prepare a treatment-concealed 24-hour annotation
   worklist with one image per available development kidney × culture × treatment
@@ -262,11 +284,15 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   *evaluation binding* reads one receipt once (a regular `.json` file of at most
   4 MiB under `data/`, `studies/` or `projects/`, never through a symlink)
   through a registered adapter, `regenbench-metrics/1` for regen-benchmark-kit
-  metrics or the generic `regen-workbench/evaluation-receipt/1`, and checks
-  pinned inputs, split agreement, whether a sealed group was in training,
-  producer-reported overlap, the method revision and whether the result postdates
-  the freeze. Its status is `mismatch`, `unverifiable`, `bound_retrospective`,
-  `bound_timing_unverified` or `bound_prospective`. A claim state is recomputed
+  metrics, the generic `regen-workbench/evaluation-receipt/1`, or
+  `organoid-agreement/1` for a development-only organoid mask-agreement audit,
+  and checks pinned inputs, split agreement, whether a sealed group was in
+  training, producer-reported overlap, the method revision and whether the result
+  postdates the freeze. Its status is `mismatch`, `unverifiable`,
+  `bound_retrospective`, `bound_timing_unverified`, `bound_prospective` or
+  `bound_development_audit`. An agreement audit is development evidence even when
+  its receipt postdates the freeze; it binds as `bound_development_audit` and can
+  never support a confirmatory claim. A claim state is recomputed
   on every read: `holdout_sealed`, `single_final_evaluation_recorded`,
   `holdout_reused_not_independent`, `holdout_compromised`,
   `ledger_integrity_failed`, `exploratory_only` or
@@ -303,11 +329,69 @@ run folder with too many files, or a total over budget, refuses the export with
 a message instead. The 98 MB budget leaves headroom under the verifier's
 100 MB limit, and the written ZIP is checked against that limit too. The
 filesystem check cannot detect a same-size rewrite on a filesystem with coarse
-modification times. Reading the run list itself (`export`) and the
-experiment-manifest validator's own reads are outside this collector. Manually entered notes
+modification times. Run records and submissions use that same bounded read. The
+experiment validator likewise reads its manifest, schema and every local artifact
+through `read_regular_file` with the 20 MB per-source limit and no symbolic-link or
+reparse-point traversal. A validation caches repeated references to one canonical
+source and retains only local `analysis_output` bytes, up to the 98 MB total output
+budget. ZIP containers are opened from their single retained in-memory read; unsafe
+or duplicate member names are rejected, declared member sizes are inspected first,
+and extracted members are read with the same 20 MB bound. Parsed directories and
+extracted members are cached by canonical source/member. A separate 98 MB aggregate
+validation-work ceiling, with source-cache and decompressed-byte sublimits, covers
+unique validation reads independently of the retained-output budget. Malformed
+compressed streams are reported as manifest validation errors. The selected manifest
+path is confined lexically and passed unresolved so replacement symlink components
+are rejected. The final validation returns a frozen snapshot of the exact manifest
+and selected output bytes, and linked-research export inserts those bytes without a
+second source read. Preflight, fresh revalidation and dossier change detection remain
+in place. This is not an atomic filesystem snapshot or absolute race-immunity claim.
+
+For completed search and PubChem snapshot results, the archive also collects only
+canonical `desk-fetch` receipt names already declared by those results, using the
+same bounded no-follow read beneath the provenance directory. `dossier.json` links
+run ID and provider to the archived snapshot and receipt paths and SHA-256 digests.
+Missing, unsafe, oversized or unreadable receipts stay explicit as incomplete
+lineage. Snapshot bytes bypass normal JSON redaction only when the run ID,
+provider, filename, receipt name and SHA-256 declaration are all canonical and the
+declaration hashes the exact source bytes; malformed declarations use normal
+redaction. Legacy results without references are `not_declared`/`unavailable`, not
+silently assigned ancestry. `verify_dossier.py` reconstructs the expected run and
+provider coverage from each original run result, binds lineage names and snapshot
+digests to those declarations, independently hashes both members, checks
+`desk-fetch`, payload run/provider and the output digest, and uses only the output
+basename associated with the declared run—never a historical absolute workstation
+path. Omitted or falsely `not_declared` lineage is unresolved, while genuine legacy
+absence remains explicit. These checks appear as run-source ancestry, separate from byte
+integrity, scientific lineage, scientific review and reproduction. A receipt
+attests the retained redacted, reserialized snapshot, not original wire bytes,
+source quality or scientific validity.
+
+Manually entered notes
 are excluded by default; an explicit option includes them. It does not publish
 to Reddit or GitHub. Review private details and evidence claims; an exported
 research dossier is not automatically anonymous.
+
+## Habitat closed-loop bookkeeping (synthetic)
+
+Four curated `illustrative_model` cards summarize agent-run synthetic habitat
+comparisons: local water collection, one shared site electricity bus, a
+three-level construction-stock comparison, and a dimensionless support-interface
+handoff. Each card pins its exact study bytes under
+`studies/habitat-closed-loop-2026-11-28/`; the catalog now has 27 entries and
+49 artifacts.
+
+These are interval-ledger and shape checks over invented schedules. The
+collection and shared-bus outputs are opt-in alternatives to independent site
+budgets. The construction card consumes a one-time OCE multi-level export whose
+concept remains **non-habitable and construction-blocked**; unknown energy stays
+unknown, and no construction quantity becomes recurring habitat demand. The
+support-interface card records that the artificial-womb consumer accepted the
+declared shape; acceptance is shape validation only, not a life-support,
+gestational or biological result. `sustainability` remains `not_assessed`, and
+no card supports an occupancy, water-quality, power-availability or
+safe-habitation claim. The multi-level expected-versus-actual hash discrepancy
+is retained in the study provenance rather than forced.
 
 ## What the chemistry actually computes
 

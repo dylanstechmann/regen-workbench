@@ -46,6 +46,22 @@ and [custom Actions deployment](https://docs.github.com/en/pages/getting-started
 
 ## Build and inspect locally
 
+Run the offline catalog preflight to verify the current files against every
+curated text pin before preparing a public edition.
+
+```sh
+python3 -B tools/research_progress.py
+```
+
+The command returns 1 if any pinned file is unavailable or changed.
+`unavailable_entries` lists affected cards and artifact IDs. The offline
+`artifact_failures` field associates each affected ID with one reason
+(`missing`, `unreadable`, `unsafe_path`, `too_large`, `invalid_utf8` or
+`pin_mismatch`) so an operator can locate the cause without exposing file
+paths or contents in the report. An invalid or empty catalog returns 2
+with an explicit error. The audit writes no files. Matching pins establish
+local file integrity, and scientific review remains a separate step.
+
 From this repository, supply an exact public source commit and a new output
 directory. The builder deliberately never overwrites an existing directory.
 
@@ -58,6 +74,33 @@ python -m http.server 8093 --bind 127.0.0.1 --directory tmp/public-desk-preview
 Open <http://127.0.0.1:8093/>. A local build from modified files is a preview;
 its source links point to the supplied commit and only match after those
 changes are committed. Deployment builds run from a clean checked-out commit.
+
+### Local validation recorded 2026-11-27
+
+The prepared continuation was checked locally without provider traffic or
+publication. `python3 -B tools/research_progress.py` reported **23 entries, 23
+available entries and no unavailable artifact IDs**. The focused
+research-progress, catalog-comparison and public-desk modules passed **21
+tests**. The full suite passed **949 tests with 100 declared
+optional-dependency skips** in the existing dependency-equipped Python 3.12.3
+environment.
+
+A new ignored scratch build used revision
+`a57116c3d4a389d25eff462938658dfa88f42303` and produced **23 entries, 42
+artifacts and 89 files** under
+`tmp/public-desk-validation-a57116c3-2026-11-27/`. The three habitat cards
+retained `evidence_kind: illustrative_model`, their complete curated metadata,
+and exact UTF-8/LF size and SHA-256 pins. In a separate temporary repository
+copy, flipping one byte of `atmosphere-report` while leaving its declared
+9,737-byte size and SHA-256 unchanged made the builder exit 1 with `Study text
+differs from the reviewed catalog version`; no output directory was created.
+These are software-integrity results, not scientific review.
+
+The scratch site was **not deployed**. Publication remains owner-gated on
+review of the complete curated content and evidence labels, a committed source
+revision that actually contains those files, and an explicitly enabled,
+successful Pages deployment. A local preview built over modified files does
+not make the supplied historical revision contain those modifications.
 
 ## Publish and update
 
@@ -86,3 +129,22 @@ python -B -m unittest discover -s tests -p test_public_desk.py -v
 node --check tools/public_desk/app.js
 python -B -m unittest discover -s tests -v
 ```
+
+## Compare catalog revisions offline
+
+Use two versions of the curated source catalog to see which findings, evidence
+labels, stated limits, next steps and file pins changed. For example, from the
+repository root in a POSIX shell, save a historical catalog to a temporary file
+and compare it with the current one.
+
+```sh
+previous_catalog=$(mktemp)
+git show 5fdcf38:tools/data/research-progress.json > "$previous_catalog"
+python3 -B tools/compare_progress.py "$previous_catalog" tools/data/research-progress.json
+```
+
+The command matches stable entry and artifact IDs and reports old and new values.
+Reordering entries or files has no effect. A changed SHA-256 identifies a new
+text pin even when the summary still reads the same. The comparison reads only
+the two supplied catalogs. The public site builder separately verifies the
+linked files when creating a snapshot.

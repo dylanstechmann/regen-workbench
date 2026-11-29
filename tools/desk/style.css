@@ -17,3 +17,5 @@
 .model-bench-comparison{margin:20px 0;padding:18px;background:#fff;border:1px solid var(--line);border-radius:5px}.model-bench-comparison h3{margin-top:0}.model-bench-comparison-controls{margin:12px 0}.model-bench-comparison-table{min-width:840px;width:100%;font-size:11px;margin:12px 0}.model-bench-comparison-table th,.model-bench-comparison-table td{padding:8px 7px;font-variant-numeric:tabular-nums}.model-bench-comparison-result{overflow-x:auto}.model-bench-comparison-table td:first-child{min-width:230px;white-space:normal}.model-bench-comparison .model-bench-id{overflow-wrap:anywhere}
 .model-bench-verification-table{min-width:650px;width:100%;font-size:11px;margin:12px 0}.model-bench-verification-table th,.model-bench-verification-table td{padding:7px 6px;font-variant-numeric:tabular-nums}
 @media(max-width:720px){.evidence-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.experiment-analysis-run{grid-template-columns:1fr auto}.experiment-analysis-run small{grid-column:1/-1}}
+
+.progress-file{min-width:0;max-width:100%}.progress-file details{margin-top:4px}.progress-file code{overflow-wrap:anywhere}

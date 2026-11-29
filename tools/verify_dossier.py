@@ -25,6 +25,7 @@ import hashlib
 import importlib
 import importlib.util
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -64,6 +65,8 @@ MAX_TOTAL_BYTES = 100_000_000
 MAX_MEMBERS = 20_000
 REQUIRED_DOCUMENTS = ("archive-index.json", "dossier.json", "research_records.json", "research_dossier.md")
 STATUS_NOT_REVIEWED = "not_established_by_this_tool"
+DESK_FETCH_RECEIPT_NAME = re.compile(r"[0-9]{19}_desk-fetch\.json")
+DESK_SNAPSHOT_PROVIDER = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
 class DossierVerificationError(ValueError):
@@ -166,6 +169,240 @@ def _declared_ancestry(dossier: dict, plan: dict | None) -> dict[str, str]:
         if isinstance(path, str) and isinstance(digest, str):
             declared.setdefault(path, digest)
     return declared
+
+
+def _expected_run_source_declarations(dossier: dict) -> tuple[dict[str, list[dict]], list[str]]:
+    """Reconstruct snapshot declarations from the original run results, not their lineage summary."""
+    expected: dict[str, list[dict]] = {}
+    problems = []
+    runs = dossier.get("runs")
+    if not isinstance(runs, list):
+        return expected, ["dossier runs must be a list to reconstruct run-source lineage"]
+    for run in runs:
+        if not isinstance(run, dict):
+            problems.append("dossier run entries must be objects to reconstruct run-source lineage")
+            continue
+        kind = run.get("kind")
+        if kind not in {"search", "compound", "neighbors"}:
+            continue
+        run_id = run.get("id")
+        if not isinstance(run_id, str) or not re.fullmatch(r"[a-f0-9]{32}", run_id):
+            problems.append(f"run-source result has an invalid run ID: {run_id!r}")
+            continue
+        if run_id in expected:
+            problems.append(f"dossier contains duplicate snapshot-capable run ID: {run_id}")
+            continue
+        result = run.get("result") if isinstance(run.get("result"), dict) else {}
+        declarations = []
+        if kind == "search":
+            source_rows = result.get("providers", [])
+            if not isinstance(source_rows, list):
+                problems.append(f"run {run_id} search result providers must be a list")
+                source_rows = []
+            rows = [item for item in source_rows if isinstance(item, dict) and item.get("status") == "ok"]
+            for item in rows:
+                if item.get("receipt") is None:
+                    continue
+                if not isinstance(item.get("receipt"), str):
+                    problems.append(f"run {run_id} has a malformed non-string receipt declaration")
+                declarations.append({key: item.get(key) for key in ("provider", "file", "sha256", "receipt")})
+        else:
+            source_rows = result.get("snapshots", [])
+            if not isinstance(source_rows, list):
+                problems.append(f"run {run_id} {kind} result snapshots must be a list")
+                source_rows = []
+            for item in source_rows:
+                if isinstance(item, dict) and isinstance(item.get("file"), str):
+                    if item.get("receipt") is None:
+                        continue
+                    if not isinstance(item.get("receipt"), str):
+                        problems.append(f"run {run_id} has a malformed non-string receipt declaration")
+                    declarations.append({
+                        "provider": PurePosixPath(item["file"]).stem,
+                        **{key: item.get(key) for key in ("file", "sha256", "receipt")},
+                    })
+        expected[run_id] = declarations
+    return expected, problems
+
+
+def _run_source_lineage(dossier: dict, results: dict[str, dict]) -> dict:
+    """Independently bind run-result declarations, receipts and same-run archived snapshots.
+
+    Historical output paths are data, never filesystem locations to open. Only their final
+    basename is compared with the snapshot already archived beneath the declared run ID.
+    """
+    expected, problems = _expected_run_source_declarations(dossier)
+    declaration = dossier.get("run_source_lineage")
+    if declaration is None:
+        for run_id, declarations in expected.items():
+            if declarations:
+                problems.append(f"run {run_id} has run-result snapshot declarations but its lineage is omitted")
+        if problems:
+            return {"status": "unresolved", "availability": "unavailable", "runs": [],
+                    "problems": problems, "detail": "Run-result declarations are missing required lineage."}
+        return {"status": "not_declared", "availability": "unavailable", "runs": [], "problems": [],
+                "detail": "This legacy dossier has no Desk snapshot receipt declarations to verify."}
+    rows = []
+    if (not isinstance(declaration, dict) or declaration.get("schema_version") != 1
+            or not isinstance(declaration.get("runs"), list)):
+        return {"status": "unresolved", "availability": "unavailable", "runs": [],
+                "problems": problems + ["run_source_lineage must be schema 1 with a runs list"]}
+    seen_runs = set()
+    declared_snapshot_count = 0
+    for run_row in declaration["runs"]:
+        if not isinstance(run_row, dict):
+            problems.append("run_source_lineage run entries must be objects")
+            continue
+        run_id = run_row.get("run_id")
+        output_row = {"run_id": run_id, "status": "unresolved", "snapshots": []}
+        rows.append(output_row)
+        if (not isinstance(run_id, str) or not re.fullmatch(r"[a-f0-9]{32}", run_id)
+                or run_id not in expected or run_id in seen_runs):
+            problems.append(f"run-source lineage has an unexpected, invalid or duplicate run ID: {run_id!r}")
+            continue
+        seen_runs.add(run_id)
+        expected_declarations = expected[run_id]
+        expects_declaration = bool(expected_declarations)
+        if run_row.get("declaration_status") == "not_declared":
+            if expects_declaration:
+                problems.append(f"run {run_id} falsely claims not_declared despite original snapshot declarations")
+            elif run_row.get("lineage_status") != "unavailable" or run_row.get("snapshots") != []:
+                problems.append(f"run {run_id} has an inconsistent not-declared lineage record")
+            else:
+                output_row["status"] = "unavailable"
+            continue
+        if not expects_declaration:
+            problems.append(f"run {run_id} declares lineage absent from the original run result")
+            continue
+        if run_row.get("declaration_status") != "declared" or not isinstance(run_row.get("snapshots"), list):
+            problems.append(f"run {run_id} has an invalid source-lineage declaration")
+            continue
+
+        expected_by_provider = {}
+        for expected_snapshot in expected_declarations:
+            provider = expected_snapshot.get("provider")
+            if not isinstance(provider, str):
+                problems.append(f"run {run_id} original snapshot provider is not a string")
+            elif provider in expected_by_provider:
+                problems.append(f"run {run_id} original run result declares duplicate provider: {provider}")
+            else:
+                expected_by_provider[provider] = expected_snapshot
+        snapshots = run_row["snapshots"]
+        actual_providers = [item.get("provider") if isinstance(item, dict) else None for item in snapshots]
+        comparable_actual = [provider for provider in actual_providers if isinstance(provider, str)]
+        if (len(comparable_actual) != len(actual_providers)
+                or sorted(comparable_actual) != sorted(expected_by_provider)):
+            problems.append(f"run {run_id} lineage provider coverage does not match its original run result")
+
+        for snapshot in snapshots:
+            declared_snapshot_count += 1
+            checked = {"provider": snapshot.get("provider") if isinstance(snapshot, dict) else None,
+                       "status": "unresolved", "problems": []}
+            output_row["snapshots"].append(checked)
+
+            def fail(message):
+                checked["problems"].append(message)
+                problems.append(f"run {run_id}: {message}")
+
+            if not isinstance(snapshot, dict):
+                fail("snapshot lineage entries must be objects")
+                continue
+            provider = snapshot.get("provider")
+            if not isinstance(provider, str) or not DESK_SNAPSHOT_PROVIDER.fullmatch(provider):
+                fail("provider is not a canonical Desk snapshot provider")
+                continue
+            original = expected_by_provider.get(provider)
+            if original is None:
+                fail("snapshot provider is not declared by the original run result")
+                continue
+            original_digest = original.get("sha256")
+            original_receipt = original.get("receipt")
+            original_canonical = (
+                original.get("file") == f"{provider}.json"
+                and isinstance(original_digest, str) and re.fullmatch(r"[a-f0-9]{64}", original_digest)
+                and isinstance(original_receipt, str) and DESK_FETCH_RECEIPT_NAME.fullmatch(original_receipt)
+            )
+            if not original_canonical:
+                fail("original run-result snapshot/receipt declaration is not canonical")
+            if snapshot.get("declared_snapshot_sha256") != original_digest:
+                fail("lineage snapshot digest does not match the original run-result declaration")
+            expected_receipt_name = original_receipt if isinstance(original_receipt, str) else None
+            if snapshot.get("declared_receipt_name") != expected_receipt_name:
+                fail("lineage receipt name does not match the original run-result declaration")
+
+            snapshot_path = snapshot.get("archived_snapshot_path")
+            receipt_path = snapshot.get("archived_receipt_path")
+            receipt_name = snapshot.get("declared_receipt_name")
+            expected_snapshot = f"runs/{run_id}/{provider}.json"
+            if snapshot_path != expected_snapshot:
+                fail("archived snapshot path does not resolve by provider basename within the declared run")
+                continue
+            if (not isinstance(receipt_name, str) or not DESK_FETCH_RECEIPT_NAME.fullmatch(receipt_name)
+                    or receipt_path != f"run-source-lineage/{run_id}/{receipt_name}"):
+                fail("archived receipt path is not a canonical desk-fetch receipt within the declared run")
+                continue
+            snapshot_result = results.get(snapshot_path)
+            receipt_result = results.get(receipt_path)
+            if not snapshot_result or not snapshot_result.get("present"):
+                fail("archived redacted snapshot is missing")
+                continue
+            if not receipt_result or not receipt_result.get("present"):
+                fail("archived desk-fetch receipt is missing")
+                continue
+            snapshot_digest = snapshot_result.get("sha256")
+            receipt_digest = receipt_result.get("sha256")
+            if snapshot.get("archived_snapshot_sha256") != snapshot_digest:
+                fail("declared archived snapshot digest does not match recomputed archived bytes")
+            if original_digest != snapshot_digest:
+                fail("original run-result snapshot digest does not match the archived redacted snapshot")
+            if snapshot.get("archived_receipt_sha256") != receipt_digest:
+                fail("declared archived receipt digest does not match recomputed archived bytes")
+            try:
+                receipt = json.loads(archive_bytes_for_lineage(receipt_result).decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError, KeyError):
+                fail("archived desk-fetch receipt is not readable UTF-8 JSON")
+                continue
+            if not isinstance(receipt, dict) or receipt.get("action") != "desk-fetch":
+                fail("archived receipt action is not desk-fetch")
+                continue
+            payload = receipt.get("payload")
+            if not isinstance(payload, dict) or payload.get("run_id") != run_id:
+                fail("receipt payload.run_id does not match the declaration")
+            if not isinstance(payload, dict) or payload.get("provider") != provider:
+                fail("receipt payload.provider does not match the declaration")
+            outputs = receipt.get("outputs")
+            if not isinstance(outputs, list) or len(outputs) != 1 or not isinstance(outputs[0], dict):
+                fail("desk-fetch receipt must have exactly one output")
+                continue
+            output = outputs[0]
+            historical_path = output.get("path")
+            if not isinstance(historical_path, str) or not historical_path:
+                fail("desk-fetch receipt output has no historical basename")
+                continue
+            basename = historical_path.replace("\\", "/").rsplit("/", 1)[-1]
+            if basename != f"{provider}.json":
+                fail("receipt output basename does not match the declared run snapshot")
+                continue
+            if output.get("missing") is True or output.get("sha256") != snapshot_digest:
+                fail("receipt output digest does not identify the archived redacted snapshot")
+                continue
+            if not checked["problems"]:
+                checked["status"] = "resolved"
+        if output_row["snapshots"] and all(item["status"] == "resolved" for item in output_row["snapshots"]):
+            output_row["status"] = "resolved"
+        elif output_row["status"] != "unavailable":
+            output_row["status"] = "unresolved"
+    for run_id in sorted(set(expected) - seen_runs):
+        problems.append(f"run {run_id} is omitted from run-source lineage coverage")
+    status = ("unresolved" if problems or any(row["status"] == "unresolved" for row in rows)
+              else ("resolved" if declared_snapshot_count else "not_declared"))
+    return {"status": status, "availability": "available" if declared_snapshot_count else "unavailable",
+            "runs": rows, "problems": problems}
+
+
+def archive_bytes_for_lineage(result: dict) -> bytes:
+    """Return retained bytes supplied by the caller's bounded archive read."""
+    return result["archived_bytes"]
 
 
 def _lineage(archive: zipfile.ZipFile, members: dict) -> dict:
@@ -358,6 +595,9 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
             if row["path"].startswith("runs/") and row.get("listed_in_run_manifest") is False
         )
 
+        run_lineage_results = {name: {**row, "archived_bytes": archive.read(name)}
+                               for name, row in results.items() if row.get("present")}
+        run_source_lineage = _run_source_lineage(dossier, run_lineage_results)
         declared = _declared_ancestry(dossier, plan)
         ancestry = {"declared": len(declared), "resolved": [], "missing": [], "mismatched": []}
         for name, digest in sorted(declared.items()):
@@ -399,17 +639,22 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
         lineage = _lineage(archive, members)
         if lineage["status"] == "not_checked":
             warnings.append(lineage["detail"])
-        return _report(path, errors, warnings, results, inventory, ancestry, plan, lineage, strict)
+        if not strict:
+            warnings.extend(run_source_lineage["problems"])
+        return _report(path, errors, warnings, results, inventory, ancestry, plan, lineage, strict,
+                       run_source_lineage)
 
 
 def _report(path: Path, errors: list[str], warnings: list[str], files: dict, inventory: dict,
-            ancestry: dict | None, plan: dict | None, lineage: dict | None, strict: bool = False) -> dict:
-    if ancestry is None:
+            ancestry: dict | None, plan: dict | None, lineage: dict | None, strict: bool = False,
+            run_source_lineage: dict | None = None) -> dict:
+    if ancestry is None or (run_source_lineage or {}).get("status") == "unresolved":
         ancestry_status = "unresolved"
     elif ancestry["missing"] or ancestry["mismatched"]:
         ancestry_status = "unresolved"
     elif ancestry["declared"] == 0:
-        ancestry_status = "no_linked_sources_declared"
+        ancestry_status = ("resolved" if (run_source_lineage or {}).get("status") == "resolved"
+                           else "no_linked_sources_declared")
     else:
         ancestry_status = "resolved"
     return {
@@ -418,8 +663,11 @@ def _report(path: Path, errors: list[str], warnings: list[str], files: dict, inv
         "bytes_verified": not errors,
         # Archive bytes and research lineage are separate questions. Under --strict an unresolved
         # lineage also fails the run, without pretending any bytes were wrong.
-        "verified": not errors and not (strict and (lineage or {}).get("status") == "unresolved"),
+        "verified": (not errors
+                     and not (strict and (lineage or {}).get("status") == "unresolved")
+                     and not (strict and (run_source_lineage or {}).get("status") == "unresolved")),
         "ancestry_resolved": ancestry_status,
+        "run_source_lineage": run_source_lineage or {"status": "not_declared", "availability": "unavailable"},
         "scientific_lineage": (lineage or {"status": "not_checked"})["status"],
         "lineage": lineage,
         "scientific_review": STATUS_NOT_REVIEWED,
@@ -439,7 +687,8 @@ def _report(path: Path, errors: list[str], warnings: list[str], files: dict, inv
             "Matching hashes establish archive integrity only. They do not establish that an analysis was "
             "correct, that an annotation was accepted, or that a biological claim is supported.",
             "Ancestry resolution compares archived bytes with the manifests and receipts carried inside the "
-            "same archive. It cannot authenticate the original acquisition.",
+            "same archive. Desk-fetch receipts attest retained redacted, reserialized snapshots, not original "
+            "wire bytes, source quality or scientific validity; they cannot authenticate the original acquisition.",
             "This command never reruns an analysis. A rerun additionally needs the declared revision, "
             "dependencies and any input the archive does not contain.",
         ],
@@ -486,6 +735,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error            {error}")
         for problem in (report["lineage"] or {}).get("problems", []):
             print(f"lineage          {problem}")
+        for problem in (report["run_source_lineage"] or {}).get("problems", []):
+            print(f"run lineage      {problem}")
     return 0 if report["verified"] else 1
 
 

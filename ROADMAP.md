@@ -88,9 +88,21 @@ fail the overall `verified` flag and the exit code but do not flip
 `bytes_verified`. The lineage checks need `frozen_evaluation.py` beside the
 verifier; without it the status is `not_checked`, never silently passed.
 
-- Remaining: copy each source receipt into the archive when ancestry is claimed
-  for a run output, so run-level ancestry resolves the same way linked research
-  already does. Run outputs currently carry only the export-time comparison.
+- Done 2026-11-28: Desk search and PubChem exports now collect only the canonical
+  `desk-fetch` receipts named by their retained snapshot results. Dossier metadata
+  links each run/provider to the archived redacted snapshot and receipt bytes and
+  records unavailable or refused receipts explicitly. Exact-byte retention requires
+  a complete canonical declaration matching the source hash; malformed declarations
+  still undergo redaction. The standalone verifier reconstructs expected lineage
+  from original run results, independently recomputes both hashes, checks the
+  receipt action/run/provider, and resolves its output only by safe basename within
+  the declared run. Strict relocation, omission, false-legacy, result-binding,
+  deletion, modification, wrong-binding and absolute-path cases are covered.
+  These receipts attest the retained redacted, reserialized snapshots,
+  not original wire bytes, source quality or scientific validity.
+- Remaining: copy other source receipts into the archive when ancestry is claimed
+  for a run output. Run outputs without declared snapshot references retain an
+  explicit `not_declared`/`unavailable` state; no ancestry is fabricated.
 - Include a reproduction plan with exact input locations, commands,
   environment and expected outputs. Verification and rerunning are distinct
   statuses; missing data/dependencies must be reported explicitly. **Implemented
@@ -132,14 +144,30 @@ Desk export and the verifier's handling of a forged index.
   in the dossier's `run_records_excluded` and the archive index (`complete: false`),
   and the submission's parsed content and its checked hash come from the same bytes
   (they were two separate reads before). Five tests cover it.
-- Remaining: the experiment-manifest validator's own reads are outside the
-  collector. A same-size rewrite on a filesystem with coarse modification times
-  would not be detected.
+- Done 2026-11-15: experiment manifests, schemas and local artifacts now use the
+  collector's bounded, no-follow regular-file read. One validation caches each
+  canonical source, retains only local `analysis_output` bytes within the 98 MB
+  output budget, and returns a frozen `ValidatedExperimentSnapshot` containing the
+  exact manifest and selected output bytes. ZIP containers are read once and opened
+  from memory; member names, duplicates and uncompressed sizes are checked before
+  the bounded member read. Canonical source/member keys cache parsed directories and
+  extracted members. A separate 98 MB validation-work ceiling, with source-cache and
+  decompressed-byte sublimits, bounds unique validation reads without changing the
+  retained-output budget. Malformed compressed streams become validation errors.
+  ResearchDesk confines the selected manifest path lexically and passes it unresolved
+  so original symlink components remain visible to the validator. It archives the
+  snapshot bytes instead of reopening selected files, while retaining preflight,
+  fresh revalidation and change detection. Invalid selected inputs fail before
+  archive assembly.
+- Remaining: the snapshot is not an atomic filesystem transaction. A same-size
+  rewrite on a filesystem with coarse modification times can still evade the
+  collector's during-read check, and no claim of absolute filesystem race immunity
+  is made.
 - Remaining: refused-versus-excluded policy is a design choice. A run folder
   with too many files or a total over budget refuses the export, while a single
   unsuitable file is excluded and flagged. Revisit if either proves wrong in use.
-- Remaining: copy each source receipt into the archive when ancestry is claimed
-  (R2), so run-level ancestry resolves the same way linked research does.
+- Remaining: extend source-receipt collection beyond the narrow Desk snapshot
+  references implemented in R2; do not turn this into generic provenance import.
 
 **Acceptance:** every archive entry obeys the same rules, no partial archive
 is presented as verified, and portable verification catches each negative case.
@@ -182,6 +210,10 @@ and [associated study](https://doi.org/10.1186/s12860-026-00591-x).
    denominators. Foreground Dice alone misses count and split/merge errors.
 5. Link review audit, accepted-mask receipt, geometry receipt, grouped benchmark
    results and source/license card into one independently verifiable dossier.
+   The D4 registry now accepts the package's development-only agreement-audit
+   receipt through the `organoid-agreement/1` adapter; that binding records
+   procedural annotation agreement, not a confirmatory or biological result, and
+   the freeze clock remains self-reported.
 
 **Acceptance:** a reviewer can follow every displayed number to the accepted
 input, source field and declared grouping hierarchy. Source kidney IDs are
@@ -215,6 +247,18 @@ Do not discard real negative results by retuning against the same holdout.
 Do not convert organoid 2D mask area directly into spherical radius, oxygen
 uptake or biological function. Any cross-package physical input needs measured
 units, reviewed assumptions and propagated uncertainty.
+
+**Habitat resource bookkeeping (2026-11-29, agent-run):** ResearchDesk now
+curates four synthetic habitat cards for local water collection, a shared site
+electricity bus, three-level construction stocks, and a dimensionless
+support-interface handoff. They are interval-ledger bookkeeping over invented
+schedules and one-time construction quantities; `sustainability` remains
+`not_assessed`. The three-level BUNKER-01 concept remains non-habitable and
+construction-blocked with unresolved human gates, and its quantities never
+become recurring operating demand. The support-interface acceptance is shape
+validation only, not a life-support, gestation or biological result. Next:
+replace invented site inputs with measured, provenance-recorded data and
+qualified engineering review.
 
 ## Development sequence
 
