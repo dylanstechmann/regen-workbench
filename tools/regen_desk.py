@@ -105,6 +105,8 @@ RESEARCH_RECORD_TYPES = DESIGN_RECORD_TYPES | set(fe.FROZEN_RECORD_TYPES)
 RESEARCH_ACCESS_STATES = {"public_open", "controlled", "request_required", "unavailable", "synthetic_example"}
 RESEARCH_HYPOTHESIS_ID = re.compile(r"[a-z0-9][a-z0-9_-]{1,63}")
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+DESK_FETCH_RECEIPT_NAME = re.compile(r"[0-9]{19}_desk-fetch\.json")
+DESK_SNAPSHOT_PROVIDER = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
 def research_text(value, label, maximum=4000, *, empty=False):
@@ -3116,6 +3118,120 @@ class Desk:
                 "linked_research": linked_research, "markdown": "\n\n".join(parts),
                 "public_draft": "\n\n".join(public_parts), "exported_utc": regen.now()}
 
+    @staticmethod
+    def _canonical_snapshot_declaration(run, declaration):
+        """Whether every field needed for exact snapshot retention is canonical."""
+        run_id = run.get("id")
+        provider = declaration.get("provider")
+        digest = declaration.get("sha256")
+        receipt = declaration.get("receipt")
+        return (run.get("kind") in {"search", "compound", "neighbors"}
+                and isinstance(run_id, str) and re.fullmatch(r"[a-f0-9]{32}", run_id)
+                and isinstance(provider, str) and DESK_SNAPSHOT_PROVIDER.fullmatch(provider)
+                and declaration.get("file") == f"{provider}.json"
+                and isinstance(digest, str) and SHA256_HEX.fullmatch(digest)
+                and isinstance(receipt, str) and DESK_FETCH_RECEIPT_NAME.fullmatch(receipt))
+
+    @staticmethod
+    def _run_snapshot_declarations(run):
+        """Return only snapshot/receipt references written by completed Desk fetch results."""
+        result = run.get("result") if isinstance(run.get("result"), dict) else {}
+        if run.get("kind") == "search":
+            rows = [({**item, "provider": item.get("provider")} if isinstance(item, dict) else {})
+                    for item in result.get("providers", []) if isinstance(item, dict) and item.get("status") == "ok"]
+        elif run.get("kind") in {"compound", "neighbors"}:
+            rows = []
+            for item in result.get("snapshots", []):
+                if isinstance(item, dict) and isinstance(item.get("file"), str):
+                    rows.append({**item, "provider": Path(item["file"]).stem})
+        else:
+            return []
+        declarations = []
+        for item in rows:
+            declarations.append({key: item.get(key) for key in ("provider", "file", "sha256", "receipt")})
+        return declarations
+
+    def _collect_run_source_lineage(self, collector, dossier):
+        """Archive only canonical desk-fetch receipts named by retained Desk snapshot results."""
+        lineage_runs = []
+        for run in dossier["runs"]:
+            if run.get("kind") not in {"search", "compound", "neighbors"}:
+                continue
+            run_id = run.get("id")
+            # Missing and null receipt fields are legacy absence. Present non-string values remain
+            # declarations so they are surfaced as malformed instead of downgraded to legacy archives.
+            declarations = [item for item in self._run_snapshot_declarations(run)
+                            if item.get("receipt") is not None]
+            if not declarations:
+                lineage_runs.append({"run_id": run_id, "declaration_status": "not_declared",
+                                     "lineage_status": "unavailable", "snapshots": []})
+                continue
+            snapshots = []
+            for declaration in declarations:
+                provider = declaration.get("provider")
+                filename = declaration.get("file")
+                receipt_name = declaration.get("receipt")
+                valid_snapshot = (isinstance(run_id, str) and re.fullmatch(r"[a-f0-9]{32}", run_id)
+                                  and isinstance(provider, str) and DESK_SNAPSHOT_PROVIDER.fullmatch(provider)
+                                  and filename == f"{provider}.json")
+                snapshot_path = f"runs/{run_id}/{filename}" if valid_snapshot else None
+                snapshot_bytes = collector.blobs.get(snapshot_path) if snapshot_path else None
+                valid_receipt = isinstance(receipt_name, str) and DESK_FETCH_RECEIPT_NAME.fullmatch(receipt_name)
+                receipt_path = f"run-source-lineage/{run_id}/{receipt_name}" if valid_receipt and valid_snapshot else None
+                problems = []
+                if not valid_snapshot:
+                    problems.append({"kind": "unsafe_snapshot_reference",
+                                     "detail": "snapshot declaration is not a canonical provider JSON file in this run"})
+                elif snapshot_bytes is None:
+                    problems.append({"kind": "snapshot_unavailable",
+                                     "detail": "declared redacted snapshot was not collected"})
+                if not valid_receipt:
+                    malformed = receipt_name is not None and not isinstance(receipt_name, str)
+                    problems.append({
+                        "kind": "malformed_receipt_declaration" if malformed else "unsafe_receipt_reference",
+                        "detail": ("receipt declaration must be a string when present; missing or null is legacy absence"
+                                   if malformed else "receipt reference is not a canonical desk-fetch receipt name"),
+                    })
+                receipt_bytes = None
+                if receipt_path is not None:
+                    try:
+                        receipt_bytes = ac.read_regular_file(regen.PROV, receipt_name,
+                                                             limit=collector.max_member_bytes)
+                    except ac.SourceRefused as exc:
+                        problems.append({"kind": exc.kind, "detail": exc.detail})
+                        collector.exclude(receipt_path, exc.kind, exc.detail)
+                    else:
+                        collector.add(receipt_path, receipt_bytes, run_source_receipt=True)
+                if snapshot_bytes is None and snapshot_path is not None:
+                    exclusion = {"path": snapshot_path, "kind": "snapshot_unavailable",
+                                 "reason": "declared redacted snapshot was not collected"}
+                    if exclusion not in collector.excluded:
+                        collector.exclude(exclusion["path"], exclusion["kind"], exclusion["reason"])
+                snapshots.append({
+                    "provider": provider,
+                    "declared_snapshot_sha256": declaration.get("sha256"),
+                    "declared_receipt_name": receipt_name if valid_receipt else None,
+                    "archived_snapshot_path": snapshot_path,
+                    "archived_snapshot_sha256": (hashlib.sha256(snapshot_bytes).hexdigest()
+                                                 if snapshot_bytes is not None else None),
+                    "archived_receipt_path": receipt_path if receipt_bytes is not None else None,
+                    "archived_receipt_sha256": (hashlib.sha256(receipt_bytes).hexdigest()
+                                                if receipt_bytes is not None else None),
+                    "collection_status": "unresolved" if problems else "collected",
+                    "problems": problems,
+                })
+            lineage_runs.append({"run_id": run_id, "declaration_status": "declared",
+                                 "lineage_status": ("incomplete" if any(item["problems"] for item in snapshots)
+                                                    else "collected_unverified"),
+                                 "snapshots": snapshots})
+        dossier["run_source_lineage"] = {
+            "schema_version": 1,
+            "collection_status": ("incomplete" if any(item["lineage_status"] == "incomplete" for item in lineage_runs)
+                                  else "complete"),
+            "runs": lineage_runs,
+            "attestation": "Receipts identify retained redacted, reserialized snapshots, not original wire bytes or source quality.",
+        }
+
     def _collect_run(self, collector, run):
         """Add one run folder's files to ``collector``, each read once and never through a link.
 
@@ -3143,6 +3259,10 @@ class Desk:
                 sources[relative] = ac.read_regular_file(run_dir, relative, limit=collector.max_member_bytes)
             except ac.SourceRefused as exc:
                 collector.exclude(f"runs/{run_id}/{relative}", exc.kind, exc.detail)
+        receipt_bound_snapshots = {}
+        for item in self._run_snapshot_declarations(run):
+            if self._canonical_snapshot_declaration(run, item):
+                receipt_bound_snapshots.setdefault(item["file"], set()).add(item["sha256"])
         declared = {}
         if "manifest.json" in sources:
             try:
@@ -3155,6 +3275,11 @@ class Desk:
             source_sha256 = hashlib.sha256(original).hexdigest()
             if relative == "run.json":
                 archived = json.dumps(redact(run), ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8")
+            elif receipt_bound_snapshots.get(relative) == {source_sha256}:
+                # Only a complete canonical declaration whose digest identifies these exact source bytes
+                # can bypass normal redaction. Desk.snapshot already redacted these bytes; retaining them
+                # exactly keeps the desk-fetch receipt output digest bound to the archived snapshot.
+                archived = original
             else:
                 archived, suffix = original, Path(relative).suffix.lower()
                 if suffix in {".json", ".md", ".txt", ".csv"}:
@@ -3181,7 +3306,6 @@ class Desk:
         collector = ac.ArchiveCollector()
         for name, content in (("research_dossier.md", dossier["markdown"]), ("public_draft.md", dossier["public_draft"])):
             collector.add(name, content.encode("utf-8"))
-        collector.add("dossier.json", json.dumps(dossier, ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8"))
         collector.add("research_records.json",
                       json.dumps({"schema_version": 1, "records": dossier["research_records"]},
                                  ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8"))
@@ -3189,6 +3313,8 @@ class Desk:
             collector.exclude(f"runs/{item['run_id']}/{item['file']}", item["kind"], item["detail"])
         for run in dossier["runs"]:
             self._collect_run(collector, run)
+        self._collect_run_source_lineage(collector, dossier)
+        collector.add("dossier.json", json.dumps(dossier, ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8"))
         for archived_path, source_bytes in sorted(linked_files.items()):
             collector.add(archived_path, source_bytes, selected_research_artifact=True)
         collector.add("reproduction-plan.json",

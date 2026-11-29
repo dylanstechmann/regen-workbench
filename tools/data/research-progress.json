@@ -514,6 +514,160 @@
           "bytes_utf8_lf": 5560
         }
       ]
+    },
+    {
+      "id": "habitat-atmosphere-audit",
+      "title": "Oxygen and carbon-dioxide ledgers for three subsurface fixtures",
+      "topic": "Habitat life-support accounting",
+      "updated_on": "2026-11-27",
+      "evidence_kind": "illustrative_model",
+      "result": "30 synthetic days, both makeup-oxygen modes: the Earth and Moon fixtures first breach their oxygen floor at hours 84 and 48 without makeup oxygen; the Mars fixture's stuck scrubber crosses its carbon-dioxide ceiling at hour 60 in both modes.",
+      "boundary": "Invented inputs; aggregate gas mass only. No partial pressures, ventilation, trace contaminants, air quality, health or occupancy-safety claim.",
+      "next_step": "Replace invented rates with measured, provenance-recorded gas inventories before any design reading.",
+      "artifacts": [
+        {
+          "id": "atmosphere-report",
+          "label": "Read the atmosphere audit",
+          "path": "studies/habitat-occupancy-2026-11-27/atmosphere-30-cycles.json",
+          "sha256_lf_text": "9274b757570d6523749085c58d9b151764795244cf21d0a951b0091fa56850d2",
+          "bytes_utf8_lf": 9737
+        }
+      ]
+    },
+    {
+      "id": "habitat-thermal-rejection",
+      "title": "Heat generation and rejection across Earth, Moon and Mars fixtures",
+      "topic": "Habitat life-support accounting",
+      "updated_on": "2026-11-27",
+      "evidence_kind": "illustrative_model",
+      "result": "Earth holds 21 \u00b0C; the Moon passes its 26 \u00b0C ceiling at hour 144 on undersized radiators; Mars cools to its 18 \u00b0C floor and holds.",
+      "boundary": "Lumped single-content ledger with a declared heat capacity. No humidity, condensation, equipment derating or occupancy-safety temperature band.",
+      "next_step": "Characterize real sinks per site (rock conduction, radiator sizing, dust) with measured data.",
+      "artifacts": [
+        {
+          "id": "thermal-report",
+          "label": "Read the heat-rejection audit",
+          "path": "studies/habitat-occupancy-2026-11-27/thermal-30-cycles.json",
+          "sha256_lf_text": "a984750c35ab7b98f724c9ff94b10c154fbaf453ae561726d2d3d531283cd3e5",
+          "bytes_utf8_lf": 2250
+        }
+      ]
+    },
+    {
+      "id": "habitat-maintenance-spares",
+      "title": "Scheduled failures against spares and labor budgets",
+      "topic": "Habitat life-support accounting",
+      "updated_on": "2026-11-27",
+      "evidence_kind": "illustrative_model",
+      "result": "With spare-part deliveries every scheduled failure is repaired and no subsystem loses service; without them the scrubber, treatment and rejection loops first lose service at hours 60, 72 and 36 in the Earth, Moon and Mars fixtures.",
+      "boundary": "Deterministic scheduled failures are inputs; no failure physics, reliability statistics or part lifetimes are modeled.",
+      "next_step": "Record measured failure and spare-part consumption data with provenance.",
+      "artifacts": [
+        {
+          "id": "maintenance-report",
+          "label": "Read the maintenance audit",
+          "path": "studies/habitat-occupancy-2026-11-27/maintenance-30-cycles.json",
+          "sha256_lf_text": "c58cbb66ece453aa0553d838ade93f434845eeaf829b2dd6193a467c16841819",
+          "bytes_utf8_lf": 9811
+        }
+      ]
+    },
+    {
+      "id": "habitat-water-collection",
+      "title": "Leftover site electricity limits local water collection",
+      "topic": "Habitat life-support accounting",
+      "updated_on": "2026-11-29",
+      "evidence_kind": "illustrative_model",
+      "result": "At 2 kWh per litre over 30 synthetic days, Earth collects all 360 L of its modeled potential under both autonomy delivery modes. The Moon collects 99 of 180 L and first becomes electricity-limited at hour 84; Mars collects 186 of 360 L and first becomes limited at hour 36.",
+      "boundary": "Invented water potentials and electricity costs. Collection is an alternative use of leftover autonomy electricity; no water quality, potable supply, recycling closure, power availability or sustainability claim. Sustainability is not assessed.",
+      "next_step": "Replace invented water potentials and power costs with measured site data before treating collection as a design option.",
+      "artifacts": [
+        {
+          "id": "collection-report",
+          "label": "Read the collection comparison",
+          "path": "studies/habitat-closed-loop-2026-11-28/collection-30-cycles.json",
+          "sha256_lf_text": "b735a2ba78f3980db2193a302210e5cc0961c8b5391d08c7e0904930022b1dbe",
+          "bytes_utf8_lf": 11403
+        }
+      ]
+    },
+    {
+      "id": "habitat-shared-electricity",
+      "title": "One shared electricity bus leaves all three sites short",
+      "topic": "Habitat life-support accounting",
+      "updated_on": "2026-11-29",
+      "evidence_kind": "illustrative_model",
+      "result": "Under one invented 30-day generation and storage budget, all three sites first leave a modeled demand unserved at hour 12 in both maintenance spare-delivery modes. Air scrubbing, water treatment and thermal rejection are served before base autonomy, farm lighting, collection and maintenance lift; Earth serves 2,556 kWh of 4,577.49 requested with maintenance spare deliveries enabled, while the Moon and Mars each serve 2,196 kWh.",
+      "boundary": "Invented profile, generation trace, storage limits and priority order. The bus couples electricity only; no thermal, reliability, protection, water-quality or construction-to-operation coupling, and no sustainability or occupancy claim. Sustainability is not assessed.",
+      "next_step": "Qualify real generation, storage, load traces and priority rules before using a shared bus as a design comparison.",
+      "artifacts": [
+        {
+          "id": "shared-bus-report",
+          "label": "Read the shared-bus comparison",
+          "path": "studies/habitat-closed-loop-2026-11-28/shared-bus-30-cycles.json",
+          "sha256_lf_text": "da0ab712f7068dce6d51aafe300eb698e518ea5c5ff3800309a4e6ab51e341aa",
+          "bytes_utf8_lf": 699978
+        }
+      ]
+    },
+    {
+      "id": "habitat-multilevel-construction",
+      "title": "Three-level construction stocks stay non-habitable and blocked",
+      "topic": "Habitat life-support accounting",
+      "updated_on": "2026-11-29",
+      "evidence_kind": "illustrative_model",
+      "result": "The offline adapter verified the real OCE multi-level export at its pinned SHA-256 and recomputed 3 levels, 56.8695 m\u00b3 gross concrete, 246 kWh modeled-only construction energy and a separate 12 kWh modeled-only lift allowance. Fourteen work packages and one fleet entry remain unknown; all 15 human gates stay unresolved. The miniature fixture reproduces the documented `88e4825b\u2026` combined pin.",
+      "boundary": "One-time synthetic stocks only; no architectural, structural, egress, fire or life-support design. Unknown energy is not zero, the lift allowance is not operating demand, and the concept remains non-habitable and construction-blocked with no occupancy authorization. Sustainability is not assessed.",
+      "next_step": "Resolve the listed human gates with qualified engineering review before any construction or occupancy reading.",
+      "artifacts": [
+        {
+          "id": "multilevel-report",
+          "label": "Read the real-export multi-level comparison",
+          "path": "studies/habitat-closed-loop-2026-11-28/multilevel-30-cycles.json",
+          "sha256_lf_text": "710e360285f3295e197124e311a09cc421767504846e06c994e08d0a28de6a9f",
+          "bytes_utf8_lf": 708234
+        },
+        {
+          "id": "multilevel-fixture-report",
+          "label": "Read the miniature-fixture comparison",
+          "path": "studies/habitat-closed-loop-2026-11-28/multilevel-fixture-30-cycles.json",
+          "sha256_lf_text": "88e4825be4f4c9c0917546cab1c66b63451431b993f530640848718c8923188e",
+          "bytes_utf8_lf": 707357
+        }
+      ]
+    },
+    {
+      "id": "habitat-support-interface",
+      "title": "Dimensionless support-interface export passes shape validation",
+      "topic": "Habitat life-support accounting",
+      "updated_on": "2026-11-29",
+      "evidence_kind": "illustrative_model",
+      "result": "The habitat comparison exported a bounded synthetic support-interface input, and the artificial-womb consumer accepted it and wrote a summary and receipt. Across three sites the summary records one service-degraded site and two shortfall sites, with mean service fraction 0.2222 and maximum shortfall ratio 0.6667.",
+      "boundary": "Acceptance is shape validation only. Every value is invented dimensionless bookkeeping; no atmosphere, thermal, water, food, pressure, radiation or occupancy setpoint is defined, and no biological, gestational, life-support or sustainability claim is made. Sustainability is not assessed.",
+      "next_step": "Replace the dimensionless fixture with separately qualified measured inputs before any physical or biological interpretation.",
+      "artifacts": [
+        {
+          "id": "support-input",
+          "label": "Read the exported support-interface input",
+          "path": "studies/habitat-closed-loop-2026-11-28/support-interface-input.json",
+          "sha256_lf_text": "73837c5223455ddabe10d529d04e39c3eeaa98e4da652424ea1613ba56c67ba3",
+          "bytes_utf8_lf": 9075
+        },
+        {
+          "id": "womb-summary",
+          "label": "Read the consumer summary",
+          "path": "studies/habitat-closed-loop-2026-11-28/womb-support-interface-summary.json",
+          "sha256_lf_text": "455e566df6611fa66c9f87ec51d66c10c0f22a14da690d67fad8da799558f7e8",
+          "bytes_utf8_lf": 4442
+        },
+        {
+          "id": "womb-receipt",
+          "label": "Read the consumer receipt",
+          "path": "studies/habitat-closed-loop-2026-11-28/womb-support-interface-receipt.json",
+          "sha256_lf_text": "1bf3aeedf60c09baefd55236e9af0408f53555e815ec64978ca8dab47a1f09fe",
+          "bytes_utf8_lf": 7737
+        }
+      ]
     }
   ]
 }

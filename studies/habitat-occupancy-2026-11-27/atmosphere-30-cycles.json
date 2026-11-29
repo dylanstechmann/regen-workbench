@@ -1,0 +1,335 @@
+{
+  "schema": "synthetic-habitat-atmosphere-audit/1",
+  "runs": [
+    {
+      "scenario": "earth-underground",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "makeup_o2_enabled": true,
+      "resources": {
+        "energy_kwh": {
+          "initial": 4.0,
+          "final": 3.5199999999999996,
+          "demand": 269.05,
+          "delivered": 269.05,
+          "unmet": 0.0,
+          "overflow": 61.42999999999998,
+          "first_shortfall_hour": null
+        },
+        "o2_kg": {
+          "initial": 5.0,
+          "final": 9.86,
+          "demand": 50.400000000000006,
+          "delivered": 50.400000000000006,
+          "unmet": 0.0,
+          "overflow": 13.739999999999982,
+          "first_shortfall_hour": null
+        }
+      },
+      "atmosphere": {
+        "o2_floor_kg": 2.0,
+        "co2_ceiling_kg": 3.0,
+        "co2_produced_kg": 57.599999999999994,
+        "co2_scrubbed_kg": 58.099999999999994,
+        "co2_plant_uptake_kg": 0.0,
+        "co2_dumped_kg": 0.0,
+        "final_co2_kg": 0.0,
+        "first_co2_ceiling_hour": null,
+        "above_ceiling_intervals": 0,
+        "first_o2_below_floor_hour": null,
+        "below_floor_intervals": 0
+      },
+      "totals": {
+        "solar_kwh": 330.0,
+        "other_energy_kwh": 0.0,
+        "base_load_kwh": 240.0,
+        "crew_person_hours": 1440.0,
+        "crew_o2_demand_kg": 50.400000000000006,
+        "co2_produced_kg": 57.599999999999994,
+        "plant_o2_release_kg": 27.0,
+        "plant_co2_uptake_kg": 0.0,
+        "makeup_o2_kg": 42.0,
+        "co2_dump_kg": 0.0,
+        "scrubber_kwh": 29.049999999999997,
+        "co2_scrubbed_kg": 58.099999999999994
+      },
+      "final_energy_kwh": 3.5199999999999996,
+      "final_o2_kg": 9.86
+    },
+    {
+      "scenario": "earth-underground",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "makeup_o2_enabled": false,
+      "resources": {
+        "energy_kwh": {
+          "initial": 4.0,
+          "final": 3.5199999999999996,
+          "demand": 269.05,
+          "delivered": 269.05,
+          "unmet": 0.0,
+          "overflow": 61.42999999999998,
+          "first_shortfall_hour": null
+        },
+        "o2_kg": {
+          "initial": 5.0,
+          "final": 0.0,
+          "demand": 50.400000000000006,
+          "delivered": 32.0,
+          "unmet": 18.400000000000002,
+          "overflow": 0.0,
+          "first_shortfall_hour": 156.0
+        }
+      },
+      "atmosphere": {
+        "o2_floor_kg": 2.0,
+        "co2_ceiling_kg": 3.0,
+        "co2_produced_kg": 57.599999999999994,
+        "co2_scrubbed_kg": 58.099999999999994,
+        "co2_plant_uptake_kg": 0.0,
+        "co2_dumped_kg": 0.0,
+        "final_co2_kg": 0.0,
+        "first_co2_ceiling_hour": null,
+        "above_ceiling_intervals": 0,
+        "first_o2_below_floor_hour": 84.0,
+        "below_floor_intervals": 53
+      },
+      "totals": {
+        "solar_kwh": 330.0,
+        "other_energy_kwh": 0.0,
+        "base_load_kwh": 240.0,
+        "crew_person_hours": 1440.0,
+        "crew_o2_demand_kg": 50.400000000000006,
+        "co2_produced_kg": 57.599999999999994,
+        "plant_o2_release_kg": 27.0,
+        "plant_co2_uptake_kg": 0.0,
+        "makeup_o2_kg": 0.0,
+        "co2_dump_kg": 0.0,
+        "scrubber_kwh": 29.049999999999997,
+        "co2_scrubbed_kg": 58.099999999999994
+      },
+      "final_energy_kwh": 3.5199999999999996,
+      "final_o2_kg": 0.0
+    },
+    {
+      "scenario": "moon-subsurface",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "makeup_o2_enabled": true,
+      "resources": {
+        "energy_kwh": {
+          "initial": 4.0,
+          "final": 3.9000000000000004,
+          "demand": 276.25,
+          "delivered": 276.25,
+          "unmet": 0.0,
+          "overflow": 53.85000000000002,
+          "first_shortfall_hour": null
+        },
+        "o2_kg": {
+          "initial": 5.0,
+          "final": 9.75,
+          "demand": 63.0,
+          "delivered": 63.0,
+          "unmet": 0.0,
+          "overflow": 1.2499999999999858,
+          "first_shortfall_hour": null
+        }
+      },
+      "atmosphere": {
+        "o2_floor_kg": 2.0,
+        "co2_ceiling_kg": 3.0,
+        "co2_produced_kg": 72.0,
+        "co2_scrubbed_kg": 72.5,
+        "co2_plant_uptake_kg": 0.0,
+        "co2_dumped_kg": 0.0,
+        "final_co2_kg": 0.0,
+        "first_co2_ceiling_hour": null,
+        "above_ceiling_intervals": 0,
+        "first_o2_below_floor_hour": null,
+        "below_floor_intervals": 0
+      },
+      "totals": {
+        "solar_kwh": 300.0,
+        "other_energy_kwh": 30.0,
+        "base_load_kwh": 240.0,
+        "crew_person_hours": 1800.0,
+        "crew_o2_demand_kg": 63.0,
+        "co2_produced_kg": 72.0,
+        "plant_o2_release_kg": 21.0,
+        "plant_co2_uptake_kg": 0.0,
+        "makeup_o2_kg": 48.0,
+        "co2_dump_kg": 0.0,
+        "scrubber_kwh": 36.25,
+        "co2_scrubbed_kg": 72.5
+      },
+      "final_energy_kwh": 3.9000000000000004,
+      "final_o2_kg": 9.75
+    },
+    {
+      "scenario": "moon-subsurface",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "makeup_o2_enabled": false,
+      "resources": {
+        "energy_kwh": {
+          "initial": 4.0,
+          "final": 3.9000000000000004,
+          "demand": 276.25,
+          "delivered": 276.25,
+          "unmet": 0.0,
+          "overflow": 53.85000000000002,
+          "first_shortfall_hour": null
+        },
+        "o2_kg": {
+          "initial": 5.0,
+          "final": 0.0,
+          "demand": 63.0,
+          "delivered": 26.0,
+          "unmet": 37.0,
+          "overflow": 0.0,
+          "first_shortfall_hour": 84.0
+        }
+      },
+      "atmosphere": {
+        "o2_floor_kg": 2.0,
+        "co2_ceiling_kg": 3.0,
+        "co2_produced_kg": 72.0,
+        "co2_scrubbed_kg": 72.5,
+        "co2_plant_uptake_kg": 0.0,
+        "co2_dumped_kg": 0.0,
+        "final_co2_kg": 0.0,
+        "first_co2_ceiling_hour": null,
+        "above_ceiling_intervals": 0,
+        "first_o2_below_floor_hour": 48.0,
+        "below_floor_intervals": 56
+      },
+      "totals": {
+        "solar_kwh": 300.0,
+        "other_energy_kwh": 30.0,
+        "base_load_kwh": 240.0,
+        "crew_person_hours": 1800.0,
+        "crew_o2_demand_kg": 63.0,
+        "co2_produced_kg": 72.0,
+        "plant_o2_release_kg": 21.0,
+        "plant_co2_uptake_kg": 0.0,
+        "makeup_o2_kg": 0.0,
+        "co2_dump_kg": 0.0,
+        "scrubber_kwh": 36.25,
+        "co2_scrubbed_kg": 72.5
+      },
+      "final_energy_kwh": 3.9000000000000004,
+      "final_o2_kg": 0.0
+    },
+    {
+      "scenario": "mars-subsurface",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "makeup_o2_enabled": true,
+      "resources": {
+        "energy_kwh": {
+          "initial": 4.0,
+          "final": 5.5,
+          "demand": 240.0,
+          "delivered": 240.0,
+          "unmet": 0.0,
+          "overflow": 43.5,
+          "first_shortfall_hour": null
+        },
+        "o2_kg": {
+          "initial": 5.0,
+          "final": 4.100000000000019,
+          "demand": 50.400000000000006,
+          "delivered": 50.400000000000006,
+          "unmet": 0.0,
+          "overflow": 0.0,
+          "first_shortfall_hour": null
+        }
+      },
+      "atmosphere": {
+        "o2_floor_kg": 2.0,
+        "co2_ceiling_kg": 3.0,
+        "co2_produced_kg": 57.599999999999994,
+        "co2_scrubbed_kg": 0.0,
+        "co2_plant_uptake_kg": 27.0,
+        "co2_dumped_kg": 0.0,
+        "final_co2_kg": 31.100000000000037,
+        "first_co2_ceiling_hour": 60.0,
+        "above_ceiling_intervals": 55,
+        "first_o2_below_floor_hour": null,
+        "below_floor_intervals": 0
+      },
+      "totals": {
+        "solar_kwh": 255.0,
+        "other_energy_kwh": 30.0,
+        "base_load_kwh": 240.0,
+        "crew_person_hours": 1440.0,
+        "crew_o2_demand_kg": 50.400000000000006,
+        "co2_produced_kg": 57.599999999999994,
+        "plant_o2_release_kg": 22.5,
+        "plant_co2_uptake_kg": 27.0,
+        "makeup_o2_kg": 27.0,
+        "co2_dump_kg": 0.0,
+        "scrubber_kwh": 0.0,
+        "co2_scrubbed_kg": 0.0
+      },
+      "final_energy_kwh": 5.5,
+      "final_o2_kg": 4.100000000000019
+    },
+    {
+      "scenario": "mars-subsurface",
+      "cycles": 30,
+      "duration_hours": 720.0,
+      "makeup_o2_enabled": false,
+      "resources": {
+        "energy_kwh": {
+          "initial": 4.0,
+          "final": 5.5,
+          "demand": 240.0,
+          "delivered": 240.0,
+          "unmet": 0.0,
+          "overflow": 43.5,
+          "first_shortfall_hour": null
+        },
+        "o2_kg": {
+          "initial": 5.0,
+          "final": 0.0,
+          "demand": 50.400000000000006,
+          "delivered": 27.5,
+          "unmet": 22.900000000000002,
+          "overflow": 0.0,
+          "first_shortfall_hour": 132.0
+        }
+      },
+      "atmosphere": {
+        "o2_floor_kg": 2.0,
+        "co2_ceiling_kg": 3.0,
+        "co2_produced_kg": 57.599999999999994,
+        "co2_scrubbed_kg": 0.0,
+        "co2_plant_uptake_kg": 27.0,
+        "co2_dumped_kg": 0.0,
+        "final_co2_kg": 31.100000000000037,
+        "first_co2_ceiling_hour": 60.0,
+        "above_ceiling_intervals": 55,
+        "first_o2_below_floor_hour": 84.0,
+        "below_floor_intervals": 53
+      },
+      "totals": {
+        "solar_kwh": 255.0,
+        "other_energy_kwh": 30.0,
+        "base_load_kwh": 240.0,
+        "crew_person_hours": 1440.0,
+        "crew_o2_demand_kg": 50.400000000000006,
+        "co2_produced_kg": 57.599999999999994,
+        "plant_o2_release_kg": 22.5,
+        "plant_co2_uptake_kg": 27.0,
+        "makeup_o2_kg": 0.0,
+        "co2_dump_kg": 0.0,
+        "scrubber_kwh": 0.0,
+        "co2_scrubbed_kg": 0.0
+      },
+      "final_energy_kwh": 5.5,
+      "final_o2_kg": 0.0
+    }
+  ]
+}

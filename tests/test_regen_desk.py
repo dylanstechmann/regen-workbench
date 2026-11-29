@@ -640,6 +640,195 @@ class DeskTests(unittest.TestCase):
         self.assertNotIn("private detail", archive.read("dossier.json").decode())
         self.assertNotIn("private detail", archive.read("public_draft.md").decode())
 
+    def _completed_search_with_receipt(self):
+        response = {"results": [{"title": "Study", "url": "https://example.org/study"}]}
+        with patch.object(desk, "search_provider",
+                          return_value=(response, [desk.hit("pubmed", "Study", "https://example.org/study")])):
+            run = self.finish({"kind": "search", "query": "test", "providers": ["pubmed"]})
+        declaration = run["result"]["providers"][0]
+        snapshot = self.desk.runs / run["id"] / declaration["file"]
+        receipt = regen.PROV / declaration["receipt"]
+        return run, declaration, snapshot.read_bytes(), receipt.read_bytes(), receipt
+
+    def test_search_export_retains_exact_snapshot_and_receipt_and_verifies_after_relocation(self):
+        from verify_dossier import verify_dossier
+
+        run, declaration, snapshot_bytes, receipt_bytes, _receipt = self._completed_search_with_receipt()
+        blob = self.desk.export_archive("glycation")
+        archive = zipfile.ZipFile(io.BytesIO(blob))
+        snapshot_name = f"runs/{run['id']}/pubmed.json"
+        receipt_name = f"run-source-lineage/{run['id']}/{declaration['receipt']}"
+        self.assertEqual(archive.read(snapshot_name), snapshot_bytes)
+        self.assertEqual(archive.read(receipt_name), receipt_bytes)
+        dossier = json.loads(archive.read("dossier.json"))
+        lineage = dossier["run_source_lineage"]["runs"][0]["snapshots"][0]
+        self.assertEqual(lineage["archived_snapshot_path"], snapshot_name)
+        self.assertEqual(lineage["archived_snapshot_sha256"], hashlib.sha256(snapshot_bytes).hexdigest())
+        self.assertEqual(lineage["archived_receipt_path"], receipt_name)
+        self.assertEqual(lineage["archived_receipt_sha256"], hashlib.sha256(receipt_bytes).hexdigest())
+
+        relocated = self.root / "relocated" / "dossier.zip"
+        relocated.parent.mkdir()
+        relocated.write_bytes(blob)
+        with patch.object(regen, "PROV", self.root / "original-provenance-removed"):
+            report = verify_dossier(relocated, strict=True)
+        self.assertTrue(report["verified"], report["errors"])
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertEqual(report["ancestry_resolved"], "resolved")
+        self.assertEqual(report["run_source_lineage"]["status"], "resolved")
+        self.assertEqual(report["scientific_lineage"], "no_research_records")
+        self.assertEqual(report["scientific_review"], "not_established_by_this_tool")
+        self.assertEqual(report["reproduction"], "not_attempted")
+
+    def test_missing_or_null_snapshot_receipt_remains_legacy_absence(self):
+        from verify_dossier import verify_dossier
+
+        run, _declaration, _snapshot, _receipt_bytes, _receipt = self._completed_search_with_receipt()
+        run_dir = self.desk.runs / run["id"]
+        declaration = run["result"]["providers"][0]
+        for state in ("missing", "null"):
+            with self.subTest(state=state):
+                if state == "missing":
+                    declaration.pop("receipt", None)
+                else:
+                    declaration["receipt"] = None
+                self.desk.save_run(run_dir, run)
+                blob = self.desk.export_archive("glycation")
+                archive = zipfile.ZipFile(io.BytesIO(blob))
+                lineage = json.loads(archive.read("dossier.json"))["run_source_lineage"]
+                self.assertEqual(lineage["collection_status"], "complete")
+                self.assertEqual(lineage["runs"][0]["declaration_status"], "not_declared")
+                self.assertEqual(lineage["runs"][0]["lineage_status"], "unavailable")
+                path = self.root / f"legacy-{state}.zip"
+                path.write_bytes(blob)
+                report = verify_dossier(path, strict=True)
+                self.assertTrue(report["verified"], report["errors"])
+                self.assertEqual(report["run_source_lineage"]["status"], "not_declared")
+
+    def test_malformed_snapshot_receipt_is_incomplete_and_cannot_bypass_redaction(self):
+        from verify_dossier import verify_dossier
+
+        run, _declaration, _snapshot, _receipt_bytes, _receipt = self._completed_search_with_receipt()
+        run_dir = self.desk.runs / run["id"]
+        declaration = run["result"]["providers"][0]
+        secret = "malformed-receipt@example.org"
+        snapshot_path = run_dir / declaration["file"]
+        snapshot = json.loads(snapshot_path.read_text())
+        snapshot["private_contact"] = secret
+        original = json.dumps(snapshot, indent=4).encode()
+        snapshot_path.write_bytes(original)
+        declaration["sha256"] = hashlib.sha256(original).hexdigest()
+        result_path = run_dir / "result.json"
+        manifest_path = run_dir / "manifest.json"
+
+        with patch.dict(os.environ, {"EMAIL": secret}):
+            for position, malformed in enumerate((123, {}, True, [])):
+                with self.subTest(receipt=malformed):
+                    declaration["receipt"] = malformed
+                    result_path.write_text(json.dumps(run["result"], indent=2))
+                    manifest = json.loads(manifest_path.read_text())
+                    for relative, raw in ((declaration["file"], original), ("result.json", result_path.read_bytes())):
+                        manifest["outputs"][relative].update(
+                            sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
+                    manifest_path.write_text(json.dumps(manifest, indent=2))
+                    self.desk.save_run(run_dir, run)
+
+                    blob = self.desk.export_archive("glycation")
+                    archive = zipfile.ZipFile(io.BytesIO(blob))
+                    archived = archive.read(f"runs/{run['id']}/pubmed.json")
+                    self.assertNotEqual(archived, original)
+                    self.assertNotIn(secret.encode(), archived)
+                    self.assertEqual(json.loads(archived)["private_contact"], "[redacted]")
+                    lineage = json.loads(archive.read("dossier.json"))["run_source_lineage"]
+                    self.assertEqual(lineage["collection_status"], "incomplete")
+                    self.assertEqual(lineage["runs"][0]["declaration_status"], "declared")
+                    snapshot_lineage = lineage["runs"][0]["snapshots"][0]
+                    self.assertEqual(snapshot_lineage["collection_status"], "unresolved")
+                    self.assertIsNone(snapshot_lineage["declared_receipt_name"])
+                    self.assertIsNone(snapshot_lineage["archived_receipt_path"])
+                    self.assertIn("malformed_receipt_declaration",
+                                  [problem["kind"] for problem in snapshot_lineage["problems"]])
+
+                    path = self.root / f"malformed-receipt-{position}.zip"
+                    path.write_bytes(blob)
+                    report = verify_dossier(path, strict=True)
+                    self.assertFalse(report["verified"])
+                    self.assertTrue(report["bytes_verified"], report["errors"])
+                    self.assertEqual(report["run_source_lineage"]["status"], "unresolved")
+                    self.assertTrue(any("malformed non-string receipt" in problem
+                                        for problem in report["run_source_lineage"]["problems"]))
+
+    def test_corrupted_snapshot_declaration_cannot_bypass_json_redaction(self):
+        run, _declaration, _snapshot, _receipt_bytes, _receipt = self._completed_search_with_receipt()
+        run_dir = self.desk.runs / run["id"]
+        result_path = run_dir / "result.json"
+        result = json.loads(result_path.read_text())
+        declaration = result["providers"][0]
+        declaration["file"] = "result.json"
+        secret = "corrupted-declaration@example.org"
+        original = json.dumps({**result, "private_contact": secret}, indent=4).encode()
+        declaration["sha256"] = hashlib.sha256(original).hexdigest()
+        result_path.write_bytes(original)
+        run["result"] = result
+        self.desk.save_run(run_dir, run)
+
+        with patch.dict(os.environ, {"EMAIL": secret}):
+            archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("glycation")))
+        archived = archive.read(f"runs/{run['id']}/result.json")
+        self.assertNotEqual(archived, original)
+        self.assertNotIn(secret.encode(), archived)
+        self.assertEqual(json.loads(archived)["private_contact"], "[redacted]")
+
+    def test_missing_snapshot_receipt_is_explicit_and_fails_strict_verification(self):
+        from verify_dossier import verify_dossier
+
+        run, declaration, _snapshot, _receipt_bytes, receipt = self._completed_search_with_receipt()
+        receipt.unlink()
+        blob = self.desk.export_archive("glycation")
+        archive = zipfile.ZipFile(io.BytesIO(blob))
+        dossier = json.loads(archive.read("dossier.json"))
+        lineage = dossier["run_source_lineage"]
+        self.assertEqual(lineage["collection_status"], "incomplete")
+        snapshot = lineage["runs"][0]["snapshots"][0]
+        self.assertEqual(snapshot["collection_status"], "unresolved")
+        self.assertIsNone(snapshot["archived_receipt_path"])
+        self.assertEqual(snapshot["problems"][0]["kind"], "unreadable")
+        index = json.loads(archive.read("archive-index.json"))
+        receipt_name = f"run-source-lineage/{run['id']}/{declaration['receipt']}"
+        self.assertIn(receipt_name, [item["path"] for item in index["excluded"]])
+        path = self.root / "missing-receipt.zip"
+        path.write_bytes(blob)
+        report = verify_dossier(path, strict=True)
+        self.assertFalse(report["verified"])
+        self.assertEqual(report["ancestry_resolved"], "unresolved")
+        self.assertEqual(report["run_source_lineage"]["status"], "unresolved")
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "symbolic links are not available here")
+    def test_symlink_snapshot_receipt_is_explicit_and_never_followed(self):
+        from verify_dossier import verify_dossier
+
+        run, declaration, _snapshot, receipt_bytes, receipt = self._completed_search_with_receipt()
+        outside = self.root / "outside-receipt.json"
+        outside.write_bytes(receipt_bytes + b"\nforged-marker\n")
+        receipt.unlink()
+        try:
+            os.symlink(outside, receipt)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symbolic links unavailable: {exc}")
+        blob = self.desk.export_archive("glycation")
+        archive = zipfile.ZipFile(io.BytesIO(blob))
+        self.assertFalse(any(b"forged-marker" in archive.read(name) for name in archive.namelist()))
+        dossier = json.loads(archive.read("dossier.json"))
+        snapshot = dossier["run_source_lineage"]["runs"][0]["snapshots"][0]
+        self.assertEqual(snapshot["collection_status"], "unresolved")
+        self.assertEqual(snapshot["problems"][0]["kind"], "symlink")
+        self.assertIsNone(snapshot["archived_receipt_path"])
+        path = self.root / "symlink-receipt.zip"
+        path.write_bytes(blob)
+        report = verify_dossier(path, strict=True)
+        self.assertFalse(report["verified"])
+        self.assertEqual(report["run_source_lineage"]["status"], "unresolved")
+
     def test_pubchem_uses_stereo_smiles_and_records_rdkit_version(self):
         if not importlib.util.find_spec("rdkit"):
             self.skipTest("RDKit is optional")

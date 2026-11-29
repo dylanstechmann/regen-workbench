@@ -1,0 +1,100 @@
+{
+  "bundle_kind": "dimensionless_habitat_support_interface",
+  "implementation_sha256": {
+    "pyproject.toml": "6f7a32c3c1847004fa35b3e3f89600201c196afd9b04dfe006b730de67f2e75f",
+    "schemas/cohort-coverage.schema.json": "6aef873f93c10e0947b2fe2aa9ec57606b9455e2f59d3be74007c50b55cf7320",
+    "schemas/developmental-observation.schema.json": "b1e8d91844bfdba03ec9ce6c057eebf1b4b6def844e65d262911d17af56d4669",
+    "schemas/observation-dataset.schema.json": "3c80bd1a3b16dd83a651b327ca8f40472e1d95d1b1e1e9b3dae9d41252d8131f",
+    "schemas/phenotype-intake.schema.json": "a6477c8949edadd3125b56e6f4942c5619029bf0a77d0abcee2ce91c5478cf44",
+    "src/wombmodels/__init__.py": "e0dbb5069bc9cbbc405cc10675deb132a31eac3cc78e4f38d076f4f022263fa6",
+    "src/wombmodels/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "src/wombmodels/acquisition_spec.py": "7d6f4ea3ee1dd4b90b9d9b5d84c491fae79793dbcee93c44cfdcee64a22f9ad9",
+    "src/wombmodels/artifacts.py": "dd668fa5333306550e401eb2d0b260f2344ca563ba89a73b86b8e838fb419bd2",
+    "src/wombmodels/ashley_source.py": "00245920a125e8b4e144e75e949f0c9615457d5206b0d4973b41cd5576920c94",
+    "src/wombmodels/ashley_summary.py": "5f5347d2e49ef03137325f0bf88ccca155c5aff19a6c3a2570eb212de32f3ee4",
+    "src/wombmodels/boundary_source.py": "e83fa8ebf4f5c39b015c279993662c103979b7dc226e8bf7eff1c41df9c3863a",
+    "src/wombmodels/bundle_verification.py": "ce9f45571d607010a77404bd21a9148fb0c8cd275183e4fc17063ebedd064488",
+    "src/wombmodels/cli.py": "6e613bf7636b9d16a7f45d2c51805ee0a1220e2e95290055dec6f08c5ff577be",
+    "src/wombmodels/collection_accounting.py": "2c982fffea7669da438fbd6b278cd54b070d75bbed91ef3be7bceef9b74b65b3",
+    "src/wombmodels/common_cause_fault.py": "ae318acaf7fae099e3b26661008878a6b76e76129dff598eb8497807ff0e36cf",
+    "src/wombmodels/crest_linkage.py": "ceccc7c3fdc2a8280aa8389fb7e340c0f88f6de381388c4d9a00b620c31b71a4",
+    "src/wombmodels/design_sweep.py": "d1960db517c2758f97610a52c4f11b8a6a52dbbf2ac6869fdd5eccd74d86abbd",
+    "src/wombmodels/desk.py": "c216e3d4afd92ab22de6c1e0be7c7e1a4a331a311cc87ed2805a84dbec00b4e6",
+    "src/wombmodels/developmental_models.py": "4ac268fd2dda9857959347f92f459064c450aa65f1267a272b5ea7fce6493b76",
+    "src/wombmodels/eliesen_source.py": "e787bdf71c5d00174e048dd43137cf67f525f09936ab2639b72e75258c47ccf5",
+    "src/wombmodels/evidence.py": "dd88d7735850a8cc52a044e4eadfa0243a3225732d99749883a2585761dfcfd3",
+    "src/wombmodels/exchange.py": "44f081ce74da94c3e16cf21f55a1b7b2919055c3fb6a05dfaf5cbe3795fb55ef",
+    "src/wombmodels/fattahi_source.py": "31cc84ca1d465f7a8d996cfc9c43c2ee5437b2ffcf77325c8e921ba8e09b31e7",
+    "src/wombmodels/faure_bardon_source.py": "d067ff25776d48b2d6dfbae0fa97e9a3879c6ee197a95e5c43b59140c439ca20",
+    "src/wombmodels/growth_mechanics.py": "06b535718152e9dd06c4811b88312734237d5755b3c354e01afac1408e01984f",
+    "src/wombmodels/growth_scaling.py": "c3142564a881f4e8510873c6f0255221e98ab77624e9a48c7ed9e41a839b9d5b",
+    "src/wombmodels/guo_source.py": "8f99c8aae63998f9c9e4c46582a5da08adcd31976ef976bca764c4960adb7da4",
+    "src/wombmodels/habitat_interface.py": "c71db9aeef7d8c28c6a24d60e143e1a960bdae552308764ff2cc6ac99a2b137c",
+    "src/wombmodels/holm_source.py": "7d28c277e36fdf19415e654b9f95d24af67460a68d6a27be7fe894fd059532c3",
+    "src/wombmodels/hori_source.py": "f9816ef384c41583a3361f59c8470d95c0d9adafce7844f4daa4f04cc74966e5",
+    "src/wombmodels/identifiability.py": "47d5d62e602e2a52aef59cae7682d7dfca7bc301f538f59a9b8bbc704cee563c",
+    "src/wombmodels/mandelbrot_source.py": "1b2cdb0eb47fb5c7d311bb339e6405013d05fd14bccbc6dcc00feecb97b1e16a",
+    "src/wombmodels/mathiesen_source.py": "04851dcbb118ace9c5e6e702159fa04d5939b6e7813e72aca8744265058ec2f7",
+    "src/wombmodels/mechanical_twin.py": "cfd0b645873c476ea63f2a952e2bb2ccb272cc6181fe94ec0b7773ec63e63f64",
+    "src/wombmodels/multi_unit_contention.py": "9849d9c1ef192f28622685c05f746a792ed31583d83ad6873512abe38186798c",
+    "src/wombmodels/numerical_verification.py": "fc67e79f1609940a912ed0ef0339d2bba16c1ab04fc327ba878364666bab0f70",
+    "src/wombmodels/numerics.py": "66118b8b81b6611ff34e1e1899a46845cfeab5fd89bc9efff28c6fc6a2c506e3",
+    "src/wombmodels/observations.py": "3b0b0b1dc588d9a9772a175851edecf7c917a8cbdc0b5ef0f898f8b25aaa9e87",
+    "src/wombmodels/ollivier_source.py": "bd75fcdc296ce726b079fbe7cc160c19d5a7faeec46c00dc020824f03dc826c6",
+    "src/wombmodels/phenotype_intake.py": "561c665bcde5e17a5e8e0d0f889c46c7f5b1cb9779fa0a3351074393cc75b1f9",
+    "src/wombmodels/platform_requirements.py": "3800e9b0775a9ee136622961bc088e147b159d7d55e517c9fabfbf52ea85d674",
+    "src/wombmodels/program_status.py": "cc54dc4f56b41156cd4a74ed2f9bee5d50669ab1de4af17a55b449225b60b166",
+    "src/wombmodels/reciprocal_twin.py": "6daa43cc2c206c477ad65d9aa41645e4d0bb9d1a446651832cfbea6babf31127",
+    "src/wombmodels/reproduction.py": "12dd099e4b3e5f8ebce73d740a1e0c68a7261887e2bd38983a8acf676a0e92c1",
+    "src/wombmodels/roelofsen_intake.py": "a75fd1560e0b0e008fcbf0e6b57625a94736340c327ceba494bfaa52ab883df3",
+    "src/wombmodels/roelofsen_source.py": "7726bf32aada1e965f04eb3f579080ac725dd59113b707911b17dd0fcaef8753",
+    "src/wombmodels/schematics.py": "d26f971793afde5b8085e808810ccd15e9164a6b305c403a8ee908095249a0e3",
+    "src/wombmodels/sensor_failover.py": "5b135b556f3f792ad26d258792149eb1408577437b55d47e9108cba68ae53284",
+    "src/wombmodels/spatial_delivery.py": "24567cd9d6b2e78b96f765f65eccf2125d96c0fb6e100e34f9cb869095d7810a",
+    "src/wombmodels/state_estimation.py": "43679d32c20a19c8cd27837f66ea822a130a887fcce7548e4b851546d510cd4e",
+    "src/wombmodels/station_observability.py": "8ae33e7908d93a5702e43a3928a725f66cfa7177df4072192eadbb22982a9831",
+    "src/wombmodels/transition_demand.py": "0a364692e41d16e4fa0f452ae14e78134c3094bbfe537237865edbfcabe06560",
+    "src/wombmodels/transport_identifiability.py": "a1f643e10896a8a946069fa6f213f5028cc511694d2d0e992de289bf979c9996",
+    "src/wombmodels/usuda_source.py": "4ec359b18bcc5caa433d715ce6ae61652adb595834943474349fd78b11c33b16",
+    "src/wombmodels/visualizations.py": "f30f5fa81cb3a93a8f77b826740b1cdcfb3e1b53b6d69cf029d28e795602bd90",
+    "src/wombmodels/whole_path_twin.py": "4799479b276ee6ad724f3d38989ffc4f3d7d6c27fd3de26f9fc524032642f52f",
+    "src/wombmodels/yolk_sac_source.py": "e80aa18a91693d0059a41ff561c8bdd88d904d485cba027ad916da7b7a1abf43"
+  },
+  "input_sha256": "73837c5223455ddabe10d529d04e39c3eeaa98e4da652424ea1613ba56c67ba3",
+  "metadata": {
+    "biological_measurements": false,
+    "culture_chamber_specification": false,
+    "human_gestation_prediction": false,
+    "life_support_validation": false,
+    "n_sites": 3,
+    "physiologically_calibrated": false,
+    "real_habitat_coupling": false,
+    "source_schema": "synthetic-habitat-site-comparison/1"
+  },
+  "outputs": {
+    "REPORT.md": {
+      "sha256": "2db94a0363d834cd96a2e8c8e68a9cb4daa87f02fb8499cfb527fdcad4a93b29",
+      "size_bytes": 2020
+    },
+    "input_interface.json": {
+      "sha256": "73837c5223455ddabe10d529d04e39c3eeaa98e4da652424ea1613ba56c67ba3",
+      "size_bytes": 9075
+    },
+    "reproduction_plan.json": {
+      "sha256": "2d7788a207fd2daef6609521c36dd32ccb5a4d951d804e16912de9c294ce3ce5",
+      "size_bytes": 947
+    },
+    "support_interface_sites.csv": {
+      "sha256": "46bfbd7a38588c001daddf63703a9e7299a10bc7e34cb2a562063248cdd2e219",
+      "size_bytes": 404
+    },
+    "support_interface_summary.json": {
+      "sha256": "455e566df6611fa66c9f87ec51d66c10c0f22a14da690d67fad8da799558f7e8",
+      "size_bytes": 4442
+    }
+  },
+  "package_version": "0.5.0",
+  "publication_contract": "Exclusive directory; atomic files; receipt published last.",
+  "python_version": "3.12.3",
+  "schema_version": 1
+}

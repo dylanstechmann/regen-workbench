@@ -31,7 +31,8 @@ published-data analyses, observational comparisons, synthetic examples and
 conditional calculations retain separate labels, limitations and next steps.
 The curated catalog lives in `tools/data/research-progress.json`; it does not
 search for files, fetch sources or execute studies. Declared local study text
-must match its canonical UTF-8/LF size and SHA-256. If any linked file changes,
+must match its canonical UTF-8/LF size and SHA-256. Open **Verify download**
+under a file link to compare its byte count and digest with your copy. If any linked file changes,
 the entire card's conclusion and downloads are withheld until the catalog is
 reviewed. Downloads recheck the card; failed or superseded refreshes cannot
 restore an earlier displayed finding. These are integrity checks, not proof of
@@ -190,6 +191,17 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   outputs into the study folder. It does not copy raw images or overlays and
   does not mark a cyst assay as measured merely because mask geometry exists.
 
+  The package can also export a development-only object-agreement receipt for
+  the frozen-evaluation registry:
+  `organoid-phenotyping export-development-agreement-receipt --manifest PATH
+  --plan PATH --receipt PATH --out NEW.json`. It rechecks the manifest, plan,
+  measurement receipt and `instance_agreement.csv` hashes, excludes frozen
+  final-test groups, and keeps per-group and per-specimen denominators. Bind it
+  with the `organoid-agreement/1` adapter. The receipt is a development
+  agreement audit, not a confirmatory evaluation: it cannot support a
+  confirmatory claim and establishes no mask correctness or biological outcome.
+  The freeze clock and ledger actors remain self-reported.
+
   The sibling package can also prepare a treatment-concealed 24-hour annotation
   worklist with one image per available development kidney × culture × treatment
   stratum and five hidden repeat assignments. To register its public queues,
@@ -272,11 +284,15 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   *evaluation binding* reads one receipt once (a regular `.json` file of at most
   4 MiB under `data/`, `studies/` or `projects/`, never through a symlink)
   through a registered adapter, `regenbench-metrics/1` for regen-benchmark-kit
-  metrics or the generic `regen-workbench/evaluation-receipt/1`, and checks
-  pinned inputs, split agreement, whether a sealed group was in training,
-  producer-reported overlap, the method revision and whether the result postdates
-  the freeze. Its status is `mismatch`, `unverifiable`, `bound_retrospective`,
-  `bound_timing_unverified` or `bound_prospective`. A claim state is recomputed
+  metrics, the generic `regen-workbench/evaluation-receipt/1`, or
+  `organoid-agreement/1` for a development-only organoid mask-agreement audit,
+  and checks pinned inputs, split agreement, whether a sealed group was in
+  training, producer-reported overlap, the method revision and whether the result
+  postdates the freeze. Its status is `mismatch`, `unverifiable`,
+  `bound_retrospective`, `bound_timing_unverified`, `bound_prospective` or
+  `bound_development_audit`. An agreement audit is development evidence even when
+  its receipt postdates the freeze; it binds as `bound_development_audit` and can
+  never support a confirmatory claim. A claim state is recomputed
   on every read: `holdout_sealed`, `single_final_evaluation_recorded`,
   `holdout_reused_not_independent`, `holdout_compromised`,
   `ledger_integrity_failed`, `exploratory_only` or
@@ -330,10 +346,52 @@ are rejected. The final validation returns a frozen snapshot of the exact manife
 and selected output bytes, and linked-research export inserts those bytes without a
 second source read. Preflight, fresh revalidation and dossier change detection remain
 in place. This is not an atomic filesystem snapshot or absolute race-immunity claim.
+
+For completed search and PubChem snapshot results, the archive also collects only
+canonical `desk-fetch` receipt names already declared by those results, using the
+same bounded no-follow read beneath the provenance directory. `dossier.json` links
+run ID and provider to the archived snapshot and receipt paths and SHA-256 digests.
+Missing, unsafe, oversized or unreadable receipts stay explicit as incomplete
+lineage. Snapshot bytes bypass normal JSON redaction only when the run ID,
+provider, filename, receipt name and SHA-256 declaration are all canonical and the
+declaration hashes the exact source bytes; malformed declarations use normal
+redaction. Legacy results without references are `not_declared`/`unavailable`, not
+silently assigned ancestry. `verify_dossier.py` reconstructs the expected run and
+provider coverage from each original run result, binds lineage names and snapshot
+digests to those declarations, independently hashes both members, checks
+`desk-fetch`, payload run/provider and the output digest, and uses only the output
+basename associated with the declared run—never a historical absolute workstation
+path. Omitted or falsely `not_declared` lineage is unresolved, while genuine legacy
+absence remains explicit. These checks appear as run-source ancestry, separate from byte
+integrity, scientific lineage, scientific review and reproduction. A receipt
+attests the retained redacted, reserialized snapshot, not original wire bytes,
+source quality or scientific validity.
+
 Manually entered notes
 are excluded by default; an explicit option includes them. It does not publish
 to Reddit or GitHub. Review private details and evidence claims; an exported
 research dossier is not automatically anonymous.
+
+## Habitat closed-loop bookkeeping (synthetic)
+
+Four curated `illustrative_model` cards summarize agent-run synthetic habitat
+comparisons: local water collection, one shared site electricity bus, a
+three-level construction-stock comparison, and a dimensionless support-interface
+handoff. Each card pins its exact study bytes under
+`studies/habitat-closed-loop-2026-11-28/`; the catalog now has 27 entries and
+49 artifacts.
+
+These are interval-ledger and shape checks over invented schedules. The
+collection and shared-bus outputs are opt-in alternatives to independent site
+budgets. The construction card consumes a one-time OCE multi-level export whose
+concept remains **non-habitable and construction-blocked**; unknown energy stays
+unknown, and no construction quantity becomes recurring habitat demand. The
+support-interface card records that the artificial-womb consumer accepted the
+declared shape; acceptance is shape validation only, not a life-support,
+gestational or biological result. `sustainability` remains `not_assessed`, and
+no card supports an occupancy, water-quality, power-availability or
+safe-habitation claim. The multi-level expected-versus-actual hash discrepancy
+is retained in the study provenance rather than forced.
 
 ## What the chemistry actually computes
 

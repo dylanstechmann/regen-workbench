@@ -111,3 +111,26 @@ class CatalogPublicationBoundaryTests(unittest.TestCase):
                 public.build(output, repo_root=repo, revision="a" * 40)
             self.assertFalse(output.exists())
             self.assertEqual((ROOT / artifact["path"]).read_bytes(), original)
+
+
+class HabitatOccupancyCatalogTests(unittest.TestCase):
+    """The three habitat occupancy study artifacts are pinned byte-exactly."""
+
+    REGEN_ROOT = Path(__file__).resolve().parents[1]
+
+    def test_habitat_occupancy_entries_are_pinned(self):
+        import hashlib
+        catalog = json.loads((self.REGEN_ROOT / "tools/data/research-progress.json").read_text(encoding="utf-8"))
+        entries = {row["id"]: row for row in catalog["updates"]}
+        expected = {
+            "habitat-atmosphere-audit": "atmosphere-30-cycles.json",
+            "habitat-thermal-rejection": "thermal-30-cycles.json",
+            "habitat-maintenance-spares": "maintenance-30-cycles.json",
+        }
+        for row_id, filename in expected.items():
+            self.assertIn(row_id, entries)
+            artifact = next(item for item in entries[row_id]["artifacts"]
+                            if item["path"].endswith(filename))
+            raw = (self.REGEN_ROOT / artifact["path"]).read_bytes().replace(b"\r\n", b"\n")
+            self.assertEqual(len(raw), artifact["bytes_utf8_lf"])
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), artifact["sha256_lf_text"])

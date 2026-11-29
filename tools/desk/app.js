@@ -57,7 +57,14 @@ function renderProgress() {
       card.append(el('p',row.result),el('p',row.boundary,'boundary'));
       card.append(el('h4','Next useful step'),el('p',row.next_step));
       const links = el('div',null,'row experiment-artifacts');
-      for (const artifact of row.artifacts) links.append(safeLink(artifact.label,artifact.url));
+      for (const artifact of row.artifacts) {
+        const file = el('div',null,'progress-file');
+        const details = el('details');
+        details.append(el('summary','Verify download'),el('p',`UTF-8 with LF line endings · ${artifact.bytes_utf8_lf} bytes`),
+          el('code',`SHA-256 ${artifact.sha256_lf_text}`));
+        file.append(safeLink(artifact.label,artifact.url),details);
+        links.append(file);
+      }
       card.append(links);
     }
     container.append(card);
