@@ -1,0 +1,17 @@
+{
+  "as_of_minute": 12,
+  "decision": "acknowledged_in_simulation",
+  "evidence_recorded": false,
+  "human_review_still_required": true,
+  "in_review_queue": true,
+  "job_id": "corridor-gap-survey-01",
+  "notice": "Synthetic simulation-only review-decision bookkeeping. It never resolves a human gate, never authorizes physical operation, and never converts an unconfirmed survey into a confirmed one; human review remains required.",
+  "physical_operation_authorized": false,
+  "queue_sha256": "f28195c159829b752390019d86d186f7c2d7d41898f47f8261456b535f3e6e7a",
+  "resolves_human_gate": false,
+  "reviewer": "synthetic_simulation_only",
+  "scenario_id": "survey-agriculture-yard",
+  "schema": "synthetic-aerial-review-decision/1",
+  "status": "unconfirmed",
+  "synthetic": true
+}

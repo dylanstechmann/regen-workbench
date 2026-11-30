@@ -1,0 +1,11 @@
+{
+  "schema": "synthetic-farm-yard-energy/1",
+  "task": "above-ground dry-yard tagged tote transfer rehearsal",
+  "scenario": {"name": "synthetic-dry-yard-screenhouse"},
+  "component": {"component_id": "BF-001"},
+  "campus": {"screenhouse_area_m2": 300},
+  "farm_report_sha256": "68133152c10da23929f40062f69db3ef6ac442614e6080177fc7302894de1f42",
+  "controls_robot": false,
+  "site_approved": false,
+  "coverage_gaps_located": false
+}

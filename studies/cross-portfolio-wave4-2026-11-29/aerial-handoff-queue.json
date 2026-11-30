@@ -1,0 +1,22 @@
+{
+  "scenarios": [
+    {
+      "handoffs": [
+        {
+          "completed_minute": 1,
+          "evidence_recorded": false,
+          "job_id": "corridor-gap-survey-01"
+        }
+      ],
+      "id": "survey-agriculture-yard",
+      "jobs": [
+        {
+          "due_minute": 15,
+          "id": "corridor-gap-survey-01",
+          "ready_minute": 0
+        }
+      ]
+    }
+  ],
+  "schema": "synthetic-aerial-handoffs/1"
+}

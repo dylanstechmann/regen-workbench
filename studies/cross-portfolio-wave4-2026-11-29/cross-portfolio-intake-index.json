@@ -1,0 +1,738 @@
+{
+  "bytes_verified": true,
+  "confirmatory_claim_allowed": false,
+  "entries": [
+    {
+      "intake": {
+        "adapter": "synthetic-aerial-review-decision/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "aerial_synthetic_review_bookkeeping",
+        "enforced_boundaries": {
+          "human_review_still_required": true,
+          "physical_operation_authorized": false,
+          "resolves_human_gate": false,
+          "scientific_review": "not_established_by_this_tool",
+          "synthetic": true
+        },
+        "input_pins": {
+          "queue_sha256": "f28195c159829b752390019d86d186f7c2d7d41898f47f8261456b535f3e6e7a"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 781,
+        "receipt_filename": "aerial-review-decision.json",
+        "receipt_sha256": "0d02d731c773f9006d3067ad8a1436197c7b2394cb835dcd13b0ec6d5c4aa79b",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "aerial-workload-study",
+        "source_schema": "synthetic-aerial-review-decision/1",
+        "summary": {
+          "as_of_minute": 12,
+          "decision": "acknowledged_in_simulation",
+          "evidence_recorded": false,
+          "in_review_queue": true,
+          "job_id": "corridor-gap-survey-01",
+          "reviewer": "synthetic_simulation_only",
+          "scenario_id": "survey-agriculture-yard",
+          "status": "unconfirmed"
+        }
+      },
+      "receipt_bytes": 781,
+      "receipt_path": "aerial-review-decision.json",
+      "receipt_sha256": "0d02d731c773f9006d3067ad8a1436197c7b2394cb835dcd13b0ec6d5c4aa79b"
+    },
+    {
+      "intake": {
+        "adapter": "baseevidence-coverage-audit/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "dna_base_editing_coverage_audit",
+        "enforced_boundaries": {
+          "causal_effect_estimated": false,
+          "confirmatory_claim_allowed": false,
+          "descriptive_only": true,
+          "functional_rescue_inferred": false,
+          "risk_of_bias_score_emitted": false,
+          "scientific_review": "not_established_by_this_tool"
+        },
+        "input_pins": {
+          "outcomes_sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f",
+          "plant_addendum_sha256": "bffc1c0e10a1daa4ee3d374d4dacef9c87bcde2fa93da81ac6663b0994917880",
+          "studies_sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 25954,
+        "receipt_filename": "baseevidence-coverage-audit.json",
+        "receipt_sha256": "6e828eb5e3b716b28ab025bac49e204d4a2258651d1162277e80207920c69916",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "base-editing-evidence",
+        "source_schema": "baseevidence-coverage-audit/1",
+        "summary": {
+          "domains": 11,
+          "observations": 54,
+          "observations_with_independent_unit_count": 27,
+          "observations_with_undocumented_independent_unit_count": 27,
+          "plant_correction_linkage": {
+            "addendum_entries": 3,
+            "addendum_schema": "baseevidence-plant-addendum/1",
+            "addendum_sha256": "bffc1c0e10a1daa4ee3d374d4dacef9c87bcde2fa93da81ac6663b0994917880",
+            "catalog_plant_studies": 3,
+            "correction_pmids": [
+              "40275090"
+            ],
+            "entries_with_corrections": 1,
+            "linked_corrections": 1,
+            "plant_studies_with_correction_link": [
+              "plant-cbe-2017"
+            ],
+            "plant_studies_without_addendum_entry": []
+          },
+          "plant_studies": 3,
+          "plant_study_ids": [
+            "plant-cbe-2017",
+            "plant-cbe-offtargets-2019",
+            "rice-seedcoat-cbe-2021"
+          ],
+          "populated_stages": 6,
+          "risk_of_bias_score_emitted": false,
+          "status": "descriptive_catalog_coverage_not_risk_of_bias_assessment",
+          "studies": 23
+        }
+      },
+      "receipt_bytes": 25954,
+      "receipt_path": "baseevidence-coverage-audit.json",
+      "receipt_sha256": "6e828eb5e3b716b28ab025bac49e204d4a2258651d1162277e80207920c69916"
+    },
+    {
+      "intake": {
+        "adapter": "bioprinting-workbench/custody-chain/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "bioprinting_inert_custody_chain",
+        "enforced_boundaries": {
+          "biologicalMaterialPresent": false,
+          "carrierClass": "inert_simulation_record",
+          "clinicalOrSurgicalRelease": false,
+          "humanReviewRequired": true,
+          "robotActuationAuthorized": false,
+          "scientific_review": "not_established_by_this_tool"
+        },
+        "input_pins": {
+          "chain_head_sha256": "16b19850912645e9dd9f5bed52294d0488bbb68820df1119a61c4c396ff68ec3",
+          "link_count": 2
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 870,
+        "receipt_filename": "bioprint-custody-chain.json",
+        "receipt_sha256": "5f5cef895f71c5a5b156a115ca871f98e81f758925b16b49302ea80423c45ddf",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "bioprinting-workbench",
+        "source_schema": "bioprinting-workbench/custody-chain/1",
+        "summary": {
+          "canonicalization": "sorted-json-lf/1",
+          "chain_head_sha256": "16b19850912645e9dd9f5bed52294d0488bbb68820df1119a61c4c396ff68ec3",
+          "link_count": 2,
+          "links": [
+            {
+              "handoffId": "oxygen-slab-ed74a28a4237",
+              "link_sha256": "682475203317ece39c22f81dcc50a7aabf6506682ab71f0cbec89d23e899d24f",
+              "position": 0,
+              "previous_link_sha256": null,
+              "producer": "bioprinting-workbench",
+              "receiptSha256": "f40d54d71ad6e367de4580af97b408f7a1b7f6aa178554c8aefa8ef0b61d6ada"
+            },
+            {
+              "handoffId": "exchange-roundtrip-001",
+              "link_sha256": "16b19850912645e9dd9f5bed52294d0488bbb68820df1119a61c4c396ff68ec3",
+              "position": 1,
+              "previous_link_sha256": "682475203317ece39c22f81dcc50a7aabf6506682ab71f0cbec89d23e899d24f",
+              "producer": "bioprinting-workbench-desk-handoff",
+              "receiptSha256": "53f42f1dc781eab8bad13aab984d11e8d909f494fb80c89f72d7ed58ca18bc4d"
+            }
+          ],
+          "verification_method": "sha256"
+        }
+      },
+      "receipt_bytes": 870,
+      "receipt_path": "bioprint-custody-chain.json",
+      "receipt_sha256": "5f5cef895f71c5a5b156a115ca871f98e81f758925b16b49302ea80423c45ddf"
+    },
+    {
+      "intake": {
+        "adapter": "bioprinting-workbench/inert-custody-receipt/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "bioprinting_inert_custody",
+        "enforced_boundaries": {
+          "biologicalMaterialPresent": false,
+          "carrierClass": "inert_simulation_record",
+          "clinicalOrSurgicalRelease": false,
+          "humanReviewRequired": true,
+          "robotActuationAuthorized": false,
+          "scientific_review": "not_established_by_this_tool"
+        },
+        "input_pins": {
+          "artifact_bytes": 2720,
+          "artifact_schema": "bioprinting-workbench/research-exchange/1",
+          "artifact_sha256": "e5038a427fbcba9e3e517ee83f598ea9c6b3a3478865285b1e2accc3a76a58fb"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 570,
+        "receipt_filename": "bioprint-custody-exchange-receipt.json",
+        "receipt_sha256": "53f42f1dc781eab8bad13aab984d11e8d909f494fb80c89f72d7ed58ca18bc4d",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "bioprinting-workbench",
+        "source_schema": "bioprinting-workbench/inert-custody-receipt/1",
+        "summary": {
+          "artifact_bytes": 2720,
+          "artifact_schema": "bioprinting-workbench/research-exchange/1",
+          "canonicalization": "sorted-json-lf/1",
+          "handoff_id": "exchange-roundtrip-001",
+          "producer": "bioprinting-workbench-desk-handoff",
+          "verification_method": "sha256"
+        }
+      },
+      "receipt_bytes": 570,
+      "receipt_path": "bioprint-custody-exchange-receipt.json",
+      "receipt_sha256": "53f42f1dc781eab8bad13aab984d11e8d909f494fb80c89f72d7ed58ca18bc4d"
+    },
+    {
+      "intake": {
+        "adapter": "bioprinting-workbench/inert-custody-receipt/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "bioprinting_inert_custody",
+        "enforced_boundaries": {
+          "biologicalMaterialPresent": false,
+          "carrierClass": "inert_simulation_record",
+          "clinicalOrSurgicalRelease": false,
+          "humanReviewRequired": true,
+          "robotActuationAuthorized": false,
+          "scientific_review": "not_established_by_this_tool"
+        },
+        "input_pins": {
+          "artifact_bytes": 1899,
+          "artifact_schema": "synthetic-oxygen-profile/1",
+          "artifact_sha256": "ed74a28a42374f21110409dbcb07eafc1d1a3ff0161f8605f12506f18e8e454d"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 544,
+        "receipt_filename": "bioprint-custody-slab-receipt.json",
+        "receipt_sha256": "f40d54d71ad6e367de4580af97b408f7a1b7f6aa178554c8aefa8ef0b61d6ada",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "bioprinting-workbench",
+        "source_schema": "bioprinting-workbench/inert-custody-receipt/1",
+        "summary": {
+          "artifact_bytes": 1899,
+          "artifact_schema": "synthetic-oxygen-profile/1",
+          "canonicalization": "sorted-json-lf/1",
+          "handoff_id": "oxygen-slab-ed74a28a4237",
+          "producer": "bioprinting-workbench",
+          "verification_method": "sha256"
+        }
+      },
+      "receipt_bytes": 544,
+      "receipt_path": "bioprint-custody-slab-receipt.json",
+      "receipt_sha256": "f40d54d71ad6e367de4580af97b408f7a1b7f6aa178554c8aefa8ef0b61d6ada"
+    },
+    {
+      "intake": {
+        "adapter": "synthetic-farm-storm-sequence/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "rural_farm_storm_sequence_simulation",
+        "enforced_boundaries": {
+          "agronomic_claim_allowed": false,
+          "below_grade_rooms": false,
+          "measured_field_performance": false,
+          "physical_operation_authorized": false,
+          "scientific_review": "not_established_by_this_tool",
+          "scope": "simulation_only"
+        },
+        "input_pins": {
+          "component_manifest_sha256": "e295a1fd6c7e1519a96bbef4bf86736b5f6d16b393f0f9151eaa8df93b44c736",
+          "day_count": 3,
+          "sequence_input_sha256": "17e31b49c2ea20d4c61527f9f0379fae7872a726279dc5026c898ffd8624a4e1"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 11830,
+        "receipt_filename": "farm-storm-sequence-3day.json",
+        "receipt_sha256": "587c9cffaec1baf8a4bdc1f217e93bee49c5c05367055ec1f2c85a83e36bf4e5",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "rural-florida-agriculture",
+        "source_schema": "synthetic-farm-storm-sequence/1",
+        "summary": {
+          "backlog_policy": "Each day's own yard tasks are evaluated first in listed order against that day's curtailed solar with per-interval budgets deducted after each task; deferred unserved kWh then rolls into a FIFO backlog re-attempted on later days from any remaining interval surplus.",
+          "base_scenario_name": "Synthetic elevated rural Florida humid storm-mode and solar-surplus fixture",
+          "base_scenario_schema_version": 2,
+          "base_scenario_version": "2026-11-29-florida-elevated-humid-storm-v2",
+          "component_id": "BF-001",
+          "component_name": "OCE-CTL-01",
+          "component_revision": "r0",
+          "day_count": 3,
+          "days": [
+            {
+              "backlog": {
+                "closing_kwh": 6.0,
+                "entry_count": 0,
+                "newly_deferred_kwh": 6.0,
+                "opening_kwh": 0.0,
+                "recredited_kwh": 0.0
+              },
+              "day_index": 1,
+              "farm_report_sha256": "f42c674d763b38f8c7324174a31819ee50f1b8f710d84db55226218b69dbdcf8",
+              "label": "storm-day-1",
+              "scenario_overrides": {
+                "grid_available_override": false,
+                "makeup_outage": [
+                  1140,
+                  1320
+                ],
+                "solar_override": false
+              },
+              "state_carry_in": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 40.0
+              },
+              "state_carry_out": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 12.0
+              },
+              "yard_task_count": 2
+            },
+            {
+              "backlog": {
+                "closing_kwh": 0.0,
+                "entry_count": 1,
+                "newly_deferred_kwh": 0.0,
+                "opening_kwh": 6.0,
+                "recredited_kwh": 6.0
+              },
+              "day_index": 2,
+              "farm_report_sha256": "f26e3b8b670b7a4b5bbe2f84f6b0be3aa9c4cc06c462af34dad759927c7772c1",
+              "label": "storm-day-2",
+              "scenario_overrides": {
+                "grid_available_override": true,
+                "makeup_outage": null,
+                "solar_override": false
+              },
+              "state_carry_in": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 12.0
+              },
+              "state_carry_out": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 30.0
+              },
+              "yard_task_count": 1
+            },
+            {
+              "backlog": {
+                "closing_kwh": 0.0,
+                "entry_count": 0,
+                "newly_deferred_kwh": 0.0,
+                "opening_kwh": 0.0,
+                "recredited_kwh": 0.0
+              },
+              "day_index": 3,
+              "farm_report_sha256": "4d384f4a0a21de779b2e952fbebbfede40650af098919d7ff6ea9480fadddbf4",
+              "label": "storm-day-3",
+              "scenario_overrides": {
+                "grid_available_override": false,
+                "makeup_outage": null,
+                "solar_override": false
+              },
+              "state_carry_in": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 30.0
+              },
+              "state_carry_out": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 30.0
+              },
+              "yard_task_count": 1
+            }
+          ],
+          "labels": [
+            "storm-day-1",
+            "storm-day-2",
+            "storm-day-3"
+          ],
+          "state_policy": "Each day deep-copies the base scenario and carries the previous day's final battery charge and water stock into battery.initial_charge_kwh and water.initial_stock_l; simulate_day defaults and base config bytes are unchanged.",
+          "totals": {
+            "final_backlog_kwh": 0.0,
+            "final_battery_charge_kwh": 80.5,
+            "final_water_stock_l": 30.0,
+            "yard_credited_kwh": 27.0,
+            "yard_requested_kwh": 33.0,
+            "yard_unserved_kwh": 6.0
+          }
+        }
+      },
+      "receipt_bytes": 11830,
+      "receipt_path": "farm-storm-sequence-3day.json",
+      "receipt_sha256": "587c9cffaec1baf8a4bdc1f217e93bee49c5c05367055ec1f2c85a83e36bf4e5"
+    },
+    {
+      "intake": {
+        "adapter": "follow-me-synthetic-fleet-coverage/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "follow_me_synthetic_fleet_coverage",
+        "enforced_boundaries": {
+          "aggregate_only_scope": true,
+          "controls_robot_or_flight": false,
+          "fleet_autonomy_validated": false,
+          "physical_operation_authorized": false,
+          "resolves_human_gate": false,
+          "scientific_review": "not_established_by_this_tool",
+          "synthetic": true
+        },
+        "input_pins": {
+          "gap_threshold_s": 2.0,
+          "vehicle_count": 3
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 2822,
+        "receipt_filename": "follow-me-fleet-coverage.json",
+        "receipt_sha256": "b31c3f6fa301b90c22d7287e7f7ef8ed54b09cc0103e280abfb6ee494a8e2332",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "follow-me-drone-agent",
+        "source_schema": "follow-me-synthetic-fleet-coverage/1",
+        "summary": {
+          "duration_s": 34.0,
+          "fixes": 26,
+          "gap_count_over_threshold": 1,
+          "max_inter_fix_gap_s": 3.0,
+          "scope": "Fleet aggregate replay of invented survey fixtures with deterministic synthetic vehicle IDs. No real survey, physical-clearance, flight-safety, or fleet-autonomy evidence.",
+          "skipped": 3,
+          "vehicle_count": 3,
+          "vehicles": [
+            {
+              "coverage_confirmed": true,
+              "domain_target": "bunker-construction",
+              "duration_s": 9.0,
+              "evidence_sha256": "e75cb33acd935201ad55d92549a81b07e7c70f14111c198fe1cb1ad7e2efe973",
+              "fixes": 10,
+              "fixture_id": "bunker-corridor-survey",
+              "gap_count_over_threshold": 0,
+              "gpx_sha256": "e2c24b83bff41d9d713852874418d272c7e90fcc0307f36ce7dda60701346d22",
+              "has_unlocated_skips": false,
+              "max_inter_fix_gap_s": 1.0,
+              "receipt_sha256": "6be4cf94785f865b84f008bccf9c9bd20b970fb8af8fdb189c709c87b5a9e272",
+              "skipped": 0,
+              "vehicle_id": "synthetic-vehicle-01"
+            },
+            {
+              "coverage_confirmed": false,
+              "domain_target": "bunker-construction",
+              "duration_s": 9.0,
+              "evidence_sha256": "ba1e9035ccf08ec9e4af8b9021ffe0822179e063372a15b852b124620e24019d",
+              "fixes": 7,
+              "fixture_id": "bunker-corridor-gap-survey",
+              "gap_count_over_threshold": 1,
+              "gpx_sha256": "38bec89d264d36180ea3067aaddb239a21b987b524ddab63e21f47639e464349",
+              "has_unlocated_skips": true,
+              "max_inter_fix_gap_s": 3.0,
+              "receipt_sha256": "80669d36b01904e908e991f08e64269aa48cb4d9d8ff3c6841f386e848a39525",
+              "skipped": 3,
+              "vehicle_id": "synthetic-vehicle-02"
+            },
+            {
+              "coverage_confirmed": true,
+              "domain_target": "agriculture-yard",
+              "duration_s": 16.0,
+              "evidence_sha256": "fba2593f3d6f99ea822eca7824c57130ebb71a82166196088cde7b4826dd030a",
+              "fixes": 9,
+              "fixture_id": "farm-screenhouse-yard-survey",
+              "gap_count_over_threshold": 0,
+              "gpx_sha256": "415faa47dbf071d0906162b371756a788a6cb5005d25718c7cd5ac53b5e3bc3a",
+              "has_unlocated_skips": false,
+              "max_inter_fix_gap_s": 2.0,
+              "receipt_sha256": "c9883bc782c4ef2c22ef9a753fe6aa20e626d9aa671dd654961aeed8c02ce1b0",
+              "skipped": 0,
+              "vehicle_id": "synthetic-vehicle-03"
+            }
+          ],
+          "vehicles_coverage_confirmed": 2,
+          "vehicles_with_unlocated_skips": 1
+        }
+      },
+      "receipt_bytes": 2822,
+      "receipt_path": "follow-me-fleet-coverage.json",
+      "receipt_sha256": "b31c3f6fa301b90c22d7287e7f7ef8ed54b09cc0103e280abfb6ee494a8e2332"
+    },
+    {
+      "intake": {
+        "adapter": "iris-scenario-coverage-audit/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "iris_pigment_washout_scenario_coverage",
+        "enforced_boundaries": {
+          "confirmatory_claim_allowed": false,
+          "descriptive_per_scenario_only": true,
+          "isotope_readout_field": "old_fraction",
+          "pooled_statistics_allowed": false,
+          "scenario_set_match": true,
+          "scientific_review": "not_established_by_this_tool",
+          "synthetic_only": true
+        },
+        "input_pins": {
+          "assumptions_path": "analysis/washout_design_assumptions.json",
+          "assumptions_sha256": "c16af9c21afaea313eb5bead6d229f67eb7c3e42b98c1e69378d19c81dc9ef3f",
+          "mode": "files",
+          "results_path": "analysis/washout-paired-design-simulation-run-2026-11-15/results.json",
+          "results_sha256": "15b93eb9598093d710c57f0074604968c39dd5fecc1f778e75523a8d2ad3a11d"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 11752,
+        "receipt_filename": "iris-scenario-coverage-audit.json",
+        "receipt_sha256": "42ef513796ed3b9f753e83956d57fdd435655ae8de29065313ba99e9f75b84ca",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "iris-color-without-contacts",
+        "source_schema": "iris-scenario-coverage-audit/1",
+        "summary": {
+          "confirmatory_claim_allowed": false,
+          "declared_scenario_count": 4,
+          "isotope_readout_field": "old_fraction",
+          "old_fraction_readouts_checked": 136,
+          "per_scenario_counts": [
+            {
+              "declared_half_time_ratio": 1.0,
+              "design_names": [
+                "full",
+                "minimal",
+                "reduced"
+              ],
+              "reported_half_time_ratio": 1.0,
+              "scenario_id": "ratio_1_00",
+              "total_arm_records": 34,
+              "total_observed_records": 17,
+              "total_readouts_checked": 34,
+              "undeclared_designs": []
+            },
+            {
+              "declared_half_time_ratio": 1.25,
+              "design_names": [
+                "full",
+                "minimal",
+                "reduced"
+              ],
+              "reported_half_time_ratio": 1.25,
+              "scenario_id": "ratio_1_25",
+              "total_arm_records": 34,
+              "total_observed_records": 17,
+              "total_readouts_checked": 34,
+              "undeclared_designs": []
+            },
+            {
+              "declared_half_time_ratio": 1.5,
+              "design_names": [
+                "full",
+                "minimal",
+                "reduced"
+              ],
+              "reported_half_time_ratio": 1.5,
+              "scenario_id": "ratio_1_50",
+              "total_arm_records": 34,
+              "total_observed_records": 17,
+              "total_readouts_checked": 34,
+              "undeclared_designs": []
+            },
+            {
+              "declared_half_time_ratio": 2.0,
+              "design_names": [
+                "full",
+                "minimal",
+                "reduced"
+              ],
+              "reported_half_time_ratio": 2.0,
+              "scenario_id": "ratio_2_00",
+              "total_arm_records": 34,
+              "total_observed_records": 17,
+              "total_readouts_checked": 34,
+              "undeclared_designs": []
+            }
+          ],
+          "pooled_statistics_allowed": false,
+          "reported_scenario_count": 4,
+          "scenario_count": 4,
+          "scenario_ids": [
+            "ratio_1_00",
+            "ratio_1_25",
+            "ratio_1_50",
+            "ratio_2_00"
+          ],
+          "total_arm_records": 136,
+          "total_observed_records": 68
+        }
+      },
+      "receipt_bytes": 11752,
+      "receipt_path": "iris-scenario-coverage-audit.json",
+      "receipt_sha256": "42ef513796ed3b9f753e83956d57fdd435655ae8de29065313ba99e9f75b84ca"
+    },
+    {
+      "intake": {
+        "adapter": "open-construction-equipment/operating-cycles/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "oce_recurring_operating_ledger",
+        "enforced_boundaries": {
+          "all_human_gates_unresolved": true,
+          "construction_authorized": false,
+          "data_classification": "synthetic_assumption",
+          "fail_closed_privacy_enforced": true,
+          "human_gates_resolved": 0,
+          "ledger_scope": "RECURRING_OUTDOOR_OPERATING_ONLY",
+          "one_time_construction_energy_included": false,
+          "physical_operation_authorized": false,
+          "physical_validation_performed": false,
+          "scientific_review": "not_established_by_this_tool",
+          "site_identity_retained": false,
+          "site_known": false
+        },
+        "input_pins": {
+          "component_manifest_export_id": "BUNKER-01-COMPONENT-MANIFEST",
+          "component_manifest_sha256": "e295a1fd6c7e1519a96bbef4bf86736b5f6d16b393f0f9151eaa8df93b44c736",
+          "component_manifest_source": "canonical_bunker_manifest",
+          "days": 7,
+          "export_id": "OCE-CTL-01-OPERATING-HANDOFF-001-CYCLES"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 6818,
+        "receipt_filename": "oce-operating-cycles-7day.json",
+        "receipt_sha256": "4925d70bdecb347d9079e073f4c6536a42a0629292e3c41821fb5fb01f0cc8cf",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "open-construction-equipment",
+        "source_schema": "open-construction-equipment/operating-cycles/1",
+        "summary": {
+          "charger_input_kw": 3.3,
+          "charging_efficiency": 0.9,
+          "component_id": "BF-001",
+          "component_manifest_sha256": "e295a1fd6c7e1519a96bbef4bf86736b5f6d16b393f0f9151eaa8df93b44c736",
+          "cumulative_charger_input_kwh": 58.666664,
+          "cumulative_delivered_kwh": 52.799999,
+          "cumulative_operating_hours": 11.700003,
+          "daily_window_utilization_fraction": 0.42328,
+          "days": 7,
+          "export_id": "OCE-CTL-01-OPERATING-HANDOFF-001-CYCLES",
+          "fits_single_daily_window": true,
+          "human_gates_resolved": 0,
+          "human_gates_total": 15,
+          "platform_id": "OCE-CTL-01",
+          "site_label": "SYNTHETIC-YARD-A",
+          "unresolved_human_gate_ids": [
+            "BG-001",
+            "BG-002",
+            "BG-003",
+            "BG-004",
+            "BG-005",
+            "BG-006",
+            "BG-007",
+            "BG-008",
+            "BG-009",
+            "BG-010",
+            "BG-011",
+            "BG-012",
+            "BG-013",
+            "BG-014",
+            "BG-015"
+          ],
+          "window_duration_h": 6.0,
+          "window_label": "SYNTHETIC-DAYTIME-PV-WINDOW",
+          "window_max_delivered_kwh": 17.82,
+          "window_max_input_kwh": 19.8,
+          "work_package_cycle_ids": [
+            "outdoor_tagged_tote_move",
+            "raised_bed_supply_staging",
+            "corridor_snow_debris_sweep"
+          ]
+        }
+      },
+      "receipt_bytes": 6818,
+      "receipt_path": "oce-operating-cycles-7day.json",
+      "receipt_sha256": "4925d70bdecb347d9079e073f4c6536a42a0629292e3c41821fb5fb01f0cc8cf"
+    }
+  ],
+  "limits": [
+    "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+    "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+    "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+  ],
+  "physical_or_clinical_authorization": false,
+  "receipt_count": 9,
+  "schema": "regen-workbench/cross-project-intake-bundle/1",
+  "scientific_review": "not_established_by_this_tool",
+  "source_repos": [
+    "aerial-workload-study",
+    "base-editing-evidence",
+    "bioprinting-workbench",
+    "follow-me-drone-agent",
+    "iris-color-without-contacts",
+    "open-construction-equipment",
+    "rural-florida-agriculture"
+  ],
+  "source_schemas": [
+    "baseevidence-coverage-audit/1",
+    "bioprinting-workbench/custody-chain/1",
+    "bioprinting-workbench/inert-custody-receipt/1",
+    "follow-me-synthetic-fleet-coverage/1",
+    "iris-scenario-coverage-audit/1",
+    "open-construction-equipment/operating-cycles/1",
+    "synthetic-aerial-review-decision/1",
+    "synthetic-farm-storm-sequence/1"
+  ]
+}

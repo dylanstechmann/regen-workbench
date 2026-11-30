@@ -1,0 +1,816 @@
+{
+  "causal_effect_estimated": false,
+  "comparison_design_distribution": {
+    "between_groups": 33,
+    "no_comparator": 14,
+    "not_stated": 0,
+    "uncontrolled_case": 2,
+    "within_subject": 5
+  },
+  "confirmatory_claim_allowed": false,
+  "descriptive_only": true,
+  "endpoint_hierarchy_distribution": {
+    "exploratory": 7,
+    "not_stated": 37,
+    "post_hoc": 0,
+    "primary": 6,
+    "secondary": 4
+  },
+  "functional_rescue_inferred": false,
+  "independent_unit_coverage": {
+    "observation_ids_with_independent_unit_count": [
+      "cps1-clinical-response",
+      "cps1-original-adverse-events",
+      "progeria-survival",
+      "progeria-earlier-cohort-survival",
+      "progeria-necropsy-liver-tumors",
+      "kcnj13-mouse-rpe-editing",
+      "kcnj13-ipsc-rpe-channel-rescue",
+      "car-t-pik3cd-nalm6-survival",
+      "clonal-hematopoiesis-age-prevalence",
+      "clonal-hematopoiesis-adverse-associations",
+      "clonal-hematopoiesis-mortality",
+      "tyr-ipsc-cas9-correction",
+      "tyr-ipsc-multilineage-capacity",
+      "pcsk9-macaques-lnp-editing",
+      "pcsk9-macaques-no-detected-offtargets",
+      "pcsk9-macaques-redose-immune",
+      "pcsk9-macaques-organ-distribution",
+      "verve102-biomarker-reductions",
+      "verve102-biomarker-durability",
+      "verve102-adverse-events",
+      "yolt101-biomarker-reductions",
+      "yolt101-adverse-events",
+      "beacon-ontarget-alleles",
+      "beacon-hemoglobin-switch",
+      "beacon-engraftment",
+      "beacon-no-severe-vocs",
+      "beacon-adverse-events"
+    ],
+    "observation_ids_with_undocumented_independent_unit_count": [
+      "rna-assay-domain",
+      "progeria-molecular-correction",
+      "progeria-vascular-response",
+      "progeria-vector-integration",
+      "progeria-liver-snv-composition",
+      "cbe-engineering-offtarget-reduction",
+      "cbe-wgs-clonal-validation",
+      "col7a1-rdeb-allele-correction",
+      "col7a1-rdeb-collagen-restoration",
+      "col7a1-rdeb-rna-outcomes",
+      "kcnj13-retinal-functional-rescue",
+      "abe8e-genomewide-snv-signal",
+      "abe8e-y149v-goti-background",
+      "abe8e-rna-offtarget-signal",
+      "abe8e-y149v-ht1-model-rescue",
+      "plant-cbe-on-target-conversion",
+      "plant-cbe-genomewide-offtargets",
+      "cancer-sebe-inducible-screens",
+      "car-t-pik3cd-context-mutations",
+      "car-t-pik3cd-safety-panels",
+      "stemcell-mutation-accumulation-rates",
+      "rice-seedcoat-cbe-method",
+      "pcsk9-primates-single-dose-delivery",
+      "pcsk9-primates-8month-stability",
+      "cbe2016-target-conversion",
+      "abe2017-target-conversion",
+      "prime2019-search-replace"
+    ],
+    "observations": 54,
+    "observations_with_independent_unit_count": 27,
+    "observations_with_undocumented_independent_unit_count": 27
+  },
+  "inputs": {
+    "outcomes_sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f",
+    "studies_sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+  },
+  "limits": [
+    "Counts describe what this catalog records; a missing row or field is undocumented here, never unmeasured in the source.",
+    "No pooled effect size, efficacy, safety, quality or risk-of-bias score is calculated.",
+    "Comparison-design, endpoint-hierarchy and signal-role labels are source-declared, not authenticated by schema validation.",
+    "Blinding and randomization reporting presence is reported only if the catalog carries such fields; unknown stays unknown.",
+    "Plant correction linkage binds publication identifiers only; no correction text is fetched or reassessed."
+  ],
+  "observation_status_distribution": {
+    "not_assessed_in_review": 0,
+    "source_reports_mixed": 2,
+    "source_reports_no_signal": 7,
+    "source_reports_signal": 45
+  },
+  "per_domain": [
+    {
+      "comparison_design_distribution": {
+        "between_groups": 2,
+        "no_comparator": 4,
+        "not_stated": 0,
+        "uncontrolled_case": 1,
+        "within_subject": 0
+      },
+      "domain": "adverse_events",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 0,
+        "not_stated": 6,
+        "post_hoc": 0,
+        "primary": 1,
+        "secondary": 0
+      },
+      "observation_ids_with_independent_unit_count": [
+        "cps1-original-adverse-events",
+        "progeria-necropsy-liver-tumors",
+        "clonal-hematopoiesis-adverse-associations",
+        "verve102-adverse-events",
+        "yolt101-adverse-events",
+        "beacon-adverse-events"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "car-t-pik3cd-safety-panels"
+      ],
+      "observations": 7,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 3,
+        "source_reports_signal": 4
+      },
+      "observations_with_independent_unit_count": 6,
+      "observations_with_undocumented_independent_unit_count": 1
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 2,
+        "no_comparator": 1,
+        "not_stated": 0,
+        "uncontrolled_case": 1,
+        "within_subject": 0
+      },
+      "domain": "clinical_function",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 0,
+        "not_stated": 2,
+        "post_hoc": 0,
+        "primary": 1,
+        "secondary": 1
+      },
+      "observation_ids_with_independent_unit_count": [
+        "cps1-clinical-response",
+        "verve102-biomarker-reductions",
+        "yolt101-biomarker-reductions",
+        "beacon-no-severe-vocs"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [],
+      "observations": 4,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 1,
+        "source_reports_signal": 3
+      },
+      "observations_with_independent_unit_count": 4,
+      "observations_with_undocumented_independent_unit_count": 0
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 0,
+        "no_comparator": 1,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 0
+      },
+      "domain": "clonal_behavior",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 0,
+        "not_stated": 1,
+        "post_hoc": 0,
+        "primary": 0,
+        "secondary": 0
+      },
+      "observation_ids_with_independent_unit_count": [
+        "clonal-hematopoiesis-age-prevalence"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [],
+      "observations": 1,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 1
+      },
+      "observations_with_independent_unit_count": 1,
+      "observations_with_undocumented_independent_unit_count": 0
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 2,
+        "no_comparator": 1,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 0
+      },
+      "domain": "delivery",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 0,
+        "not_stated": 3,
+        "post_hoc": 0,
+        "primary": 0,
+        "secondary": 0
+      },
+      "observation_ids_with_independent_unit_count": [
+        "pcsk9-macaques-lnp-editing",
+        "pcsk9-macaques-organ-distribution"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "pcsk9-primates-single-dose-delivery"
+      ],
+      "observations": 3,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 3
+      },
+      "observations_with_independent_unit_count": 2,
+      "observations_with_undocumented_independent_unit_count": 1
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 8,
+        "no_comparator": 3,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 1
+      },
+      "domain": "dna_product",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 2,
+        "not_stated": 7,
+        "post_hoc": 0,
+        "primary": 2,
+        "secondary": 1
+      },
+      "observation_ids_with_independent_unit_count": [
+        "kcnj13-mouse-rpe-editing",
+        "tyr-ipsc-cas9-correction",
+        "beacon-ontarget-alleles"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "progeria-molecular-correction",
+        "progeria-liver-snv-composition",
+        "cbe-engineering-offtarget-reduction",
+        "col7a1-rdeb-allele-correction",
+        "plant-cbe-on-target-conversion",
+        "rice-seedcoat-cbe-method",
+        "cbe2016-target-conversion",
+        "abe2017-target-conversion",
+        "prime2019-search-replace"
+      ],
+      "observations": 12,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 1,
+        "source_reports_signal": 11
+      },
+      "observations_with_independent_unit_count": 3,
+      "observations_with_undocumented_independent_unit_count": 9
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 0,
+        "no_comparator": 1,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 2
+      },
+      "domain": "durability",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 0,
+        "not_stated": 3,
+        "post_hoc": 0,
+        "primary": 0,
+        "secondary": 0
+      },
+      "observation_ids_with_independent_unit_count": [
+        "pcsk9-macaques-redose-immune",
+        "verve102-biomarker-durability"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "pcsk9-primates-8month-stability"
+      ],
+      "observations": 3,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 3
+      },
+      "observations_with_independent_unit_count": 2,
+      "observations_with_undocumented_independent_unit_count": 1
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 3,
+        "no_comparator": 1,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 1
+      },
+      "domain": "molecular_function",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 0,
+        "not_stated": 3,
+        "post_hoc": 0,
+        "primary": 0,
+        "secondary": 2
+      },
+      "observation_ids_with_independent_unit_count": [
+        "kcnj13-ipsc-rpe-channel-rescue",
+        "tyr-ipsc-multilineage-capacity",
+        "beacon-hemoglobin-switch"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "col7a1-rdeb-collagen-restoration",
+        "cancer-sebe-inducible-screens"
+      ],
+      "observations": 5,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 5
+      },
+      "observations_with_independent_unit_count": 3,
+      "observations_with_undocumented_independent_unit_count": 2
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 3,
+        "no_comparator": 0,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 0
+      },
+      "domain": "rna_outcomes",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 1,
+        "not_stated": 2,
+        "post_hoc": 0,
+        "primary": 0,
+        "secondary": 0
+      },
+      "observation_ids_with_independent_unit_count": [],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "rna-assay-domain",
+        "col7a1-rdeb-rna-outcomes",
+        "abe8e-rna-offtarget-signal"
+      ],
+      "observations": 3,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 1,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 2
+      },
+      "observations_with_independent_unit_count": 0,
+      "observations_with_undocumented_independent_unit_count": 3
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 5,
+        "no_comparator": 2,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 0
+      },
+      "domain": "structural_dna",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 4,
+        "not_stated": 3,
+        "post_hoc": 0,
+        "primary": 0,
+        "secondary": 0
+      },
+      "observation_ids_with_independent_unit_count": [
+        "pcsk9-macaques-no-detected-offtargets"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "progeria-vector-integration",
+        "cbe-wgs-clonal-validation",
+        "abe8e-genomewide-snv-signal",
+        "abe8e-y149v-goti-background",
+        "plant-cbe-genomewide-offtargets",
+        "stemcell-mutation-accumulation-rates"
+      ],
+      "observations": 7,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 1,
+        "source_reports_no_signal": 2,
+        "source_reports_signal": 4
+      },
+      "observations_with_independent_unit_count": 1,
+      "observations_with_undocumented_independent_unit_count": 6
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 4,
+        "no_comparator": 0,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 0
+      },
+      "domain": "survival",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 0,
+        "not_stated": 4,
+        "post_hoc": 0,
+        "primary": 0,
+        "secondary": 0
+      },
+      "observation_ids_with_independent_unit_count": [
+        "progeria-survival",
+        "progeria-earlier-cohort-survival",
+        "car-t-pik3cd-nalm6-survival",
+        "clonal-hematopoiesis-mortality"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [],
+      "observations": 4,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 4
+      },
+      "observations_with_independent_unit_count": 4,
+      "observations_with_undocumented_independent_unit_count": 0
+    },
+    {
+      "comparison_design_distribution": {
+        "between_groups": 4,
+        "no_comparator": 0,
+        "not_stated": 0,
+        "uncontrolled_case": 0,
+        "within_subject": 1
+      },
+      "domain": "tissue_function",
+      "endpoint_hierarchy_distribution": {
+        "exploratory": 0,
+        "not_stated": 3,
+        "post_hoc": 0,
+        "primary": 2,
+        "secondary": 0
+      },
+      "observation_ids_with_independent_unit_count": [
+        "beacon-engraftment"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "progeria-vascular-response",
+        "kcnj13-retinal-functional-rescue",
+        "abe8e-y149v-ht1-model-rescue",
+        "car-t-pik3cd-context-mutations"
+      ],
+      "observations": 5,
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 5
+      },
+      "observations_with_independent_unit_count": 1,
+      "observations_with_undocumented_independent_unit_count": 4
+    }
+  ],
+  "per_stage": [
+    {
+      "observation_ids_with_independent_unit_count": [
+        "progeria-survival",
+        "progeria-earlier-cohort-survival",
+        "progeria-necropsy-liver-tumors",
+        "kcnj13-mouse-rpe-editing",
+        "kcnj13-ipsc-rpe-channel-rescue",
+        "car-t-pik3cd-nalm6-survival",
+        "pcsk9-macaques-lnp-editing",
+        "pcsk9-macaques-no-detected-offtargets",
+        "pcsk9-macaques-redose-immune",
+        "pcsk9-macaques-organ-distribution"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "progeria-molecular-correction",
+        "progeria-vascular-response",
+        "progeria-vector-integration",
+        "progeria-liver-snv-composition",
+        "kcnj13-retinal-functional-rescue",
+        "abe8e-genomewide-snv-signal",
+        "abe8e-y149v-goti-background",
+        "abe8e-rna-offtarget-signal",
+        "abe8e-y149v-ht1-model-rescue",
+        "cancer-sebe-inducible-screens",
+        "car-t-pik3cd-context-mutations",
+        "car-t-pik3cd-safety-panels",
+        "pcsk9-primates-single-dose-delivery",
+        "pcsk9-primates-8month-stability"
+      ],
+      "observations": 24,
+      "observations_by_domain": {
+        "adverse_events": 2,
+        "clinical_function": 0,
+        "clonal_behavior": 0,
+        "delivery": 3,
+        "dna_product": 3,
+        "durability": 2,
+        "molecular_function": 2,
+        "rna_outcomes": 1,
+        "structural_dna": 4,
+        "survival": 3,
+        "tissue_function": 4
+      },
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 4,
+        "source_reports_signal": 20
+      },
+      "observations_with_independent_unit_count": 10,
+      "observations_with_undocumented_independent_unit_count": 14,
+      "stage": "animal",
+      "studies": 7,
+      "study_ids": [
+        "abe8e-y149v-2026",
+        "cancer-be-screens-2026",
+        "car-t-pik3cd-2026",
+        "kcnj13-retina-2023",
+        "pcsk9-macaques-2021",
+        "pcsk9-primates-2021",
+        "progeria-mice-2021"
+      ]
+    },
+    {
+      "observation_ids_with_independent_unit_count": [
+        "cps1-clinical-response",
+        "cps1-original-adverse-events"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [],
+      "observations": 2,
+      "observations_by_domain": {
+        "adverse_events": 1,
+        "clinical_function": 1,
+        "clonal_behavior": 0,
+        "delivery": 0,
+        "dna_product": 0,
+        "durability": 0,
+        "molecular_function": 0,
+        "rna_outcomes": 0,
+        "structural_dna": 0,
+        "survival": 0,
+        "tissue_function": 0
+      },
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 1,
+        "source_reports_signal": 1
+      },
+      "observations_with_independent_unit_count": 2,
+      "observations_with_undocumented_independent_unit_count": 0,
+      "stage": "human_case",
+      "studies": 1,
+      "study_ids": [
+        "cps1-case-2025"
+      ]
+    },
+    {
+      "observation_ids_with_independent_unit_count": [
+        "tyr-ipsc-cas9-correction",
+        "tyr-ipsc-multilineage-capacity"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "rna-assay-domain",
+        "cbe-engineering-offtarget-reduction",
+        "cbe-wgs-clonal-validation",
+        "col7a1-rdeb-allele-correction",
+        "col7a1-rdeb-collagen-restoration",
+        "col7a1-rdeb-rna-outcomes",
+        "cbe2016-target-conversion",
+        "abe2017-target-conversion",
+        "prime2019-search-replace"
+      ],
+      "observations": 11,
+      "observations_by_domain": {
+        "adverse_events": 0,
+        "clinical_function": 0,
+        "clonal_behavior": 0,
+        "delivery": 0,
+        "dna_product": 6,
+        "durability": 0,
+        "molecular_function": 2,
+        "rna_outcomes": 2,
+        "structural_dna": 1,
+        "survival": 0,
+        "tissue_function": 0
+      },
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 2,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 9
+      },
+      "observations_with_independent_unit_count": 2,
+      "observations_with_undocumented_independent_unit_count": 9,
+      "stage": "human_cells",
+      "studies": 7,
+      "study_ids": [
+        "abe-2017",
+        "cbe-2016",
+        "cbe-fidelity-2020",
+        "col7a1-rdeb-2022",
+        "prime-2019",
+        "rna-offtargets-2019",
+        "tyr-ipsc-correction-2025"
+      ]
+    },
+    {
+      "observation_ids_with_independent_unit_count": [
+        "clonal-hematopoiesis-age-prevalence",
+        "clonal-hematopoiesis-adverse-associations",
+        "clonal-hematopoiesis-mortality"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "stemcell-mutation-accumulation-rates"
+      ],
+      "observations": 4,
+      "observations_by_domain": {
+        "adverse_events": 1,
+        "clinical_function": 0,
+        "clonal_behavior": 1,
+        "delivery": 0,
+        "dna_product": 0,
+        "durability": 0,
+        "molecular_function": 0,
+        "rna_outcomes": 0,
+        "structural_dna": 1,
+        "survival": 1,
+        "tissue_function": 0
+      },
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 4
+      },
+      "observations_with_independent_unit_count": 3,
+      "observations_with_undocumented_independent_unit_count": 1,
+      "stage": "human_cohort",
+      "studies": 2,
+      "study_ids": [
+        "clonal-hematopoiesis-2014",
+        "stemcell-mutation-accumulation-2016"
+      ]
+    },
+    {
+      "observation_ids_with_independent_unit_count": [
+        "verve102-biomarker-reductions",
+        "verve102-biomarker-durability",
+        "verve102-adverse-events",
+        "yolt101-biomarker-reductions",
+        "yolt101-adverse-events",
+        "beacon-ontarget-alleles",
+        "beacon-hemoglobin-switch",
+        "beacon-engraftment",
+        "beacon-no-severe-vocs",
+        "beacon-adverse-events"
+      ],
+      "observation_ids_with_undocumented_independent_unit_count": [],
+      "observations": 10,
+      "observations_by_domain": {
+        "adverse_events": 3,
+        "clinical_function": 3,
+        "clonal_behavior": 0,
+        "delivery": 0,
+        "dna_product": 1,
+        "durability": 1,
+        "molecular_function": 1,
+        "rna_outcomes": 0,
+        "structural_dna": 0,
+        "survival": 0,
+        "tissue_function": 1
+      },
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 2,
+        "source_reports_signal": 8
+      },
+      "observations_with_independent_unit_count": 10,
+      "observations_with_undocumented_independent_unit_count": 0,
+      "stage": "human_trial",
+      "studies": 3,
+      "study_ids": [
+        "pcsk9-vereve102-humans-2026",
+        "pcsk9-yolt101-humans-2026",
+        "sickle-beacon-risto-2026"
+      ]
+    },
+    {
+      "observation_ids_with_independent_unit_count": [],
+      "observation_ids_with_undocumented_independent_unit_count": [
+        "plant-cbe-on-target-conversion",
+        "plant-cbe-genomewide-offtargets",
+        "rice-seedcoat-cbe-method"
+      ],
+      "observations": 3,
+      "observations_by_domain": {
+        "adverse_events": 0,
+        "clinical_function": 0,
+        "clonal_behavior": 0,
+        "delivery": 0,
+        "dna_product": 2,
+        "durability": 0,
+        "molecular_function": 0,
+        "rna_outcomes": 0,
+        "structural_dna": 1,
+        "survival": 0,
+        "tissue_function": 0
+      },
+      "observations_by_status": {
+        "not_assessed_in_review": 0,
+        "source_reports_mixed": 0,
+        "source_reports_no_signal": 0,
+        "source_reports_signal": 3
+      },
+      "observations_with_independent_unit_count": 0,
+      "observations_with_undocumented_independent_unit_count": 3,
+      "stage": "plant",
+      "studies": 3,
+      "study_ids": [
+        "plant-cbe-2017",
+        "plant-cbe-offtargets-2019",
+        "rice-seedcoat-cbe-2021"
+      ]
+    }
+  ],
+  "plant_correction_linkage": {
+    "addendum_entries": 3,
+    "addendum_schema": "baseevidence-plant-addendum/1",
+    "addendum_sha256": "bffc1c0e10a1daa4ee3d374d4dacef9c87bcde2fa93da81ac6663b0994917880",
+    "catalog_plant_studies": 3,
+    "correction_pmids": [
+      "40275090"
+    ],
+    "entries_with_corrections": 1,
+    "linked_corrections": 1,
+    "plant_studies_with_correction_link": [
+      "plant-cbe-2017"
+    ],
+    "plant_studies_without_addendum_entry": []
+  },
+  "risk_of_bias_reporting_fields": {
+    "blinding": {
+      "field_names_present": [],
+      "observations_with_field": null,
+      "observations_with_non_null_value": null,
+      "reporting_presence": "not_carried_by_catalog",
+      "searched_field_names": [
+        "blinded",
+        "blinding",
+        "blinding_status"
+      ]
+    },
+    "note": "Presence of a declared reporting field would be catalog arithmetic only; it is not a bias assessment, and absent fields stay unknown.",
+    "randomization": {
+      "field_names_present": [],
+      "observations_with_field": null,
+      "observations_with_non_null_value": null,
+      "reporting_presence": "not_carried_by_catalog",
+      "searched_field_names": [
+        "randomisation",
+        "randomised",
+        "randomization",
+        "randomization_status",
+        "randomized"
+      ]
+    }
+  },
+  "risk_of_bias_score_emitted": false,
+  "schema": "baseevidence-coverage-audit/1",
+  "signal_role_distribution": {
+    "benefit": 17,
+    "context": 20,
+    "harm": 17,
+    "unclear": 0
+  },
+  "status": "descriptive_catalog_coverage_not_risk_of_bias_assessment",
+  "totals": {
+    "domains": 11,
+    "observations": 54,
+    "observations_with_cohort_counts": 10,
+    "observations_with_independent_unit_count": 27,
+    "observations_with_undocumented_independent_unit_count": 27,
+    "plant_studies": 3,
+    "plant_study_ids": [
+      "plant-cbe-2017",
+      "plant-cbe-offtargets-2019",
+      "rice-seedcoat-cbe-2021"
+    ],
+    "populated_stages": 6,
+    "studies": 23
+  }
+}

@@ -1,0 +1,373 @@
+{
+  "confirmatory_claim_allowed": false,
+  "declared_scenario_count": 4,
+  "declared_scenarios": [
+    "ratio_1_00",
+    "ratio_1_25",
+    "ratio_1_50",
+    "ratio_2_00"
+  ],
+  "descriptive_per_scenario_only": true,
+  "inputs": {
+    "assumptions_path": "analysis/washout_design_assumptions.json",
+    "assumptions_sha256": "c16af9c21afaea313eb5bead6d229f67eb7c3e42b98c1e69378d19c81dc9ef3f",
+    "mode": "files",
+    "results_path": "analysis/washout-paired-design-simulation-run-2026-11-15/results.json",
+    "results_sha256": "15b93eb9598093d710c57f0074604968c39dd5fecc1f778e75523a8d2ad3a11d"
+  },
+  "interpretation": "Descriptive per-scenario coverage counts only. Declared scenarios must match reported scenario names exactly; counts stay within one scenario and design. Correlated records and reused scenarios are not independent observations, so no pooled-scenario statistic, Wilson interval, or confirmatory claim is produced. The isotope old_fraction readout must remain in every fitted arm.",
+  "isotope_readout_field": "old_fraction",
+  "old_fraction_readouts_checked": 136,
+  "per_scenario_counts": [
+    {
+      "count_semantics": "descriptive_per_scenario_only_no_pooling_no_wilson_no_confirmatory_claim",
+      "declared_half_time_ratio": 1.0,
+      "designs": {
+        "full": {
+          "arm_status_counts": {
+            "evaluable": 18,
+            "missing": 0,
+            "total_arm_records": 18,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 9,
+          "declared_pairs_without_records": 0,
+          "observed_records": 9,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 18,
+          "record_status_counts": {
+            "evaluable": 9,
+            "missing": 0,
+            "total_records": 9,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        },
+        "minimal": {
+          "arm_status_counts": {
+            "evaluable": 8,
+            "missing": 0,
+            "total_arm_records": 8,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 4,
+          "declared_pairs_without_records": 0,
+          "observed_records": 4,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 8,
+          "record_status_counts": {
+            "evaluable": 4,
+            "missing": 0,
+            "total_records": 4,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        },
+        "reduced": {
+          "arm_status_counts": {
+            "evaluable": 8,
+            "missing": 0,
+            "total_arm_records": 8,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 4,
+          "declared_pairs_without_records": 0,
+          "observed_records": 4,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 8,
+          "record_status_counts": {
+            "evaluable": 4,
+            "missing": 0,
+            "total_records": 4,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        }
+      },
+      "old_fraction_present_in_every_readout": true,
+      "reported_half_time_ratio": 1.0,
+      "scenario_id": "ratio_1_00",
+      "total_arm_status_counts": {
+        "evaluable": 34,
+        "missing": 0,
+        "total_arm_records": 34,
+        "unevaluable": 0
+      },
+      "total_observed_records": 17,
+      "total_readouts_checked": 34,
+      "total_record_status_counts": {
+        "evaluable": 17,
+        "missing": 0,
+        "total_records": 17,
+        "unevaluable": 0
+      },
+      "undeclared_designs": []
+    },
+    {
+      "count_semantics": "descriptive_per_scenario_only_no_pooling_no_wilson_no_confirmatory_claim",
+      "declared_half_time_ratio": 1.25,
+      "designs": {
+        "full": {
+          "arm_status_counts": {
+            "evaluable": 18,
+            "missing": 0,
+            "total_arm_records": 18,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 9,
+          "declared_pairs_without_records": 0,
+          "observed_records": 9,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 18,
+          "record_status_counts": {
+            "evaluable": 9,
+            "missing": 0,
+            "total_records": 9,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        },
+        "minimal": {
+          "arm_status_counts": {
+            "evaluable": 8,
+            "missing": 0,
+            "total_arm_records": 8,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 4,
+          "declared_pairs_without_records": 0,
+          "observed_records": 4,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 8,
+          "record_status_counts": {
+            "evaluable": 4,
+            "missing": 0,
+            "total_records": 4,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        },
+        "reduced": {
+          "arm_status_counts": {
+            "evaluable": 8,
+            "missing": 0,
+            "total_arm_records": 8,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 4,
+          "declared_pairs_without_records": 0,
+          "observed_records": 4,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 8,
+          "record_status_counts": {
+            "evaluable": 4,
+            "missing": 0,
+            "total_records": 4,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        }
+      },
+      "old_fraction_present_in_every_readout": true,
+      "reported_half_time_ratio": 1.25,
+      "scenario_id": "ratio_1_25",
+      "total_arm_status_counts": {
+        "evaluable": 34,
+        "missing": 0,
+        "total_arm_records": 34,
+        "unevaluable": 0
+      },
+      "total_observed_records": 17,
+      "total_readouts_checked": 34,
+      "total_record_status_counts": {
+        "evaluable": 17,
+        "missing": 0,
+        "total_records": 17,
+        "unevaluable": 0
+      },
+      "undeclared_designs": []
+    },
+    {
+      "count_semantics": "descriptive_per_scenario_only_no_pooling_no_wilson_no_confirmatory_claim",
+      "declared_half_time_ratio": 1.5,
+      "designs": {
+        "full": {
+          "arm_status_counts": {
+            "evaluable": 18,
+            "missing": 0,
+            "total_arm_records": 18,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 9,
+          "declared_pairs_without_records": 0,
+          "observed_records": 9,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 18,
+          "record_status_counts": {
+            "evaluable": 9,
+            "missing": 0,
+            "total_records": 9,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        },
+        "minimal": {
+          "arm_status_counts": {
+            "evaluable": 8,
+            "missing": 0,
+            "total_arm_records": 8,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 4,
+          "declared_pairs_without_records": 0,
+          "observed_records": 4,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 8,
+          "record_status_counts": {
+            "evaluable": 4,
+            "missing": 0,
+            "total_records": 4,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        },
+        "reduced": {
+          "arm_status_counts": {
+            "evaluable": 8,
+            "missing": 0,
+            "total_arm_records": 8,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 4,
+          "declared_pairs_without_records": 0,
+          "observed_records": 4,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 8,
+          "record_status_counts": {
+            "evaluable": 4,
+            "missing": 0,
+            "total_records": 4,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        }
+      },
+      "old_fraction_present_in_every_readout": true,
+      "reported_half_time_ratio": 1.5,
+      "scenario_id": "ratio_1_50",
+      "total_arm_status_counts": {
+        "evaluable": 34,
+        "missing": 0,
+        "total_arm_records": 34,
+        "unevaluable": 0
+      },
+      "total_observed_records": 17,
+      "total_readouts_checked": 34,
+      "total_record_status_counts": {
+        "evaluable": 17,
+        "missing": 0,
+        "total_records": 17,
+        "unevaluable": 0
+      },
+      "undeclared_designs": []
+    },
+    {
+      "count_semantics": "descriptive_per_scenario_only_no_pooling_no_wilson_no_confirmatory_claim",
+      "declared_half_time_ratio": 2.0,
+      "designs": {
+        "full": {
+          "arm_status_counts": {
+            "evaluable": 18,
+            "missing": 0,
+            "total_arm_records": 18,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 9,
+          "declared_pairs_without_records": 0,
+          "observed_records": 9,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 18,
+          "record_status_counts": {
+            "evaluable": 9,
+            "missing": 0,
+            "total_records": 9,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        },
+        "minimal": {
+          "arm_status_counts": {
+            "evaluable": 8,
+            "missing": 0,
+            "total_arm_records": 8,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 4,
+          "declared_pairs_without_records": 0,
+          "observed_records": 4,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 8,
+          "record_status_counts": {
+            "evaluable": 4,
+            "missing": 0,
+            "total_records": 4,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        },
+        "reduced": {
+          "arm_status_counts": {
+            "evaluable": 8,
+            "missing": 0,
+            "total_arm_records": 8,
+            "unevaluable": 0
+          },
+          "declared_expected_pairs": 4,
+          "declared_pairs_without_records": 0,
+          "observed_records": 4,
+          "old_fraction_present_in_every_readout": true,
+          "readouts_checked": 8,
+          "record_status_counts": {
+            "evaluable": 4,
+            "missing": 0,
+            "total_records": 4,
+            "unevaluable": 0
+          },
+          "records_outside_declared_design": 0
+        }
+      },
+      "old_fraction_present_in_every_readout": true,
+      "reported_half_time_ratio": 2.0,
+      "scenario_id": "ratio_2_00",
+      "total_arm_status_counts": {
+        "evaluable": 34,
+        "missing": 0,
+        "total_arm_records": 34,
+        "unevaluable": 0
+      },
+      "total_observed_records": 17,
+      "total_readouts_checked": 34,
+      "total_record_status_counts": {
+        "evaluable": 17,
+        "missing": 0,
+        "total_records": 17,
+        "unevaluable": 0
+      },
+      "undeclared_designs": []
+    }
+  ],
+  "pooled_statistics_allowed": false,
+  "reported_scenario_count": 4,
+  "reported_scenarios": [
+    "ratio_1_00",
+    "ratio_1_25",
+    "ratio_1_50",
+    "ratio_2_00"
+  ],
+  "scenario_set_match": true,
+  "schema": "iris-scenario-coverage-audit/1",
+  "scientific_review": "not_established_by_this_tool",
+  "synthetic_only": true,
+  "total_arm_records": 136,
+  "total_observed_records": 68
+}
