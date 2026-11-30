@@ -278,6 +278,20 @@ agent-run receipts in `cross-portfolio-intake-index.json` while leaving the
 28 curated ResearchDesk progress cards and pinned `domain-rollup.json`
 untouched.
 
+**Cross-project wave 5 and the three-state Desk display (2026-11-30,
+agent-run):** The Desk display and offline validation label every progress
+entry with three separate states: byte/pin verification (`bytes_verified`),
+artifact availability (`available`/`unavailable` with per-artifact failure
+reasons), and scientific review (`not_established_by_this_tool`, shown as
+`unrecorded_in_catalog` on the public cards). The farm storm receipt adapter
+accepts the producer's additive missing-record markers (`yard_tasks_status:
+"missing"`, `yard_totals_complete: false`) fail-closed, so missing task records
+are never read as a complete zero, while receipts without markers keep their
+previously recorded intake. The additive snapshot
+`studies/cross-portfolio-wave5-2026-11-30/` pins two fresh reviewed receipts
+(the new iris desk receipt with `strata_reporting_audit.status_carriage` and a
+farm missing-day receipt); the wave 4 bundle still re-verifies unchanged.
+
 ## Development sequence
 
 1. **Questions and eligible inputs:** D1–D3/R1/R4 scientific revisions,

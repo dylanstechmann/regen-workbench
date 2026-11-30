@@ -1,0 +1,293 @@
+{
+  "bytes_verified": true,
+  "confirmatory_claim_allowed": false,
+  "entries": [
+    {
+      "intake": {
+        "adapter": "synthetic-farm-storm-sequence/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "rural_farm_storm_sequence_simulation",
+        "enforced_boundaries": {
+          "agronomic_claim_allowed": false,
+          "below_grade_rooms": false,
+          "measured_field_performance": false,
+          "physical_operation_authorized": false,
+          "scientific_review": "not_established_by_this_tool",
+          "scope": "simulation_only"
+        },
+        "input_pins": {
+          "component_manifest_sha256": "e295a1fd6c7e1519a96bbef4bf86736b5f6d16b393f0f9151eaa8df93b44c736",
+          "day_count": 3,
+          "sequence_input_sha256": "2a969e642d544ae60af68165c4a449e641b4bee2b4eb9f4c27c5838b3cc40fdf"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 10614,
+        "receipt_filename": "farm-storm-sequence-missing-day.json",
+        "receipt_sha256": "6c74b2952c56c412f6093bc1e43b0629e84bf17e9512f65b04ff7c93554c45b1",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "rural-florida-agriculture",
+        "source_schema": "synthetic-farm-storm-sequence/1",
+        "summary": {
+          "backlog_policy": "Each day's own yard tasks are evaluated first in listed order against that day's curtailed solar with per-interval budgets deducted after each task; deferred unserved kWh then rolls into a FIFO backlog re-attempted on later days from any remaining interval surplus.",
+          "base_scenario_name": "Synthetic elevated rural Florida humid storm-mode and solar-surplus fixture",
+          "base_scenario_schema_version": 2,
+          "base_scenario_version": "2026-11-29-florida-elevated-humid-storm-v2",
+          "component_id": "BF-001",
+          "component_name": "OCE-CTL-01",
+          "component_revision": "r0",
+          "day_count": 3,
+          "days": [
+            {
+              "backlog": {
+                "closing_kwh": 6.0,
+                "entry_count": 0,
+                "newly_deferred_kwh": 6.0,
+                "opening_kwh": 0.0,
+                "recredited_kwh": 0.0
+              },
+              "day_index": 1,
+              "farm_report_sha256": "f42c674d763b38f8c7324174a31819ee50f1b8f710d84db55226218b69dbdcf8",
+              "label": "storm-day-1",
+              "scenario_overrides": {
+                "grid_available_override": false,
+                "makeup_outage": [
+                  1140,
+                  1320
+                ],
+                "solar_override": false
+              },
+              "state_carry_in": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 40.0
+              },
+              "state_carry_out": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 12.0
+              },
+              "yard_task_count": 2
+            },
+            {
+              "backlog": {
+                "closing_kwh": 0.0,
+                "entry_count": 1,
+                "newly_deferred_kwh": 0.0,
+                "opening_kwh": 6.0,
+                "recredited_kwh": 6.0
+              },
+              "day_index": 2,
+              "farm_report_sha256": "f26e3b8b670b7a4b5bbe2f84f6b0be3aa9c4cc06c462af34dad759927c7772c1",
+              "label": "storm-day-2",
+              "scenario_overrides": {
+                "grid_available_override": true,
+                "makeup_outage": null,
+                "solar_override": false
+              },
+              "state_carry_in": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 12.0
+              },
+              "state_carry_out": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 30.0
+              },
+              "yard_task_count": 0,
+              "yard_tasks_status": "missing"
+            },
+            {
+              "backlog": {
+                "closing_kwh": 0.0,
+                "entry_count": 0,
+                "newly_deferred_kwh": 0.0,
+                "opening_kwh": 0.0,
+                "recredited_kwh": 0.0
+              },
+              "day_index": 3,
+              "farm_report_sha256": "4d384f4a0a21de779b2e952fbebbfede40650af098919d7ff6ea9480fadddbf4",
+              "label": "storm-day-3",
+              "scenario_overrides": {
+                "grid_available_override": false,
+                "makeup_outage": null,
+                "solar_override": false
+              },
+              "state_carry_in": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 30.0
+              },
+              "state_carry_out": {
+                "battery_charge_kwh": 80.5,
+                "water_stock_l": 30.0
+              },
+              "yard_task_count": 1
+            }
+          ],
+          "labels": [
+            "storm-day-1",
+            "storm-day-2",
+            "storm-day-3"
+          ],
+          "state_policy": "Each day deep-copies the base scenario and carries the previous day's final battery charge and water stock into battery.initial_charge_kwh and water.initial_stock_l; simulate_day defaults and base config bytes are unchanged.",
+          "totals": {
+            "final_backlog_kwh": 0.0,
+            "final_battery_charge_kwh": 80.5,
+            "final_water_stock_l": 30.0,
+            "yard_credited_kwh": 24.0,
+            "yard_requested_kwh": 30.0,
+            "yard_task_records_missing": [
+              {
+                "day_index": 2,
+                "label": "storm-day-2"
+              }
+            ],
+            "yard_totals_complete": false,
+            "yard_unserved_kwh": 6.0
+          }
+        }
+      },
+      "receipt_bytes": 10614,
+      "receipt_path": "farm-storm-sequence-missing-day.json",
+      "receipt_sha256": "6c74b2952c56c412f6093bc1e43b0629e84bf17e9512f65b04ff7c93554c45b1"
+    },
+    {
+      "intake": {
+        "adapter": "iris-color-without-contacts/desk-receipt/1",
+        "bytes_verified": true,
+        "confirmatory_claim_allowed": false,
+        "domain": "iris_pigment_washout_simulation",
+        "enforced_boundaries": {
+          "human_intervention_authorized": false,
+          "isotope_readout_field": "old_fraction",
+          "isotope_readout_mandatory": true,
+          "owner_wet_lab_gates_pending": true,
+          "pooled_statistics_reported": false,
+          "scientific_review": "not_established_by_this_tool",
+          "wilson_intervals_reported": false
+        },
+        "input_pins": {
+          "evidence_gap_matrix_sha256": "8ca4c4adc376c886256806d39aa78e94068d2d26353990b5fa484edd8d5ea9d7",
+          "paired_washout_assumptions_sha256": "c16af9c21afaea313eb5bead6d229f67eb7c3e42b98c1e69378d19c81dc9ef3f",
+          "paired_washout_receipt_sha256": "1d148ac8e49a084824f42fedce94dfd74e1d621ce5d569e12329999ada575082",
+          "paired_washout_results_sha256": "15b93eb9598093d710c57f0074604968c39dd5fecc1f778e75523a8d2ad3a11d",
+          "strata_fixture_sha256": "c4571e17852ba2775b478118ab6b42440d6c17e6c7a6cf7e5e3e01a59e2aa974"
+        },
+        "limits": [
+          "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+          "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+          "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+        ],
+        "physical_or_clinical_authorization": false,
+        "receipt_bytes": 21957,
+        "receipt_filename": "iris-desk-receipt.json",
+        "receipt_sha256": "6ed9608b6581c7bb5e1265f089d90eabde6b2c53984dbc918bbf127e4c58b662",
+        "schema": "regen-workbench/cross-project-intake/1",
+        "scientific_review": "not_established_by_this_tool",
+        "source_repo": "iris-color-without-contacts",
+        "source_schema": "iris-color-without-contacts/desk-receipt/1",
+        "summary": {
+          "concentration_ladder_policy": {
+            "compound": "TPC2-A1-P",
+            "ec50_anchor_uM": 10.5,
+            "ladder_uM": [
+              1.05,
+              105.0
+            ],
+            "upper_end_status": "exploratory_pending_solubility_cytotoxicity_gate"
+          },
+          "paired_washout_per_scenario_counts": [
+            {
+              "pairs_in_any_design": 9,
+              "scenario_id": "ratio_1_00",
+              "shared_evaluable_pairs": 4,
+              "true_synthetic_ratio": 1.0,
+              "unevaluable_within_shared_pairs": 0
+            },
+            {
+              "pairs_in_any_design": 9,
+              "scenario_id": "ratio_1_25",
+              "shared_evaluable_pairs": 4,
+              "true_synthetic_ratio": 1.25,
+              "unevaluable_within_shared_pairs": 0
+            },
+            {
+              "pairs_in_any_design": 9,
+              "scenario_id": "ratio_1_50",
+              "shared_evaluable_pairs": 4,
+              "true_synthetic_ratio": 1.5,
+              "unevaluable_within_shared_pairs": 0
+            },
+            {
+              "pairs_in_any_design": 9,
+              "scenario_id": "ratio_2_00",
+              "shared_evaluable_pairs": 4,
+              "true_synthetic_ratio": 2.0,
+              "unevaluable_within_shared_pairs": 0
+            }
+          ],
+          "paired_washout_scenario_count": 4,
+          "pooled_statistics_reported": false,
+          "strata_audit_scenario_count": 3,
+          "strata_per_scenario_counts": [
+            {
+              "compound_arm": "KT-939_vs_thiamidol_synthetic",
+              "counts": {
+                "evaluable": 3,
+                "missing": 2,
+                "total_strata_records": 6,
+                "unevaluable": 1
+              },
+              "scenario_id": "kt939_thiamidol_ratio_1_50_boundary"
+            },
+            {
+              "compound_arm": "TPC2-A1-P_synthetic",
+              "counts": {
+                "evaluable": 2,
+                "missing": 1,
+                "total_strata_records": 5,
+                "unevaluable": 2
+              },
+              "scenario_id": "tpc2_a1_p_ladder_1_05_to_105uM_exploratory"
+            },
+            {
+              "compound_arm": "KT-939_vs_thiamidol_synthetic",
+              "counts": {
+                "evaluable": 1,
+                "missing": 1,
+                "total_strata_records": 4,
+                "unevaluable": 2
+              },
+              "scenario_id": "paired_washout_qc_and_uncollected_controls"
+            }
+          ],
+          "synthetic_only": true,
+          "wilson_intervals_reported": false
+        }
+      },
+      "receipt_bytes": 21957,
+      "receipt_path": "iris-desk-receipt.json",
+      "receipt_sha256": "6ed9608b6581c7bb5e1265f089d90eabde6b2c53984dbc918bbf127e4c58b662"
+    }
+  ],
+  "limits": [
+    "Receipt verification checks file integrity (SHA-256), JSON structure, finite numbers, and producer epistemic-boundary flags only.",
+    "scientific_review is always 'not_established_by_this_tool': byte verification is never scientific review, biological calibration, or clinical/agronomic/physical authorization.",
+    "confirmatory_claim_allowed and physical_or_clinical_authorization remain false across all normalized cross-project intake records."
+  ],
+  "physical_or_clinical_authorization": false,
+  "receipt_count": 2,
+  "schema": "regen-workbench/cross-project-intake-bundle/1",
+  "scientific_review": "not_established_by_this_tool",
+  "source_repos": [
+    "iris-color-without-contacts",
+    "rural-florida-agriculture"
+  ],
+  "source_schemas": [
+    "iris-color-without-contacts/desk-receipt/1",
+    "synthetic-farm-storm-sequence/1"
+  ]
+}

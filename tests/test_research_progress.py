@@ -80,7 +80,12 @@ class ProgressTests(unittest.TestCase):
             self.assertEqual(progress.main([], repo_root=self.root), 0)
         self.assertEqual(json.loads(output.getvalue()), {
             "entry_count": 2, "available_entry_count": 2,
+            "bytes_verified_entry_count": 2, "unavailable_entry_count": 0,
             "unavailable_entries": {}, "artifact_failures": {},
+            "scientific_review": "not_established_by_this_tool",
+            "confirmatory_claim_allowed": False,
+            "boundary": "Entry counts describe local byte and pin verification and artifact availability only. "
+                        "An unavailable artifact is never counted as byte-verified, and scientific review is not established by this tool.",
         })
 
         self.report.unlink()
@@ -90,6 +95,7 @@ class ProgressTests(unittest.TestCase):
             self.assertEqual(progress.main([], repo_root=self.root), 1)
         self.assertEqual(json.loads(output.getvalue()), {
             "entry_count": 2, "available_entry_count": 0,
+            "bytes_verified_entry_count": 0, "unavailable_entry_count": 2,
             "unavailable_entries": {
                 "demo-model": ["report", "results"],
                 "another-model": ["report", "results"],
@@ -98,6 +104,10 @@ class ProgressTests(unittest.TestCase):
                 "demo-model": {"report": "missing", "results": "pin_mismatch"},
                 "another-model": {"report": "missing", "results": "pin_mismatch"},
             },
+            "scientific_review": "not_established_by_this_tool",
+            "confirmatory_claim_allowed": False,
+            "boundary": "Entry counts describe local byte and pin verification and artifact availability only. "
+                        "An unavailable artifact is never counted as byte-verified, and scientific review is not established by this tool.",
         })
 
     def test_offline_preflight_reports_safe_diagnostics_for_bad_inputs(self):

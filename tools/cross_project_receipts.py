@@ -1911,6 +1911,9 @@ FARM_TASK_KEYS = frozenset({
     "intervals",
 })
 FARM_TASK_OPTIONAL_KEYS = frozenset({"notes"})
+FARM_DAY_OPTIONAL_KEYS = frozenset({"yard_tasks_status"})
+FARM_YARD_TASK_STATUSES = frozenset({"declared", "declared_empty", "missing"})
+FARM_TOTALS_OPTIONAL_KEYS = frozenset({"yard_task_records_missing", "yard_totals_complete"})
 FARM_INTERVAL_KEYS = frozenset({
     "interval_index",
     "start_minute",
@@ -2075,17 +2078,29 @@ def adapt_farm_storm_sequence(
     day_newly_deferred: list[float] = []
     previous_carry_out: dict[str, float] | None = None
     last_backlog_closing = 0.0
+    missing_task_days: list[dict[str, Any]] = []
     cleaned_days: list[dict[str, Any]] = []
 
     for day_index, item in enumerate(raw_days, start=1):
         name = f"days[{day_index - 1}]"
         day = _require_dict(item, name)
-        _require_exact_keys(day, FARM_DAY_KEYS, name)
+        extra = set(day) - FARM_DAY_KEYS - FARM_DAY_OPTIONAL_KEYS
+        missing = FARM_DAY_KEYS - set(day)
+        if extra or missing:
+            raise CrossProjectReceiptError(
+                f"{name} keys mismatch (missing={sorted(missing)}, unexpected={sorted(extra)})"
+            )
         if day.get("day_index") != day_index:
             raise CrossProjectReceiptError(f"{name}.day_index must be {day_index}")
         label = _require_nonempty_str(day.get("label"), f"{name}.label", max_len=128)
         if label != labels[day_index - 1]:
             raise CrossProjectReceiptError(f"{name}.label disagrees with sequence.labels")
+        yard_status = day.get("yard_tasks_status")
+        if yard_status is not None and yard_status not in FARM_YARD_TASK_STATUSES:
+            raise CrossProjectReceiptError(
+                f"{name}.yard_tasks_status must be one of "
+                f"{', '.join(sorted(FARM_YARD_TASK_STATUSES))}"
+            )
 
         overrides = _require_dict(day.get("scenario_overrides"), f"{name}.scenario_overrides")
         _require_exact_keys(overrides, FARM_OVERRIDE_KEYS, f"{name}.scenario_overrides")
@@ -2177,6 +2192,20 @@ def adapt_farm_storm_sequence(
             _require_minute_pair(conflict.get("overlap_minutes"), f"{c_name}.overlap_minutes")
 
         raw_tasks = _require_list(day.get("yard_tasks"), f"{name}.yard_tasks")
+        if yard_status == "missing":
+            if raw_tasks:
+                raise CrossProjectReceiptError(
+                    f"{name} declares yard_tasks_status 'missing' but also lists yard tasks"
+                )
+            missing_task_days.append({"day_index": day_index, "label": label})
+        elif yard_status == "declared" and not raw_tasks:
+            raise CrossProjectReceiptError(
+                f"{name} declares yard_tasks_status 'declared' without any yard tasks"
+            )
+        elif yard_status == "declared_empty" and raw_tasks:
+            raise CrossProjectReceiptError(
+                f"{name} declares yard_tasks_status 'declared_empty' but lists yard tasks"
+            )
         task_requested_total = 0.0
         task_credited_total = 0.0
         for t_index, t_item in enumerate(raw_tasks):
@@ -2257,7 +2286,7 @@ def adapt_farm_storm_sequence(
                 )
             _validate_farm_intervals(entry.get("intervals"), f"{e_name}.intervals")
 
-        cleaned_days.append({
+        cleaned_day: dict[str, Any] = {
             "day_index": day_index,
             "label": label,
             "scenario_overrides": {
@@ -2276,7 +2305,12 @@ def adapt_farm_storm_sequence(
                 "closing_kwh": closing,
                 "entry_count": len(raw_entries),
             },
-        })
+        }
+        # The marker is carried only when the producer declared it, so receipts
+        # without missing-record markers keep their previously recorded intake.
+        if yard_status is not None:
+            cleaned_day["yard_tasks_status"] = yard_status
+        cleaned_days.append(cleaned_day)
         previous_carry_out = carry_out_values
         last_backlog_closing = closing
         day_solar.append(float(energy["solar_curtailed_kwh"]))
@@ -2288,9 +2322,48 @@ def adapt_farm_storm_sequence(
         day_newly_deferred.append(newly_deferred)
 
     totals = _require_dict(doc.get("totals"), "receipt.totals")
-    _require_exact_keys(totals, FARM_TOTALS_KEYS, "receipt.totals")
+    extra = set(totals) - FARM_TOTALS_KEYS - FARM_TOTALS_OPTIONAL_KEYS
+    missing = FARM_TOTALS_KEYS - set(totals)
+    if extra or missing:
+        raise CrossProjectReceiptError(
+            f"receipt.totals keys mismatch (missing={sorted(missing)}, unexpected={sorted(extra)})"
+        )
     if totals.get("day_count") != len(raw_days):
         raise CrossProjectReceiptError("totals.day_count must equal the number of days")
+
+    records_missing = totals.get("yard_task_records_missing")
+    totals_complete = totals.get("yard_totals_complete")
+    if missing_task_days:
+        if records_missing is None or totals_complete is None:
+            raise CrossProjectReceiptError(
+                "days marked yard_tasks_status 'missing' require totals.yard_task_records_missing and "
+                "totals.yard_totals_complete so missing records are never read as a complete zero"
+            )
+        if totals_complete is not False:
+            raise CrossProjectReceiptError(
+                "totals.yard_totals_complete must be false when task records are missing"
+            )
+        if not isinstance(records_missing, list) or len(records_missing) != len(missing_task_days):
+            raise CrossProjectReceiptError(
+                "totals.yard_task_records_missing must list exactly the days whose task records are missing"
+            )
+        for index, raw_entry in enumerate(records_missing):
+            entry_name = f"totals.yard_task_records_missing[{index}]"
+            entry = _require_dict(raw_entry, entry_name)
+            _require_exact_keys(entry, {"day_index", "label"}, entry_name)
+            if (
+                type(entry.get("day_index")) is not int
+                or entry["day_index"] != missing_task_days[index]["day_index"]
+                or entry.get("label") != missing_task_days[index]["label"]
+            ):
+                raise CrossProjectReceiptError(
+                    "totals.yard_task_records_missing must list exactly the days whose task records are missing"
+                )
+    elif records_missing is not None or totals_complete is not None:
+        raise CrossProjectReceiptError(
+            "totals.yard_task_records_missing and yard_totals_complete are only valid when a "
+            "day's task records are missing"
+        )
     totals_checks = {
         "solar_curtailed_kwh": math.fsum(day_solar),
         "shed_critical_kwh": math.fsum(day_shed_critical),
@@ -2321,6 +2394,18 @@ def adapt_farm_storm_sequence(
         raise CrossProjectReceiptError("totals.final_battery_charge_kwh disagrees with the last day")
     if not math.isclose(final_water, previous_carry_out["water_stock_l"], rel_tol=0, abs_tol=1e-9):
         raise CrossProjectReceiptError("totals.final_water_stock_l disagrees with the last day")
+
+    intake_totals: dict[str, Any] = {
+        "yard_requested_kwh": yard_requested,
+        "yard_credited_kwh": yard_credited,
+        "yard_unserved_kwh": yard_unserved,
+        "final_backlog_kwh": final_backlog,
+        "final_battery_charge_kwh": final_battery,
+        "final_water_stock_l": final_water,
+    }
+    if missing_task_days:
+        intake_totals["yard_totals_complete"] = False
+        intake_totals["yard_task_records_missing"] = missing_task_days
 
     assumptions_raw = _require_list(doc.get("assumptions"), "receipt.assumptions")
     if not assumptions_raw:
@@ -2355,14 +2440,7 @@ def adapt_farm_storm_sequence(
             "state_policy": state_policy,
             "backlog_policy": backlog_policy,
             "days": cleaned_days,
-            "totals": {
-                "yard_requested_kwh": yard_requested,
-                "yard_credited_kwh": yard_credited,
-                "yard_unserved_kwh": yard_unserved,
-                "final_backlog_kwh": final_backlog,
-                "final_battery_charge_kwh": final_battery,
-                "final_water_stock_l": final_water,
-            },
+            "totals": intake_totals,
         },
         enforced_boundaries={
             "scope": "simulation_only",

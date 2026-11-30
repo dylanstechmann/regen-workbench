@@ -62,6 +62,16 @@ paths or contents in the report. An invalid or empty catalog returns 2
 with an explicit error. The audit writes no files. Matching pins establish
 local file integrity, and scientific review remains a separate step.
 
+The report labels the three states separately: `bytes_verified_entry_count`
+counts entries whose declared bytes and pins were verified,
+`unavailable_entries` and `artifact_failures` describe missing or unavailable
+evidence, and `scientific_review` is always `not_established_by_this_tool` with
+`confirmatory_claim_allowed: false`. An unavailable artifact is never counted as
+byte-verified. The local Desk cards and the built public edition carry the same
+three states as separate labeled lines (`byte_verification`, `availability` and
+`scientific_review`), so a missing artifact can never read as a verified zero or
+as scientifically reviewed.
+
 From this repository, supply an exact public source commit and a new output
 directory. The builder deliberately never overwrites an existing directory.
 

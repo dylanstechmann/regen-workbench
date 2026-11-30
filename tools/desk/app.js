@@ -55,7 +55,15 @@ function renderProgress() {
     const integrityText = integrity
       ? `${integrity.matched} of ${integrity.declared} artifact digests match.`
       : 'Artifact digest summary is unavailable.';
-    card.append(el('p', `${integrityText} Scientific review is unrecorded in this catalog.`, 'boundary'));
+    const byteState = row.byte_verification?.state || (row.available ? 'bytes_verified' : 'not_bytes_verified');
+    const availabilityState = row.availability?.state || (row.available ? 'available' : 'unavailable');
+    const failureReasons = row.availability?.artifact_failures;
+    const failureText = failureReasons
+      ? Object.entries(failureReasons).map(([id, reason]) => `${id} (${reason})`).join(', ')
+      : (row.unavailable_artifact_ids || []).join(', ');
+    card.append(el('p', `Byte verification: ${integrityText} State: ${byteState}.`, 'boundary'));
+    card.append(el('p', failureText ? `Availability: ${availabilityState} — ${failureText}.` : `Availability: ${availabilityState}.`, 'boundary'));
+    card.append(el('p', 'Scientific review: unrecorded in this catalog (not_established_by_this_tool).', 'boundary'));
     if (!row.available) {
       card.append(el('p',row.message,'boundary'));
     } else {
