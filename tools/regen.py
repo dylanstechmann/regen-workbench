@@ -1265,6 +1265,14 @@ def cmd_compare_structures(argv: list[str]) -> None:
         raise SystemExit(status)
 
 
+def cmd_emit_settlement_003(argv: list[str]) -> None:
+    from settlement_operations_contribution import main as settlement_ops_main
+
+    status = settlement_ops_main(["emit-settlement-003", *argv])
+    if status:
+        raise SystemExit(status)
+
+
 COMMANDS = {
     "pipeline": cmd_pipeline,
     "expression-contrast": cmd_expression_contrast,
@@ -1293,6 +1301,7 @@ COMMANDS = {
     "install-gnina": cmd_install_gnina,
     "dock-gnina": cmd_dock_gnina,
     "docking-benchmark": cmd_docking_benchmark,
+    "emit-settlement-003": cmd_emit_settlement_003,
     "verify-dossier": cmd_verify_dossier,
     "doctor": cmd_doctor,
     "help": cmd_help,

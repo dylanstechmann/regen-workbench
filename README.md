@@ -287,6 +287,19 @@ and provides `validate-desk-handoff` to check sibling `settlement-desk-handoff/1
 packets fail-closed (`scientific_review: not_established_by_this_tool`,
 `confirmatory_claim_allowed: false`, `BG-001..015` UNRESOLVED, `sustainability: not_assessed`).
 
+The synthetic [settlement-003 operations and longevity contribution](docs/settlement-003.md)
+(`tools/settlement_operations_contribution.py` and `regen emit-settlement-003`,
+using the byte-exact vendored `tools/settlement_operations.py` validator and
+`examples/settlement-003/scenario.json` contract from `habitat-resource-sandbox`)
+emits `examples/settlement-003/operations-contribution.json` for `medical-research`
+with an `S0_software_only` `evidence_desk` software-agent capability (`40` h/wk
+across the 8 non-deferred sites), 2 weekly Research Desk tasks (`3` h/wk
+`S0_software_only` SHA-256 verification and `2` h/wk `S3_crew_judgement_only`
+curation/governance across the 7 crewed and Rural Florida field sites), and 6
+`literature_evidence_only` longevity links grounded in existing Desk/study files
+(`BG-001..015` UNRESOLVED, `sustainability: not_assessed`, `deep-space-ship`
+`exploratory_deferred`, no clinical or therapeutic claims).
+
 ## What you get after bootstrap
 
 | Layer | Contents |
