@@ -276,6 +276,17 @@ byte-verification, and unrecorded scientific-review states), and emits
 assumptions, unmodeled physical resources stay `not_assessed`, `BG-001..015`
 remain UNRESOLVED, and `sustainability` remains `not_assessed`.
 
+The synthetic [settlement-002 multi-site Research Desk contribution and handoff validator](docs/settlement-002.md)
+(`tools/settlement_multisite.py`) vendors the canonical `settlement-scenario/2`
+7-site contract from `habitat-resource-sandbox`, emits
+`examples/settlement-002/contribution.json` across all 7 modeled sites (6 crewed
+sites at `0.84` crew-h/day and `1.41` kWh/day; uncrewed `satellite-platform` in
+remote static mirror-only mode at `0.0` crew-h/day and `0.24` kWh/day; 7
+unmodeled resources `not_assessed` on every site; `deep-space-ship` deferred),
+and provides `validate-desk-handoff` to check sibling `settlement-desk-handoff/1`
+packets fail-closed (`scientific_review: not_established_by_this_tool`,
+`confirmatory_claim_allowed: false`, `BG-001..015` UNRESOLVED, `sustainability: not_assessed`).
+
 ## What you get after bootstrap
 
 | Layer | Contents |
