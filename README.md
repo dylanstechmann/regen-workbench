@@ -266,6 +266,16 @@ oxygen transient, and a synthetic calibration report across the sibling methods
 repositories. Its local validator checks all artifact hashes. It is software
 verification only and makes no wet-lab, physical calibration, or biological claim.
 
+The synthetic [settlement-001 Research Desk contribution](docs/settlement-001.md)
+(`tools/settlement_contribution.py`) vendors the canonical `settlement-scenario/1`
+contract from `habitat-resource-sandbox`, computes a live Research Desk
+bio/medical evidence-stream coverage summary (preserving separate availability,
+byte-verification, and unrecorded scientific-review states), and emits
+`examples/settlement-001/contribution.json` for the `medical-research` zone
+(`evidence_desk` provider). All workload figures are synthetic declared
+assumptions, unmodeled physical resources stay `not_assessed`, `BG-001..015`
+remain UNRESOLVED, and `sustainability` remains `not_assessed`.
+
 ## What you get after bootstrap
 
 | Layer | Contents |
