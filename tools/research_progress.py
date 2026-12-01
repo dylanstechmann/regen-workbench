@@ -23,6 +23,11 @@ KINDS = {
 MAX_TEXT_BYTES = 1_000_000
 ID = re.compile(r"[a-z0-9][a-z0-9-]{1,79}")
 
+# A declared study file that exists and is readable but cannot be the reviewed
+# version (bytes differ, are not UTF-8 text, or exceed the text limit) is a
+# pin mismatch, not an unavailable artifact.
+_PRESENT_BUT_WRONG_BYTES = frozenset({"pin_mismatch", "invalid_utf8", "too_large"})
+
 
 def _text(value, maximum=2000):
     if not isinstance(value, str) or not value.strip() or len(value) > maximum:
@@ -148,8 +153,14 @@ def catalog(repo_root, catalog_path=None):
             "matched": matched,
             "declared": declared,
         }
+        if not failures:
+            availability_state = "available"
+        elif all(reason in _PRESENT_BUT_WRONG_BYTES for reason in failures.values()):
+            availability_state = "pin_mismatch"
+        else:
+            availability_state = "unavailable"
         card["availability"] = {
-            "state": "available" if not failures else "unavailable",
+            "state": availability_state,
             "artifact_failures": failures,
         }
         card["scientific_review"] = "unrecorded_in_catalog"

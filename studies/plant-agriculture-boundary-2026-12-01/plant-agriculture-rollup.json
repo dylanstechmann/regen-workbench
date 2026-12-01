@@ -1,0 +1,223 @@
+{
+  "agronomic_or_field_efficacy_established": false,
+  "causal_effect_estimated": false,
+  "confirmatory_claim_allowed": false,
+  "correction_linkage": {
+    "addendum_schema": "baseevidence-plant-addendum/1",
+    "correction_pmids": [
+      "40275090"
+    ],
+    "entries_with_corrections": 1,
+    "linked_corrections": 1,
+    "note": "Linked correction records bind publication identifiers only; no correction text, raw response or reassessment is performed.",
+    "plant_studies_with_correction_link": [
+      "plant-cbe-2017"
+    ]
+  },
+  "count_categories": {
+    "missing_count": {
+      "observation_ids": [
+        "plant-cbe-genomewide-offtargets",
+        "plant-cbe-on-target-conversion",
+        "rice-seedcoat-cbe-method"
+      ],
+      "observations": 3
+    },
+    "note": "Mutually exclusive descriptive categories: a reported denominator, an undocumented denominator, and a source-reported no-signal finding whose denominator is undocumented. A missing denominator stays null; it is never coerced to zero or treated as an independent sample.",
+    "reported_count": {
+      "observation_ids": [],
+      "observations": 0
+    },
+    "reported_no_signal": {
+      "observation_ids": [],
+      "observations": 0
+    }
+  },
+  "cross_repo_context": [
+    {
+      "content_imported": false,
+      "link_only": true,
+      "note": "Closed-loop habitat resource-allocation models remain separate from plant base-editing evidence; sequence conversion in protoplasts or T0 plants does not establish habitat food-production viability.",
+      "relationship": "separate_habitat_resource_domain",
+      "repository": "habitat-resource-sandbox"
+    },
+    {
+      "content_imported": false,
+      "link_only": true,
+      "note": "Crop energy, water, and outage-resilience models remain completely separate from sequence-level plant base-editing records; genetic editing records do not substitute for environmental-control modeling or site engineering.",
+      "relationship": "separate_environmental_control_domain",
+      "repository": "rural-florida-agriculture"
+    },
+    {
+      "content_imported": false,
+      "link_only": true,
+      "note": "Tracks the 2025 Nature Biotechnology author correction to Zong et al. (2017) as a link-only reference alongside the original article; no course content, rubrics, or text are imported here.",
+      "relationship": "shared_citation_identifier_awareness_only",
+      "repository": "uniStemCourseSimulators"
+    }
+  ],
+  "denominator_gaps": {
+    "count_field_names": [
+      "independent_field_lines",
+      "regenerated_t0_plant_count",
+      "tissue_culture_regeneration_rate",
+      "whole_genome_offtarget_screen_count"
+    ],
+    "note": "A null count field means the accessed abstract does not state it; it stays undocumented and is never coerced to zero.",
+    "per_study": [
+      {
+        "independent_field_lines": null,
+        "progeny_generation_tracked": "not_stated_in_accessed_abstract",
+        "regenerated_t0_plant_count": null,
+        "study_id": "plant-cbe-2017",
+        "tissue_culture_regeneration_rate": null,
+        "undocumented_count_fields": 4,
+        "whole_genome_offtarget_screen_count": null
+      },
+      {
+        "independent_field_lines": null,
+        "progeny_generation_tracked": "not_stated_in_accessed_abstract",
+        "regenerated_t0_plant_count": null,
+        "study_id": "plant-cbe-offtargets-2019",
+        "tissue_culture_regeneration_rate": null,
+        "undocumented_count_fields": 4,
+        "whole_genome_offtarget_screen_count": null
+      },
+      {
+        "independent_field_lines": null,
+        "progeny_generation_tracked": "not_stated_in_accessed_abstract",
+        "regenerated_t0_plant_count": null,
+        "study_id": "rice-seedcoat-cbe-2021",
+        "tissue_culture_regeneration_rate": null,
+        "undocumented_count_fields": 4,
+        "whole_genome_offtarget_screen_count": null
+      }
+    ],
+    "progeny_generation_tracked_field": "progeny_generation_tracked",
+    "totals": {
+      "documented_count_fields": 0,
+      "progeny_generation_tracked_values": [
+        "not_stated_in_accessed_abstract"
+      ],
+      "studies": 3,
+      "undocumented_count_fields": 12
+    }
+  },
+  "descriptive_only": true,
+  "epistemic_boundaries": {
+    "agronomic_or_field_efficacy_established": false,
+    "correction_text_fetched_locally": false,
+    "full_text_review_performed": false,
+    "guide_design_or_protocol_provided": false,
+    "human_clinical_transfer_established": false,
+    "substitutes_for_environmental_control": false
+  },
+  "functional_rescue_inferred": false,
+  "guide_design_or_protocol_provided": false,
+  "inputs": {
+    "outcomes_sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f",
+    "plant_addendum_sha256": "bffc1c0e10a1daa4ee3d374d4dacef9c87bcde2fa93da81ac6663b0994917880",
+    "studies_sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+  },
+  "limits": [
+    "Descriptive catalog arithmetic only; no agronomic, yield, field-efficacy or environmental-control conclusion is drawn.",
+    "A missing denominator or gap field stays undocumented; it is never coerced to zero or treated as an independent sample.",
+    "A source-reported no-signal finding is a recorded status, distinct from a missing row and from zero risk.",
+    "Cross-repository references are link-only identifiers; no sibling-repository content, protocol, score or claim is imported.",
+    "Plant records remain abstract-only indexed metadata; full texts and correction notices were not fetched or reassessed here.",
+    "No guide design, transformation protocol, dose, or field-trial instruction is provided."
+  ],
+  "per_study": [
+    {
+      "observation_count": 1,
+      "observation_ids_by_count_category": {
+        "missing_count": [
+          "plant-cbe-on-target-conversion"
+        ],
+        "reported_count": [],
+        "reported_no_signal": []
+      },
+      "observations": [
+        {
+          "count_category": "missing_count",
+          "domain": "dna_product",
+          "n_independent_units": null,
+          "observation_id": "plant-cbe-on-target-conversion",
+          "signal_role": "context",
+          "source_locator": "Official indexed abstract: reported-conversion statement",
+          "status": "source_reports_signal"
+        }
+      ],
+      "source_url": "https://www.nature.com/articles/nbt.3811",
+      "stage": "plant",
+      "study_id": "plant-cbe-2017"
+    },
+    {
+      "observation_count": 1,
+      "observation_ids_by_count_category": {
+        "missing_count": [
+          "plant-cbe-genomewide-offtargets"
+        ],
+        "reported_count": [],
+        "reported_no_signal": []
+      },
+      "observations": [
+        {
+          "count_category": "missing_count",
+          "domain": "structural_dna",
+          "n_independent_units": null,
+          "observation_id": "plant-cbe-genomewide-offtargets",
+          "signal_role": "harm",
+          "source_locator": "Official indexed abstract: whole-genome sequencing results statement",
+          "status": "source_reports_signal"
+        }
+      ],
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/30819931/",
+      "stage": "plant",
+      "study_id": "plant-cbe-offtargets-2019"
+    },
+    {
+      "observation_count": 1,
+      "observation_ids_by_count_category": {
+        "missing_count": [
+          "rice-seedcoat-cbe-method"
+        ],
+        "reported_count": [],
+        "reported_no_signal": []
+      },
+      "observations": [
+        {
+          "count_category": "missing_count",
+          "domain": "dna_product",
+          "n_independent_units": null,
+          "observation_id": "rice-seedcoat-cbe-method",
+          "signal_role": "context",
+          "source_locator": "Official indexed abstract: chapter summary",
+          "status": "source_reports_signal"
+        }
+      ],
+      "source_url": "https://doi.org/10.1007/978-1-0716-1068-8_9",
+      "stage": "plant",
+      "study_id": "rice-seedcoat-cbe-2021"
+    }
+  ],
+  "risk_of_bias_score_emitted": false,
+  "schema": "baseevidence-plant-agriculture-rollup/1",
+  "status": "descriptive_plant_catalog_rollup_not_agronomic_or_field_efficacy_evidence",
+  "substitutes_for_environmental_control": false,
+  "totals": {
+    "addendum_entries": 3,
+    "correction_links": 1,
+    "denominator_gap_count_fields_undocumented": 12,
+    "observations_with_independent_unit_count": 0,
+    "observations_with_undocumented_independent_unit_count": 3,
+    "plant_observations": 3,
+    "plant_studies": 3,
+    "plant_study_ids": [
+      "plant-cbe-2017",
+      "plant-cbe-offtargets-2019",
+      "rice-seedcoat-cbe-2021"
+    ],
+    "reported_no_signal_observations": 0
+  }
+}

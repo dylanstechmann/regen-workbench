@@ -127,7 +127,7 @@ class PublicDeskTests(unittest.TestCase):
     def test_all_public_files_work_beneath_a_project_site_subdirectory(self):
         public.build(self.output, repo_root=ROOT, revision=REVISION)
         catalog = json.loads((self.output / "catalog.json").read_text(encoding="utf-8"))
-        self.assertEqual(catalog["count"], 28)
+        self.assertEqual(catalog["count"], 29)
         for path in self.output.rglob("*.html"):
             parser = Links()
             parser.feed(path.read_text(encoding="utf-8"))

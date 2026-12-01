@@ -298,7 +298,7 @@ class CrossProjectReceiptAdapterTests(unittest.TestCase):
             cpr.verify_intake_bundle(idx)
 
     # 8. Critical pin & catalog preservation checks
-    def test_pinned_domain_rollup_and_28_progress_cards_preserved(self):
+    def test_pinned_domain_rollup_and_29_progress_cards_preserved(self):
         actual_rollup_sha = hashlib.sha256(PINNED_DOMAIN_ROLLUP.read_bytes()).hexdigest()
         self.assertEqual(actual_rollup_sha, PINNED_DOMAIN_ROLLUP_SHA256)
 
@@ -307,8 +307,8 @@ class CrossProjectReceiptAdapterTests(unittest.TestCase):
             rc = progress.main([], repo_root=ROOT)
         self.assertEqual(rc, 0)
         report = json.loads(stdout.getvalue())
-        self.assertEqual(report["entry_count"], 28)
-        self.assertEqual(report["available_entry_count"], 28)
+        self.assertEqual(report["entry_count"], 29)
+        self.assertEqual(report["available_entry_count"], 29)
         self.assertEqual(report["artifact_failures"], {})
 
 

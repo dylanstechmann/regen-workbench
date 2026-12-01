@@ -101,7 +101,39 @@ class CatalogThreeStateTests(_TemporaryCatalogMixin, unittest.TestCase):
         self.assertEqual(
             card["availability"]["artifact_failures"], {"report": "pin_mismatch"}
         )
+        self.assertEqual(card["availability"]["state"], "pin_mismatch")
+        self.assertNotEqual(card["availability"]["state"], "unavailable")
         self.assertEqual(card["byte_verification"]["state"], "not_bytes_verified")
+        self.assertFalse(card["available"])
+        self.assertNotIn("result", card)
+
+        # Non-UTF-8 or oversized declared files are present but cannot be the reviewed
+        # version, so availability stays distinct from genuinely missing evidence.
+        for content in (b"\xff", b"x" * (progress.MAX_TEXT_BYTES + 1)):
+            with self.subTest(content=content[:1]):
+                self.report.write_bytes(content)
+                state = progress.catalog(self.root)["updates"][0]["availability"]["state"]
+                self.assertEqual(state, "pin_mismatch")
+
+        # Genuinely missing evidence stays "unavailable" and wins the mixed case.
+        second = self.root / "studies/demo/SECOND.md"
+        second.write_bytes(b"# Second fixture\n")
+        content = second.read_bytes()
+        self.document["updates"][0]["artifacts"].append({
+            "id": "second", "label": "Second", "path": "studies/demo/SECOND.md",
+            "sha256_lf_text": hashlib.sha256(content).hexdigest(),
+            "bytes_utf8_lf": len(content)})
+        self.save()
+        self.report.write_text("changed bytes", encoding="utf-8")
+        card = progress.catalog(self.root)["updates"][0]
+        self.assertEqual(card["availability"]["state"], "pin_mismatch")
+        second.unlink()
+        card = progress.catalog(self.root)["updates"][0]
+        self.assertEqual(
+            card["availability"]["artifact_failures"],
+            {"report": "pin_mismatch", "second": "missing"},
+        )
+        self.assertEqual(card["availability"]["state"], "unavailable")
 
     def test_offline_preflight_reports_the_three_states_explicitly(self):
         output = io.StringIO()

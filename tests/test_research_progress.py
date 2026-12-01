@@ -256,8 +256,8 @@ class ProgressTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
                 self.assertNotIn(b"\r", content)
         rows = progress._document(ROOT)
-        self.assertEqual(len(rows), 28)
-        self.assertEqual(sum(len(row["artifacts"]) for row in rows), 51)
+        self.assertEqual(len(rows), 29)
+        self.assertEqual(sum(len(row["artifacts"]) for row in rows), 52)
         expected_cards = {
             "habitat-water-collection": [("collection-report", "collection-30-cycles.json", 11403,
                 "b735a2ba78f3980db2193a302210e5cc0961c8b5391d08c7e0904930022b1dbe")],
@@ -288,6 +288,49 @@ class ProgressTests(unittest.TestCase):
                            artifact["bytes_utf8_lf"], artifact["sha256_lf_text"])
                           for artifact in row["artifacts"]]
                 self.assertEqual(actual, expected)
+
+    def test_plant_agriculture_boundary_card_pins_exact_study_bytes(self):
+        study = ROOT / "studies/plant-agriculture-boundary-2026-12-01"
+        content = (study / "plant-agriculture-rollup.json").read_bytes()
+        self.assertEqual(len(content), 8706)
+        self.assertEqual(hashlib.sha256(content).hexdigest(),
+                         "33c218d1abbd2c7f30a800bf0a78c8cfe6cb5cb39ebc21b159fbdb97debf8e1e")
+        self.assertNotIn(b"\r", content)
+        rows = progress._document(ROOT)
+        row = {entry["id"]: entry for entry in rows}["plant-agriculture-boundary"]
+        self.assertEqual(row["evidence_kind"], "source_inventory")
+        self.assertEqual(row["topic"], "Plant genome editing and agriculture")
+        self.assertEqual(
+            [(artifact["id"], artifact["path"].rsplit("/", 1)[-1],
+              artifact["bytes_utf8_lf"], artifact["sha256_lf_text"])
+             for artifact in row["artifacts"]],
+            [("plant-agriculture-rollup", "plant-agriculture-rollup.json", 8706,
+              "33c218d1abbd2c7f30a800bf0a78c8cfe6cb5cb39ebc21b159fbdb97debf8e1e")],
+        )
+        card = next(item for item in progress.catalog(ROOT)["updates"]
+                    if item["id"] == "plant-agriculture-boundary")
+        self.assertEqual(card["availability"], {"state": "available", "artifact_failures": {}})
+        self.assertEqual(card["artifact_integrity"], {"matched": 1, "declared": 1})
+        document = json.loads(content)
+        self.assertEqual(document["schema"], "baseevidence-plant-agriculture-rollup/1")
+        self.assertIs(document["descriptive_only"], True)
+        self.assertIs(document["confirmatory_claim_allowed"], False)
+        self.assertIs(document["agronomic_or_field_efficacy_established"], False)
+        self.assertIs(document["substitutes_for_environmental_control"], False)
+        self.assertEqual(document["totals"]["plant_studies"], 3)
+        self.assertEqual(document["totals"]["plant_observations"], 3)
+        self.assertEqual(document["count_categories"]["missing_count"]["observations"], 3)
+        self.assertEqual(document["count_categories"]["reported_count"]["observations"], 0)
+        self.assertEqual(document["count_categories"]["reported_no_signal"]["observations"], 0)
+        self.assertEqual(document["denominator_gaps"]["totals"]["undocumented_count_fields"], 12)
+        self.assertEqual(document["correction_linkage"]["correction_pmids"], ["40275090"])
+        self.assertEqual(
+            {entry["repository"] for entry in document["cross_repo_context"]},
+            {"habitat-resource-sandbox", "rural-florida-agriculture", "uniStemCourseSimulators"},
+        )
+        for entry in document["cross_repo_context"]:
+            self.assertIs(entry["link_only"], True)
+            self.assertIs(entry["content_imported"], False)
 
     def test_editing_inventory_counts_are_observations(self):
         card = next(item for item in progress.catalog(ROOT)["updates"]
