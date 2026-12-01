@@ -1,0 +1,322 @@
+{
+  "schema": "synthetic-farm-storm-sequence/1",
+  "scope": "simulation_only",
+  "below_grade_rooms": false,
+  "physical_operation_authorized": false,
+  "agronomic_claim_allowed": false,
+  "measured_field_performance": false,
+  "component": {
+    "component_manifest_sha256": "e295a1fd6c7e1519a96bbef4bf86736b5f6d16b393f0f9151eaa8df93b44c736",
+    "component_id": "BF-001",
+    "name": "OCE-CTL-01",
+    "revision": "r0"
+  },
+  "base_scenario": {
+    "name": "Synthetic elevated rural Florida humid storm-mode and solar-surplus fixture",
+    "version": "2026-11-29-florida-elevated-humid-storm-v2",
+    "schema_version": 2
+  },
+  "sequence": {
+    "input_sha256": "2a969e642d544ae60af68165c4a449e641b4bee2b4eb9f4c27c5838b3cc40fdf",
+    "day_count": 3,
+    "labels": [
+      "storm-day-1",
+      "storm-day-2",
+      "storm-day-3"
+    ]
+  },
+  "state_policy": "Each day deep-copies the base scenario and carries the previous day's final battery charge and water stock into battery.initial_charge_kwh and water.initial_stock_l; simulate_day defaults and base config bytes are unchanged.",
+  "backlog_policy": "Each day's own yard tasks are evaluated first in listed order against that day's curtailed solar with per-interval budgets deducted after each task; deferred unserved kWh then rolls into a FIFO backlog re-attempted on later days from any remaining interval surplus.",
+  "days": [
+    {
+      "day_index": 1,
+      "label": "storm-day-1",
+      "scenario_overrides": {
+        "makeup_outage": [
+          1140,
+          1320
+        ],
+        "grid_available_override": false,
+        "solar_override": false
+      },
+      "state_carry_in": {
+        "battery_charge_kwh": 80.5,
+        "water_stock_l": 40.0
+      },
+      "state_carry_out": {
+        "battery_charge_kwh": 80.5,
+        "water_stock_l": 12.0
+      },
+      "energy_summary": {
+        "solar_curtailed_kwh": 170.2,
+        "served_critical_kwh": 453.5,
+        "served_noncritical_kwh": 256.2,
+        "shed_critical_kwh": 26.5,
+        "shed_noncritical_kwh": 48.4,
+        "outage_intervals": 4
+      },
+      "water_summary": {
+        "recovered_l": 408.15,
+        "shortfall_l": 25.85,
+        "final_stock_l": 12.0,
+        "below_reserve_intervals": 9
+      },
+      "farm_report_sha256": "f42c674d763b38f8c7324174a31819ee50f1b8f710d84db55226218b69dbdcf8",
+      "conflicts": [],
+      "yard_tasks": [
+        {
+          "task_id": "storm-day1-loader-staging",
+          "role_class": "tracked-concept",
+          "component_id": "BF-001",
+          "zone": "dry-yard-staging-pad-A",
+          "charger_id": "yard-charger-1",
+          "window_minutes": [
+            600,
+            690
+          ],
+          "power_kw": 8.0,
+          "requested_kwh": 12.0,
+          "credited_kwh": 12.0,
+          "unserved_kwh": 0.0,
+          "fully_served_by_curtailed_solar": true,
+          "intervals": [
+            {
+              "interval_index": 10,
+              "start_minute": 600,
+              "end_minute": 660,
+              "grid_available": true,
+              "available_before_task_kwh": 41.2,
+              "requested_kwh": 8.0,
+              "credited_kwh": 8.0,
+              "unserved_kwh": 0.0,
+              "interval_remaining_curtailed_after_kwh": 33.2
+            },
+            {
+              "interval_index": 11,
+              "start_minute": 660,
+              "end_minute": 690,
+              "grid_available": true,
+              "available_before_task_kwh": 22.6,
+              "requested_kwh": 4.0,
+              "credited_kwh": 4.0,
+              "unserved_kwh": 0.0,
+              "interval_remaining_curtailed_after_kwh": 41.2
+            }
+          ],
+          "notes": "Synthetic BF-001 midday staging during the day-1 solar surplus"
+        },
+        {
+          "task_id": "storm-day1-afternoon-contrast",
+          "role_class": "tracked-concept",
+          "component_id": "BF-001",
+          "zone": "dry-yard-staging-pad-B",
+          "charger_id": "yard-charger-2",
+          "window_minutes": [
+            840,
+            900
+          ],
+          "power_kw": 6.0,
+          "requested_kwh": 6.0,
+          "credited_kwh": 0.0,
+          "unserved_kwh": 6.0,
+          "fully_served_by_curtailed_solar": false,
+          "intervals": [
+            {
+              "interval_index": 14,
+              "start_minute": 840,
+              "end_minute": 900,
+              "grid_available": true,
+              "available_before_task_kwh": 0.0,
+              "requested_kwh": 6.0,
+              "credited_kwh": 0.0,
+              "unserved_kwh": 6.0,
+              "interval_remaining_curtailed_after_kwh": 0.0
+            }
+          ],
+          "notes": "Synthetic 14:00-15:00 contrast task with zero curtailed solar on day 1; deferred into the day-2 backlog"
+        }
+      ],
+      "backlog": {
+        "opening_kwh": 0.0,
+        "recredited_kwh": 0.0,
+        "newly_deferred_kwh": 6.0,
+        "closing_kwh": 6.0,
+        "entries": []
+      }
+    },
+    {
+      "day_index": 2,
+      "label": "storm-day-2",
+      "scenario_overrides": {
+        "makeup_outage": null,
+        "grid_available_override": true,
+        "solar_override": false
+      },
+      "state_carry_in": {
+        "battery_charge_kwh": 80.5,
+        "water_stock_l": 12.0
+      },
+      "state_carry_out": {
+        "battery_charge_kwh": 80.5,
+        "water_stock_l": 30.0
+      },
+      "energy_summary": {
+        "solar_curtailed_kwh": 208.8,
+        "served_critical_kwh": 453.5,
+        "served_noncritical_kwh": 210.3,
+        "shed_critical_kwh": 26.5,
+        "shed_noncritical_kwh": 94.3,
+        "outage_intervals": 7
+      },
+      "water_summary": {
+        "recovered_l": 408.15,
+        "shortfall_l": 35.85,
+        "final_stock_l": 30.0,
+        "below_reserve_intervals": 24
+      },
+      "farm_report_sha256": "f26e3b8b670b7a4b5bbe2f84f6b0be3aa9c4cc06c462af34dad759927c7772c1",
+      "conflicts": [],
+      "yard_tasks": [],
+      "backlog": {
+        "opening_kwh": 6.0,
+        "recredited_kwh": 6.0,
+        "newly_deferred_kwh": 0.0,
+        "closing_kwh": 0.0,
+        "entries": [
+          {
+            "origin_day_index": 1,
+            "task_id": "storm-day1-afternoon-contrast",
+            "opening_owed_kwh": 6.0,
+            "recredited_kwh": 6.0,
+            "closing_owed_kwh": 0.0,
+            "intervals": [
+              {
+                "interval_index": 14,
+                "start_minute": 840,
+                "end_minute": 900,
+                "grid_available": false,
+                "available_before_task_kwh": 8.0,
+                "requested_kwh": 6.0,
+                "credited_kwh": 6.0,
+                "unserved_kwh": 0.0,
+                "interval_remaining_curtailed_after_kwh": 2.0
+              }
+            ]
+          }
+        ]
+      },
+      "yard_tasks_status": "missing"
+    },
+    {
+      "day_index": 3,
+      "label": "storm-day-3",
+      "scenario_overrides": {
+        "makeup_outage": null,
+        "grid_available_override": false,
+        "solar_override": false
+      },
+      "state_carry_in": {
+        "battery_charge_kwh": 80.5,
+        "water_stock_l": 30.0
+      },
+      "state_carry_out": {
+        "battery_charge_kwh": 80.5,
+        "water_stock_l": 30.0
+      },
+      "energy_summary": {
+        "solar_curtailed_kwh": 170.2,
+        "served_critical_kwh": 453.5,
+        "served_noncritical_kwh": 256.2,
+        "shed_critical_kwh": 26.5,
+        "shed_noncritical_kwh": 48.4,
+        "outage_intervals": 4
+      },
+      "water_summary": {
+        "recovered_l": 408.15,
+        "shortfall_l": 17.85,
+        "final_stock_l": 30.0,
+        "below_reserve_intervals": 24
+      },
+      "farm_report_sha256": "4d384f4a0a21de779b2e952fbebbfede40650af098919d7ff6ea9480fadddbf4",
+      "conflicts": [],
+      "yard_tasks": [
+        {
+          "task_id": "storm-day3-loader-recovery-staging",
+          "role_class": "tracked-concept",
+          "component_id": "BF-001",
+          "zone": "dry-yard-staging-pad-A",
+          "charger_id": "yard-charger-1",
+          "window_minutes": [
+            600,
+            690
+          ],
+          "power_kw": 8.0,
+          "requested_kwh": 12.0,
+          "credited_kwh": 12.0,
+          "unserved_kwh": 0.0,
+          "fully_served_by_curtailed_solar": true,
+          "intervals": [
+            {
+              "interval_index": 10,
+              "start_minute": 600,
+              "end_minute": 660,
+              "grid_available": true,
+              "available_before_task_kwh": 41.2,
+              "requested_kwh": 8.0,
+              "credited_kwh": 8.0,
+              "unserved_kwh": 0.0,
+              "interval_remaining_curtailed_after_kwh": 33.2
+            },
+            {
+              "interval_index": 11,
+              "start_minute": 660,
+              "end_minute": 690,
+              "grid_available": true,
+              "available_before_task_kwh": 22.6,
+              "requested_kwh": 4.0,
+              "credited_kwh": 4.0,
+              "unserved_kwh": 0.0,
+              "interval_remaining_curtailed_after_kwh": 41.2
+            }
+          ],
+          "notes": "Synthetic BF-001 recovery-day staging with an empty opening backlog"
+        }
+      ],
+      "backlog": {
+        "opening_kwh": 0.0,
+        "recredited_kwh": 0.0,
+        "newly_deferred_kwh": 0.0,
+        "closing_kwh": 0.0,
+        "entries": []
+      }
+    }
+  ],
+  "totals": {
+    "day_count": 3,
+    "solar_curtailed_kwh": 549.2,
+    "shed_critical_kwh": 79.5,
+    "shed_noncritical_kwh": 191.1,
+    "yard_requested_kwh": 30.0,
+    "yard_credited_kwh": 24.0,
+    "yard_unserved_kwh": 6.0,
+    "backlog_recredited_kwh": 6.0,
+    "newly_deferred_kwh": 6.0,
+    "final_backlog_kwh": 0.0,
+    "final_battery_charge_kwh": 80.5,
+    "final_water_stock_l": 30.0,
+    "yard_task_records_missing": [
+      {
+        "day_index": 2,
+        "label": "storm-day-2"
+      }
+    ],
+    "yard_totals_complete": false
+  },
+  "assumptions": [
+    "Synthetic multi-day storm-sequence bookkeeping only; no actuator, hardware control, or field authorization.",
+    "Battery charge and water stock carry between days; solar, grid outages, task powers and all reserves remain invented software inputs.",
+    "Deferred yard energy is descriptive bookkeeping; it reserves no equipment, labor or real energy and cannot double-count curtailed solar.",
+    "Equipment manifest supplies pinned synthetic identity only; construction energy allowances remain in the OCE ledger.",
+    "No agronomic, food-safety, storm-certification, site-suitability, or performance claim is made or implied."
+  ]
+}

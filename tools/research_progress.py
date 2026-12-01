@@ -23,6 +23,11 @@ KINDS = {
 MAX_TEXT_BYTES = 1_000_000
 ID = re.compile(r"[a-z0-9][a-z0-9-]{1,79}")
 
+# A declared study file that exists and is readable but cannot be the reviewed
+# version (bytes differ, are not UTF-8 text, or exceed the text limit) is a
+# pin mismatch, not an unavailable artifact.
+_PRESENT_BUT_WRONG_BYTES = frozenset({"pin_mismatch", "invalid_utf8", "too_large"})
+
 
 def _text(value, maximum=2000):
     if not isinstance(value, str) or not value.strip() or len(value) > maximum:
@@ -135,17 +140,34 @@ def catalog(repo_root, catalog_path=None):
     repo_root = Path(repo_root)
     cards = []
     for row in _document(repo_root, catalog_path):
-        errors = list(_artifact_failures(repo_root, row["artifacts"]))
+        failures = _artifact_failures(repo_root, row["artifacts"])
+        matched = len(row["artifacts"]) - len(failures)
+        declared = len(row["artifacts"])
         card = {key: row[key] for key in ["id", "title", "topic", "updated_on", "evidence_kind"]}
-        card.update(evidence_label=KINDS[row["evidence_kind"]], available=not errors)
-        card["artifact_integrity"] = {
-            "matched": len(row["artifacts"]) - len(errors),
-            "declared": len(row["artifacts"]),
+        card.update(evidence_label=KINDS[row["evidence_kind"]], available=not failures)
+        card["artifact_integrity"] = {"matched": matched, "declared": declared}
+        # Three explicit, separate states. An unavailable artifact is never byte-verified,
+        # and byte verification is never scientific review.
+        card["byte_verification"] = {
+            "state": "bytes_verified" if not failures else "not_bytes_verified",
+            "matched": matched,
+            "declared": declared,
+        }
+        if not failures:
+            availability_state = "available"
+        elif all(reason in _PRESENT_BUT_WRONG_BYTES for reason in failures.values()):
+            availability_state = "pin_mismatch"
+        else:
+            availability_state = "unavailable"
+        card["availability"] = {
+            "state": availability_state,
+            "artifact_failures": failures,
         }
         card["scientific_review"] = "unrecorded_in_catalog"
-        if errors:
-            card.update(title="Progress entry needs review", unavailable_artifact_ids=errors,
-                        message="Files changed or are unavailable. This summary is withheld until its catalog is reviewed.")
+        if failures:
+            card.update(title="Progress entry needs review", unavailable_artifact_ids=list(failures),
+                        message="Files changed or are unavailable. This summary is withheld until the artifact pins are reconciled. "
+                                "Byte verification did not pass; scientific review remains a separate, unrecorded step.")
         else:
             card.update({key: row[key] for key in ["result", "boundary", "next_step"]})
             card["artifacts"] = [{"id": a["id"], "label": a["label"],
@@ -154,7 +176,9 @@ def catalog(repo_root, catalog_path=None):
                 for a in row["artifacts"]]
         cards.append(card)
     return {"updates": cards, "count": len(cards),
-            "boundary": "File matching checks integrity of the curated local version; it does not establish biological validity or human benefit."}
+            "boundary": "File matching checks integrity of the curated local version; it does not establish biological validity or human benefit. "
+                        "Byte verification, artifact availability and scientific review are recorded as separate states: an unavailable artifact is "
+                        "never byte-verified, and byte verification is not scientific review."}
 
 
 def artifact_file(repo_root, update_id, artifact_id, catalog_path=None):
@@ -187,11 +211,18 @@ def main(argv=None, *, repo_root=ROOT):
         failures = _artifact_failures(repo_root, row["artifacts"])
         if failures:
             failures_by_entry[row["id"]] = failures
+    verified_count = len(rows) - len(failures_by_entry)
     report = {
         "entry_count": len(rows),
-        "available_entry_count": len(rows) - len(failures_by_entry),
+        "available_entry_count": verified_count,
+        "bytes_verified_entry_count": verified_count,
+        "unavailable_entry_count": len(failures_by_entry),
         "unavailable_entries": {entry: list(failures) for entry, failures in failures_by_entry.items()},
         "artifact_failures": failures_by_entry,
+        "scientific_review": "not_established_by_this_tool",
+        "confirmatory_claim_allowed": False,
+        "boundary": "Entry counts describe local byte and pin verification and artifact availability only. "
+                    "An unavailable artifact is never counted as byte-verified, and scientific review is not established by this tool.",
     }
     print(json.dumps(report, indent=2))
     return 1 if failures_by_entry else 0

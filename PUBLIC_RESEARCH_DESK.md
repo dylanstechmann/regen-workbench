@@ -62,6 +62,16 @@ paths or contents in the report. An invalid or empty catalog returns 2
 with an explicit error. The audit writes no files. Matching pins establish
 local file integrity, and scientific review remains a separate step.
 
+The report labels the three states separately: `bytes_verified_entry_count`
+counts entries whose declared bytes and pins were verified,
+`unavailable_entries` and `artifact_failures` describe missing or unavailable
+evidence, and `scientific_review` is always `not_established_by_this_tool` with
+`confirmatory_claim_allowed: false`. An unavailable artifact is never counted as
+byte-verified. The local Desk cards and the built public edition carry the same
+three states as separate labeled lines (`byte_verification`, `availability` and
+`scientific_review`), so a missing artifact can never read as a verified zero or
+as scientifically reviewed.
+
 From this repository, supply an exact public source commit and a new output
 directory. The builder deliberately never overwrites an existing directory.
 
@@ -145,6 +155,14 @@ python3 -B tools/compare_progress.py "$previous_catalog" tools/data/research-pro
 
 The command matches stable entry and artifact IDs and reports old and new values.
 Reordering entries or files has no effect. A changed SHA-256 identifies a new
-text pin even when the summary still reads the same. The comparison reads only
-the two supplied catalogs. The public site builder separately verifies the
-linked files when creating a snapshot.
+text pin even when the summary still reads the same. By default the comparison reads only
+the two supplied catalogs.
+
+Availability-state note (2026-12-01): the local Desk cards now label
+`availability.state` as `available`, `pin_mismatch` when every failing declared
+file is present but cannot be the reviewed version (`pin_mismatch`,
+`invalid_utf8` or `too_large`), or `unavailable` when evidence is genuinely
+missing, unreadable or unsafe-path. A card that mixes a byte mismatch with
+missing evidence reports `unavailable`; per-artifact reasons stay in
+`artifact_failures`, and `byte_verification` remains a separate state that a
+pin-mismatched card never satisfies.

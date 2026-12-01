@@ -418,8 +418,8 @@ class Wave4PinPreservationTests(unittest.TestCase):
             rc = progress.main([], repo_root=ROOT)
         self.assertEqual(rc, 0)
         report = json.loads(stdout.getvalue())
-        self.assertEqual(report["entry_count"], 28)
-        self.assertEqual(report["available_entry_count"], 28)
+        self.assertEqual(report["entry_count"], 29)
+        self.assertEqual(report["available_entry_count"], 29)
         self.assertEqual(report["artifact_failures"], {})
 
     def test_previous_study_index_still_verifies(self):

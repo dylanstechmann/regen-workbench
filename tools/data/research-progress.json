@@ -694,6 +694,25 @@
           "bytes_utf8_lf": 27129
         }
       ]
+    },
+    {
+      "id": "plant-agriculture-boundary",
+      "title": "Plant base-editing records stay a descriptive boundary",
+      "topic": "Plant genome editing and agriculture",
+      "updated_on": "2026-12-01",
+      "evidence_kind": "source_inventory",
+      "result": "The plant rollup counts 3 studies, 3 observations and 0 documented independent-unit counts (3 missing_count, 0 reported, 0 reported no-signal); 12 addendum count fields are undocumented, and 1 correction link (PMID 40275090) is carried as an identifier only.",
+      "boundary": "Descriptive catalog arithmetic over abstract-only indexed metadata. A missing denominator stays null and is never coerced to zero or treated as an independent sample. Cross-repository references are link-only. No agronomic, yield, field-efficacy or environmental-control conclusion; no guide design, protocol or dose.",
+      "next_step": "Trace the undocumented plant denominators to their sources and record full-text and correction review before any field-trial interpretation.",
+      "artifacts": [
+        {
+          "id": "plant-agriculture-rollup",
+          "label": "Inspect the plant-agriculture rollup",
+          "path": "studies/plant-agriculture-boundary-2026-12-01/plant-agriculture-rollup.json",
+          "sha256_lf_text": "33c218d1abbd2c7f30a800bf0a78c8cfe6cb5cb39ebc21b159fbdb97debf8e1e",
+          "bytes_utf8_lf": 8706
+        }
+      ]
     }
   ]
 }

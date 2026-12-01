@@ -1,0 +1,654 @@
+{
+  "concentration_ladder_policy": {
+    "anchor_citation": "Gerndt et al., 2020 (whole-cell Ca2+ EC50)",
+    "compound": "TPC2-A1-P",
+    "ec50_anchor_sd_uM": 1.9,
+    "ec50_anchor_uM": 10.5,
+    "ladder_uM": [
+      1.05,
+      105.0
+    ],
+    "upper_end_status": "exploratory_pending_solubility_cytotoxicity_gate"
+  },
+  "descriptive_per_scenario_counts": {
+    "interpretation": "Descriptive per-scenario counts only. Nested designs reuse observations, within-system replicates are correlated, and scenarios reuse common random numbers; records are not independent observations and are never pooled across scenarios or summarized with Wilson intervals.",
+    "paired_washout_scenarios": [
+      {
+        "by_system": {
+          "MNT-1": {
+            "matched_pairs": 2,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 2,
+              "reduced": 2
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 2,
+            "unevaluable_within_shared_pairs": 0
+          },
+          "synthetic_donor_1": {
+            "matched_pairs": 2,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 2,
+              "reduced": 2
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 2,
+            "unevaluable_within_shared_pairs": 0
+          },
+          "synthetic_donor_2": {
+            "matched_pairs": 0,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 0,
+              "reduced": 0
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 0,
+            "unevaluable_within_shared_pairs": 0
+          }
+        },
+        "observed_pairs_by_design": {
+          "full": 9,
+          "minimal": 4,
+          "reduced": 4
+        },
+        "pairs_in_any_design": 9,
+        "scenario_id": "ratio_1_00",
+        "shared_evaluable_pairs": 4,
+        "true_synthetic_ratio": 1.0,
+        "unevaluable_within_shared_pairs": 0
+      },
+      {
+        "by_system": {
+          "MNT-1": {
+            "matched_pairs": 2,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 2,
+              "reduced": 2
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 2,
+            "unevaluable_within_shared_pairs": 0
+          },
+          "synthetic_donor_1": {
+            "matched_pairs": 2,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 2,
+              "reduced": 2
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 2,
+            "unevaluable_within_shared_pairs": 0
+          },
+          "synthetic_donor_2": {
+            "matched_pairs": 0,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 0,
+              "reduced": 0
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 0,
+            "unevaluable_within_shared_pairs": 0
+          }
+        },
+        "observed_pairs_by_design": {
+          "full": 9,
+          "minimal": 4,
+          "reduced": 4
+        },
+        "pairs_in_any_design": 9,
+        "scenario_id": "ratio_1_25",
+        "shared_evaluable_pairs": 4,
+        "true_synthetic_ratio": 1.25,
+        "unevaluable_within_shared_pairs": 0
+      },
+      {
+        "by_system": {
+          "MNT-1": {
+            "matched_pairs": 2,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 2,
+              "reduced": 2
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 2,
+            "unevaluable_within_shared_pairs": 0
+          },
+          "synthetic_donor_1": {
+            "matched_pairs": 2,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 2,
+              "reduced": 2
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 2,
+            "unevaluable_within_shared_pairs": 0
+          },
+          "synthetic_donor_2": {
+            "matched_pairs": 0,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 0,
+              "reduced": 0
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 0,
+            "unevaluable_within_shared_pairs": 0
+          }
+        },
+        "observed_pairs_by_design": {
+          "full": 9,
+          "minimal": 4,
+          "reduced": 4
+        },
+        "pairs_in_any_design": 9,
+        "scenario_id": "ratio_1_50",
+        "shared_evaluable_pairs": 4,
+        "true_synthetic_ratio": 1.5,
+        "unevaluable_within_shared_pairs": 0
+      },
+      {
+        "by_system": {
+          "MNT-1": {
+            "matched_pairs": 2,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 2,
+              "reduced": 2
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 2,
+            "unevaluable_within_shared_pairs": 0
+          },
+          "synthetic_donor_1": {
+            "matched_pairs": 2,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 2,
+              "reduced": 2
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 2,
+            "unevaluable_within_shared_pairs": 0
+          },
+          "synthetic_donor_2": {
+            "matched_pairs": 0,
+            "observed_pairs_by_design": {
+              "full": 3,
+              "minimal": 0,
+              "reduced": 0
+            },
+            "pairs_in_any_design": 3,
+            "shared_evaluable_pairs": 0,
+            "unevaluable_within_shared_pairs": 0
+          }
+        },
+        "observed_pairs_by_design": {
+          "full": 9,
+          "minimal": 4,
+          "reduced": 4
+        },
+        "pairs_in_any_design": 9,
+        "scenario_id": "ratio_2_00",
+        "shared_evaluable_pairs": 4,
+        "true_synthetic_ratio": 2.0,
+        "unevaluable_within_shared_pairs": 0
+      }
+    ],
+    "pooled_statistics_reported": false,
+    "strata_reporting_audit": {
+      "audit_schema": "iris-strata-reporting-audit/1",
+      "isotope_readout_retained": true,
+      "per_scenario_counts": [
+        {
+          "by_system": {
+            "MNT-1": {
+              "evaluable": 2,
+              "missing": 0,
+              "total_strata_records": 2,
+              "unevaluable": 0
+            },
+            "synthetic_donor_1": {
+              "evaluable": 1,
+              "missing": 0,
+              "total_strata_records": 2,
+              "unevaluable": 1
+            },
+            "synthetic_donor_2": {
+              "evaluable": 0,
+              "missing": 2,
+              "total_strata_records": 2,
+              "unevaluable": 0
+            }
+          },
+          "compound_arm": "KT-939_vs_thiamidol_synthetic",
+          "count_semantics": "descriptive_within_single_scenario_only_missing_not_coerced_to_zero_no_scenario_pooling_no_wilson_intervals",
+          "counts": {
+            "evaluable": 3,
+            "missing": 2,
+            "total_strata_records": 6,
+            "unevaluable": 1
+          },
+          "missing_reasons": {
+            "uncollected_in_reduced_stratum": 1,
+            "unmeasured_donor_stratum": 1
+          },
+          "scenario_id": "kt939_thiamidol_ratio_1_50_boundary",
+          "status_entries": {
+            "evaluable": [
+              {
+                "record_id": "s1-mnt1-r0",
+                "replicate": 0,
+                "system": "MNT-1"
+              },
+              {
+                "record_id": "s1-mnt1-r1",
+                "replicate": 1,
+                "system": "MNT-1"
+              },
+              {
+                "record_id": "s1-d1-r0",
+                "replicate": 0,
+                "system": "synthetic_donor_1"
+              }
+            ],
+            "missing": [
+              {
+                "missing_reason": "uncollected_in_reduced_stratum",
+                "record_id": "s1-d2-r0",
+                "replicate": 0,
+                "system": "synthetic_donor_2"
+              },
+              {
+                "missing_reason": "unmeasured_donor_stratum",
+                "record_id": "s1-d2-r1",
+                "replicate": 1,
+                "system": "synthetic_donor_2"
+              }
+            ],
+            "unevaluable": [
+              {
+                "exclusion_reason": "insufficient_post_withdrawal_timepoints",
+                "old_fraction_retained": true,
+                "record_id": "s1-d1-r1",
+                "replicate": 1,
+                "system": "synthetic_donor_1"
+              }
+            ]
+          },
+          "unevaluable_exclusion_reasons": {
+            "insufficient_post_withdrawal_timepoints": 1
+          }
+        },
+        {
+          "by_system": {
+            "MNT-1": {
+              "evaluable": 2,
+              "missing": 0,
+              "total_strata_records": 3,
+              "unevaluable": 1
+            },
+            "synthetic_donor_1": {
+              "evaluable": 0,
+              "missing": 1,
+              "total_strata_records": 2,
+              "unevaluable": 1
+            }
+          },
+          "compound_arm": "TPC2-A1-P_synthetic",
+          "count_semantics": "descriptive_within_single_scenario_only_missing_not_coerced_to_zero_no_scenario_pooling_no_wilson_intervals",
+          "counts": {
+            "evaluable": 2,
+            "missing": 1,
+            "total_strata_records": 5,
+            "unevaluable": 2
+          },
+          "missing_reasons": {
+            "deferred_pending_solubility_cytotoxicity_gate": 1
+          },
+          "scenario_id": "tpc2_a1_p_ladder_1_05_to_105uM_exploratory",
+          "status_entries": {
+            "evaluable": [
+              {
+                "record_id": "s2-mnt1-1_05uM-r0",
+                "replicate": 0,
+                "system": "MNT-1"
+              },
+              {
+                "record_id": "s2-mnt1-10_5uM-r1",
+                "replicate": 1,
+                "system": "MNT-1"
+              }
+            ],
+            "missing": [
+              {
+                "missing_reason": "deferred_pending_solubility_cytotoxicity_gate",
+                "record_id": "s2-d1-105uM-r1",
+                "replicate": 1,
+                "system": "synthetic_donor_1"
+              }
+            ],
+            "unevaluable": [
+              {
+                "exclusion_reason": "solubility_cytotoxicity_gate_trip_at_105uM_exploratory_upper_end",
+                "old_fraction_retained": true,
+                "record_id": "s2-mnt1-105uM-r2",
+                "replicate": 2,
+                "system": "MNT-1"
+              },
+              {
+                "exclusion_reason": "failed_qc_lcms_spike_recovery_out_of_range",
+                "old_fraction_retained": true,
+                "record_id": "s2-d1-31_5uM-r0",
+                "replicate": 0,
+                "system": "synthetic_donor_1"
+              }
+            ]
+          },
+          "unevaluable_exclusion_reasons": {
+            "failed_qc_lcms_spike_recovery_out_of_range": 1,
+            "solubility_cytotoxicity_gate_trip_at_105uM_exploratory_upper_end": 1
+          }
+        },
+        {
+          "by_system": {
+            "MNT-1": {
+              "evaluable": 1,
+              "missing": 0,
+              "total_strata_records": 1,
+              "unevaluable": 0
+            },
+            "synthetic_donor_1": {
+              "evaluable": 0,
+              "missing": 0,
+              "total_strata_records": 2,
+              "unevaluable": 2
+            },
+            "synthetic_donor_2": {
+              "evaluable": 0,
+              "missing": 1,
+              "total_strata_records": 1,
+              "unevaluable": 0
+            }
+          },
+          "compound_arm": "KT-939_vs_thiamidol_synthetic",
+          "count_semantics": "descriptive_within_single_scenario_only_missing_not_coerced_to_zero_no_scenario_pooling_no_wilson_intervals",
+          "counts": {
+            "evaluable": 1,
+            "missing": 1,
+            "total_strata_records": 4,
+            "unevaluable": 2
+          },
+          "missing_reasons": {
+            "uncollected_primary_donor_stratum": 1
+          },
+          "scenario_id": "paired_washout_qc_and_uncollected_controls",
+          "status_entries": {
+            "evaluable": [
+              {
+                "record_id": "s3-mnt1-r0",
+                "replicate": 0,
+                "system": "MNT-1"
+              }
+            ],
+            "missing": [
+              {
+                "missing_reason": "uncollected_primary_donor_stratum",
+                "record_id": "s3-d2-r0",
+                "replicate": 0,
+                "system": "synthetic_donor_2"
+              }
+            ],
+            "unevaluable": [
+              {
+                "exclusion_reason": "failed_qc_cell_viability_below_threshold",
+                "old_fraction_retained": true,
+                "record_id": "s3-d1-r0",
+                "replicate": 0,
+                "system": "synthetic_donor_1"
+              },
+              {
+                "exclusion_reason": "insufficient_post_withdrawal_timepoints",
+                "old_fraction_retained": true,
+                "record_id": "s3-d1-r1",
+                "replicate": 1,
+                "system": "synthetic_donor_1"
+              }
+            ]
+          },
+          "unevaluable_exclusion_reasons": {
+            "failed_qc_cell_viability_below_threshold": 1,
+            "insufficient_post_withdrawal_timepoints": 1
+          }
+        }
+      ],
+      "scenario_count": 3,
+      "source_fixture_schema": "iris-strata-reporting-fixture/1",
+      "status_carriage": {
+        "count_semantics": "descriptive_within_single_scenario_only_missing_not_coerced_to_zero_no_scenario_pooling_no_wilson_intervals",
+        "missing_never_coerced_to_zero": true,
+        "per_scenario": [
+          {
+            "scenario_id": "kt939_thiamidol_ratio_1_50_boundary",
+            "statuses": {
+              "evaluable": {
+                "count": 3,
+                "entries": [
+                  {
+                    "record_id": "s1-mnt1-r0",
+                    "replicate": 0,
+                    "system": "MNT-1"
+                  },
+                  {
+                    "record_id": "s1-mnt1-r1",
+                    "replicate": 1,
+                    "system": "MNT-1"
+                  },
+                  {
+                    "record_id": "s1-d1-r0",
+                    "replicate": 0,
+                    "system": "synthetic_donor_1"
+                  }
+                ]
+              },
+              "missing": {
+                "count": 2,
+                "entries": [
+                  {
+                    "missing_reason": "uncollected_in_reduced_stratum",
+                    "record_id": "s1-d2-r0",
+                    "replicate": 0,
+                    "system": "synthetic_donor_2"
+                  },
+                  {
+                    "missing_reason": "unmeasured_donor_stratum",
+                    "record_id": "s1-d2-r1",
+                    "replicate": 1,
+                    "system": "synthetic_donor_2"
+                  }
+                ]
+              },
+              "unevaluable": {
+                "count": 1,
+                "entries": [
+                  {
+                    "exclusion_reason": "insufficient_post_withdrawal_timepoints",
+                    "old_fraction_retained": true,
+                    "record_id": "s1-d1-r1",
+                    "replicate": 1,
+                    "system": "synthetic_donor_1"
+                  }
+                ]
+              }
+            },
+            "total_strata_records": 6
+          },
+          {
+            "scenario_id": "tpc2_a1_p_ladder_1_05_to_105uM_exploratory",
+            "statuses": {
+              "evaluable": {
+                "count": 2,
+                "entries": [
+                  {
+                    "record_id": "s2-mnt1-1_05uM-r0",
+                    "replicate": 0,
+                    "system": "MNT-1"
+                  },
+                  {
+                    "record_id": "s2-mnt1-10_5uM-r1",
+                    "replicate": 1,
+                    "system": "MNT-1"
+                  }
+                ]
+              },
+              "missing": {
+                "count": 1,
+                "entries": [
+                  {
+                    "missing_reason": "deferred_pending_solubility_cytotoxicity_gate",
+                    "record_id": "s2-d1-105uM-r1",
+                    "replicate": 1,
+                    "system": "synthetic_donor_1"
+                  }
+                ]
+              },
+              "unevaluable": {
+                "count": 2,
+                "entries": [
+                  {
+                    "exclusion_reason": "solubility_cytotoxicity_gate_trip_at_105uM_exploratory_upper_end",
+                    "old_fraction_retained": true,
+                    "record_id": "s2-mnt1-105uM-r2",
+                    "replicate": 2,
+                    "system": "MNT-1"
+                  },
+                  {
+                    "exclusion_reason": "failed_qc_lcms_spike_recovery_out_of_range",
+                    "old_fraction_retained": true,
+                    "record_id": "s2-d1-31_5uM-r0",
+                    "replicate": 0,
+                    "system": "synthetic_donor_1"
+                  }
+                ]
+              }
+            },
+            "total_strata_records": 5
+          },
+          {
+            "scenario_id": "paired_washout_qc_and_uncollected_controls",
+            "statuses": {
+              "evaluable": {
+                "count": 1,
+                "entries": [
+                  {
+                    "record_id": "s3-mnt1-r0",
+                    "replicate": 0,
+                    "system": "MNT-1"
+                  }
+                ]
+              },
+              "missing": {
+                "count": 1,
+                "entries": [
+                  {
+                    "missing_reason": "uncollected_primary_donor_stratum",
+                    "record_id": "s3-d2-r0",
+                    "replicate": 0,
+                    "system": "synthetic_donor_2"
+                  }
+                ]
+              },
+              "unevaluable": {
+                "count": 2,
+                "entries": [
+                  {
+                    "exclusion_reason": "failed_qc_cell_viability_below_threshold",
+                    "old_fraction_retained": true,
+                    "record_id": "s3-d1-r0",
+                    "replicate": 0,
+                    "system": "synthetic_donor_1"
+                  },
+                  {
+                    "exclusion_reason": "insufficient_post_withdrawal_timepoints",
+                    "old_fraction_retained": true,
+                    "record_id": "s3-d1-r1",
+                    "replicate": 1,
+                    "system": "synthetic_donor_1"
+                  }
+                ]
+              }
+            },
+            "total_strata_records": 4
+          }
+        ],
+        "statuses": [
+          "evaluable",
+          "unevaluable",
+          "missing"
+        ],
+        "statuses_distinct": true,
+        "unevaluable_keeps_exclusion_reason": true,
+        "unevaluable_keeps_old_fraction": true
+      }
+    },
+    "wilson_intervals_reported": false
+  },
+  "downstream_consumers": [
+    "regen-workbench/research-desk",
+    "humanoid-robotics/inert-lab-custody"
+  ],
+  "evidence_gap_matrix_sha256": "8ca4c4adc376c886256806d39aa78e94068d2d26353990b5fa484edd8d5ea9d7",
+  "guardrails": {
+    "human_intervention_authorized": false,
+    "isotope_readout_field": "old_fraction",
+    "isotope_readout_mandatory": true,
+    "owner_wet_lab_gates_pending": true,
+    "pooled_statistics_reported": false,
+    "robot_custody_scope": "evidence_and_inert_barcode_logistics_only",
+    "scientific_review": "not_established_by_this_tool",
+    "wilson_intervals_reported": false
+  },
+  "human_intervention_authorized": false,
+  "input_pins": {
+    "evidence_gap_matrix_path": "research/evidence-gap-matrix.md",
+    "evidence_gap_matrix_sha256": "8ca4c4adc376c886256806d39aa78e94068d2d26353990b5fa484edd8d5ea9d7",
+    "paired_washout_assumptions_sha256": "c16af9c21afaea313eb5bead6d229f67eb7c3e42b98c1e69378d19c81dc9ef3f",
+    "paired_washout_receipt_sha256": "1d148ac8e49a084824f42fedce94dfd74e1d621ce5d569e12329999ada575082",
+    "paired_washout_results_sha256": "15b93eb9598093d710c57f0074604968c39dd5fecc1f778e75523a8d2ad3a11d",
+    "paired_washout_run_dir": "analysis/washout-paired-design-simulation-run-2026-11-15",
+    "strata_fixture_path": "analysis/strata-reporting-fixture.json",
+    "strata_fixture_sha256": "c4571e17852ba2775b478118ab6b42440d6c17e6c7a6cf7e5e3e01a59e2aa974"
+  },
+  "isotope_readout_mandatory": true,
+  "owner_wet_lab_gates_pending": true,
+  "paired_washout_receipt_sha256": "1d148ac8e49a084824f42fedce94dfd74e1d621ce5d569e12329999ada575082",
+  "paired_washout_verification": {
+    "assumptions_verified": true,
+    "designs_per_scenario": 3,
+    "isotope_readout_mandatory": true,
+    "outputs_verified": 2,
+    "receipt_schema": "washout-paired-design-simulation-receipt/2",
+    "required_readouts": [
+      "total",
+      "old_fraction",
+      "compound"
+    ],
+    "scenario_count": 4,
+    "scenario_design_counts_separate": true,
+    "sources_verified": 4,
+    "unknown_decision_statuses": 0
+  },
+  "project": "iris-color-without-contacts",
+  "robot_custody_scope": "evidence_and_inert_barcode_logistics_only",
+  "schema": "iris-color-without-contacts/desk-receipt/1",
+  "scientific_review": "not_established_by_this_tool",
+  "strata_fixture_sha256": "c4571e17852ba2775b478118ab6b42440d6c17e6c7a6cf7e5e3e01a59e2aa974",
+  "synthetic_only": true
+}
