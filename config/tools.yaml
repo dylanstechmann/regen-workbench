@@ -57,6 +57,14 @@ capabilities:
     pipelines: [nextflow locally; start Docker-based nf-core containers from the host]
   genomics_annotation:
     remote: [regen ensembl; ClinVar, gnomAD via their REST APIs from notebooks]
+  virtual_cell_foundation_models:
+    registry: config/foundation-models.json
+    cli_catalog_and_routing: [regen models catalog, regen models route, regen models check]
+    opt_in_endpoint_cli: [regen cellgemma validate, regen cellgemma predict]
+    cataloged_models: [google/cellgemma-e4b, ArcInstitute/state ST-Tahoe, ArcInstitute/state SE-600M, ArcInstitute/stack Stack-Large-Aligned, tahoebio/Tahoe-x1, mlbio-epfl/LUNA, vandijklab/cell2sentence C2S-Scale]
+    unified_hosted_providers: [NVIDIA BioNeMo NIM OpenFold3, NVIDIA BioNeMo NIM Boltz-2, JapanFold OpenFold3, OMTX hosted bio API watch]
+    remote_execution: Opt-in CLI only (reads already-injected process env vars CELLGEMMA_ENDPOINT_URL, NVIDIA_API_KEY, OMTX_API_KEY, JAPANFOLD_API_KEY; never opens .env; never executed via MCP or Research Desk browser POST).
+    evidence_tier_ceiling: in_silico_or_synthetic_only
 
 fold_routing:
   designed_or_orphan_monomer: esmfold
@@ -99,6 +107,8 @@ mcp:
   resources:
     - uri: regen://config/tools.yaml
       description: This capability map (read-only)
+    - uri: regen://config/foundation-models.json
+      description: Read-only virtual-cell and structural foundation-model registry (no remote model execution)
     - uri: regen://data/provenance
       description: Listing of provenance receipt files; append filename to read individual receipts
   security:

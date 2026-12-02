@@ -73,6 +73,50 @@ hosted trial terms, NVIDIA Community Model License, upstream MIT license,
 input/output retention, quota/cost, and input sensitivity. Do not paste the
 rotated key into chat or write it into a request, fixture, receipt, or manifest.
 
+### Virtual-cell foundation models & OMTX scope
+
+`config/foundation-models.json` (read via `regen models catalog|route|check`,
+MCP resource `regen://config/foundation-models.json`, and Desk `GET /api/foundation-models`)
+catalogs seven virtual-cell / single-cell / spatial foundation models alongside
+hosted structural providers, without bundling weights or enabling MCP/browser execution:
+
+- **Google CellGemma (`google/cellgemma-e4b`):** Apache-2.0 (`license_review_required: true`);
+  Gemma 4 E4B (8B total / ~4.5B effective params, 16K context, Stage 1 residual
+  DEG LM + Stage 2 dataset-specific `ExpressionDecoders`). Quantized or SGLang
+  local serving can fit 16 GB VRAM; opt-in CLI `regen cellgemma predict` reads
+  ONLY explicit process env vars (`CELLGEMMA_ENDPOINT_URL`, plus `NVIDIA_API_KEY`
+  for `nvidia_nim` or `OMTX_API_KEY` for `omtx`), refuses redirects and non-HTTPS
+  remote URLs (allowing `http://127.0.0.1` / `http://localhost` ONLY for
+  `local_sglang`), and never reads `.env`.
+- **Arc Institute State (`ST-Tahoe`, `SE-600M`) & Stack (`Stack-Large-Aligned`):**
+  Cataloged link-and-route only under **Arc Research Institute Non-Commercial
+  Licenses** (`license_review_required: true`). `SE-600M` fits local 16 GB
+  inference; `ST-Tahoe` and `Stack-Large-Aligned` are tight or better run on
+  short-lived cloud GPUs after reviewing non-commercial terms.
+- **Tahoe-x1 (`tahoebio/Tahoe-x1`: `Tx1-70M`, `Tx1-1B`, `Tx1-3B`):** Apache-2.0
+  weights (`license_review_required: true`); pretrained on Tahoe-100M (largely
+  cancer cell lines, requiring primary non-transformed cell controls and
+  Bemis-Murcko scaffold-split holdouts). `Tx1-70M`/`1B` fit 16 GB VRAM; `3B`
+  requires quantization or cloud GPU.
+- **LUNA (`mlbio-epfl/LUNA`):** MIT code; **verify each checkpoint's specific
+  weight card** (e.g. `CC BY-ND 4.0`, `license_review_required: true`) before
+  reuse. Modest spatial ROIs fit 16 GB VRAM; reconstructed 2D/3D coordinates
+  never replace histology or measured vascular/oxygen gradients.
+- **C2S-Scale (`vandijklab/cell2sentence`: Gemma-2-2B / 27B, Pythia-1b-pt):**
+  Apache-2.0 code / `CC-BY-4.0` weights plus **Gemma Terms of Use**
+  (`license_review_required: true`). `Pythia-1b-pt` and `2B` fit 16 GB VRAM;
+  `27B` requires cloud GPU.
+- **OMTX (`omtx.ai`):** `OMTX_API_KEY` is tracked as process-env presence only
+  (`configured_not_verified: true`, `provider_key_registered_endpoint_planned`)
+  for sequence-based ligand screening (e.g. LULA) and potential future hosted
+  CellGemma/structural endpoints. Review commercial API terms, retention, and
+  cost before any live call; never paste credentials into chat, repos, or receipts.
+
+All virtual-cell and structural outputs remain bounded at
+`in_silico_or_synthetic_only` (`confirmatory_claim_allowed: false`,
+`clinical_or_cosmetic_intervention_authorized: false`,
+`scientific_review: not_established_by_this_tool`).
+
 ## Google Cloud, on purpose
 
 AI Pro **5 TB Drive** is for files, not GPUs.

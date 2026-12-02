@@ -20,6 +20,10 @@ from pathlib import Path
 from typing import Any
 
 CONFIG_DIR = Path(os.environ.get("REGEN_ROOT", "/lab")).resolve() / "workbench" / "config"
+if not CONFIG_DIR.is_dir():
+    _LOCAL_CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
+    if _LOCAL_CONFIG_DIR.is_dir():
+        CONFIG_DIR = _LOCAL_CONFIG_DIR
 DATA_DIR = Path(os.environ.get("REGEN_DATA", Path(os.environ.get("REGEN_ROOT", "/lab")).resolve() / "data"))
 
 PROTOCOL_VERSION = "2025-11-25"
@@ -660,6 +664,17 @@ def _list_resources() -> list[dict[str, Any]]:
             "mimeType": "text/yaml",
         },
         {
+            "uri": "regen://config/foundation-models.json",
+            "name": "Virtual-cell & structural foundation-model catalog",
+            "description": (
+                "Read-only JSON registry of virtual-cell, spatial, and hosted "
+                "structural models with 16 GB VRAM vs hosted routes, license "
+                "review gates, required negative controls, and "
+                "in_silico_or_synthetic_only boundaries (never executes remote models)."
+            ),
+            "mimeType": "application/json",
+        },
+        {
             "uri": "regen://data/provenance",
             "name": "Provenance receipts",
             "description": (
@@ -683,6 +698,24 @@ def _read_resource(uri: str) -> dict[str, Any]:
         if len(text) > MAX_OUTPUT_CHARS:
             text = text[:MAX_OUTPUT_CHARS] + "\n# [truncated]"
         return {"contents": [{"uri": uri, "text": text, "mimeType": "text/yaml"}]}
+
+    if uri == "regen://config/foundation-models.json":
+        catalog_json = CONFIG_DIR / "foundation-models.json"
+        if not catalog_json.is_file():
+            return {
+                "contents": [
+                    {
+                        "uri": uri,
+                        "text": json.dumps({"error": "foundation-models.json not found"}),
+                        "mimeType": "application/json",
+                    }
+                ]
+            }
+        with catalog_json.open(encoding="utf-8", errors="replace") as handle:
+            text = handle.read(MAX_OUTPUT_CHARS + 1)
+        if len(text) > MAX_OUTPUT_CHARS:
+            text = text[:MAX_OUTPUT_CHARS] + "\n[truncated]"
+        return {"contents": [{"uri": uri, "text": text, "mimeType": "application/json"}]}
 
     if uri == "regen://data/provenance":
         provenance_dir = DATA_DIR / "provenance"

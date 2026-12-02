@@ -117,6 +117,95 @@ async function api(path, data) {
   return result;
 }
 function current() { return workspace.blueprints.find(b => b.id === selected); }
+let foundationModelState = null;
+function renderFoundationModels() {
+  const container = $('#models-records');
+  if (!container) return;
+  container.replaceChildren();
+  const state = foundationModelState;
+  const providerStrip = $('#models-provider-status');
+  if (!state) {
+    if (providerStrip) providerStrip.replaceChildren();
+    container.append(el('p', 'Open Models & tools or click Refresh models to load the read-only catalog.', 'empty'));
+    return;
+  }
+  if ($('#models-boundary') && state.epistemic_boundary) {
+    $('#models-boundary').textContent = `${state.epistemic_boundary} (confirmatory_claim_allowed=false; clinical_or_cosmetic_intervention_authorized=false; scientific_review=${state.scientific_review}).`;
+  }
+  if (providerStrip) {
+    providerStrip.replaceChildren();
+    for (const info of Object.values(state.provider_readiness || {})) {
+      const label = info.configured ? `${info.env_var}: configured (not verified)` : `${info.env_var}: not set`;
+      providerStrip.append(badge(label, info.configured ? 'partial' : ''));
+    }
+  }
+  const area = $('#models-area')?.value || '';
+  const repo = $('#models-repo')?.value || '';
+  const category = $('#models-category')?.value || '';
+  const models = (state.models || []).filter(model =>
+    (!area || (model.research_desk_areas || []).includes(area))
+    && (!repo || (model.target_portfolio_repos || []).includes(repo))
+    && (!category || model.category === category)
+  );
+  if ($('#models-count')) $('#models-count').textContent = state.total_count ? String(state.total_count) : '';
+  if (!models.length) {
+    container.append(el('p', 'No cataloged models match the current area, repo, or category filters.', 'empty'));
+    return;
+  }
+  for (const model of models) {
+    const card = el('article', null, 'model-bench-card');
+    const heading = el('div', null, 'model-bench-card-heading');
+    const statusCls = model.integration_status === 'live_cli_adapter' ? 'complete' : 'partial';
+    heading.append(el('h3', model.name), badge(model.integration_status.replaceAll('_', ' '), statusCls));
+    const tags = el('div', null, 'status-strip');
+    tags.append(badge(model.evidence_tier_ceiling, 'unreviewed'), badge(model.category.replaceAll('_', ' ')));
+    if (model.license_review_required) tags.append(badge('License review required', 'web'));
+    card.append(heading, tags);
+    card.append(el('p', `${model.organization} · ${model.upstream_id} · ${model.modality.replaceAll('_', ' ')}`, 'model-bench-id'));
+    card.append(el('p', model.architecture));
+    card.append(el('p', model.domain_notes, 'boundary'));
+    card.append(el('p', `License: ${model.license}`, 'boundary'));
+    card.append(el('p', `16 GB VRAM fit: ${model.local_16gb_vram_fit} · Routes: ${(model.provider_routes || []).join(', ')} · CLI: ${model.cli_entrypoint || 'catalog/route only'}`, 'model-bench-metric'));
+    card.append(el('p', `Research areas: ${(model.research_desk_areas || []).join(', ')} · Repos: ${(model.target_portfolio_repos || []).join(', ')}`, 'boundary'));
+    if (Array.isArray(model.required_negative_controls) && model.required_negative_controls.length) {
+      card.append(el('h4', 'Required negative controls'));
+      const list = el('ul');
+      for (const control of model.required_negative_controls) list.append(el('li', control));
+      card.append(list);
+    }
+    if (Array.isArray(model.urls) && model.urls.length) {
+      const links = el('div', null, 'row model-bench-links');
+      for (const url of model.urls) links.append(safeLink(url, url));
+      card.append(links);
+    }
+    container.append(card);
+  }
+}
+async function refreshFoundationModels() {
+  const button = $('#refresh-models');
+  if (button) button.disabled = true;
+  try {
+    const result = await api('/api/foundation-models');
+    foundationModelState = result;
+    const areaSelect = $('#models-area');
+    const repoSelect = $('#models-repo');
+    if (areaSelect) {
+      const prev = areaSelect.value;
+      areaSelect.replaceChildren(new Option('All research areas', ''));
+      for (const area of result.available_areas || []) areaSelect.append(new Option(area, area));
+      areaSelect.value = [...areaSelect.options].some(o => o.value === prev) ? prev : '';
+    }
+    if (repoSelect) {
+      const prev = repoSelect.value;
+      repoSelect.replaceChildren(new Option('All portfolio repos', ''));
+      for (const repo of result.available_repos || []) repoSelect.append(new Option(repo, repo));
+      repoSelect.value = [...repoSelect.options].some(o => o.value === prev) ? prev : '';
+    }
+    renderFoundationModels();
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
 const researchTemplates = {
   question: {question:'',scope:'Species or model, exact source groups, and observed interval.',claim_boundary:'What this question could and could not establish.',hypotheses:[{id:'h1',prediction:'Prediction that would favor the first explanation.',falsifier:'Observation that would count against it.'},{id:'h2',prediction:'A different measurable prediction for a competing explanation.',falsifier:'Observation that would count against it.'}],source_refs:[]},
   dataset_card: {citation:'',source_url:'',access_status:'public_open',license:'',scope:'Data provenance and intended comparison.',species_or_model:'',stage_or_interval:'',data_granularity:'unknown',files:[{path:'replace-with-exact-relative-filename.csv',format:'csv',sha256:null,rows:null}],unit_hierarchy:[{level:'replace-with-source-unit-level',kind:'donor, embryo, culture, or source-defined group',source_field:'exact source column or not reported',identity_status:'not_reported'}],independent_unit_level:'not_reported',observed_quantities:[],groups:[],missingness:'Describe source-reported missingness or state not reported.',exclusions:'Describe recorded exclusions or state not reported.'},
@@ -1187,6 +1276,7 @@ function renderCampaignRuns() {
 $$('[data-tab]').forEach(button => button.addEventListener('click',task(async () => {
   switchTab(button.dataset.tab);
   if (activeTab === 'progress') await refreshProgress();
+  if (button.dataset.tab === 'models') await refreshFoundationModels();
   if (button.dataset.tab === 'model-bench') await refreshModelBench();
   if (button.dataset.tab === 'study-design') await loadResearchRecords(0);
 })));
@@ -1216,6 +1306,10 @@ $('#passing-only').addEventListener('change',renderChemistry);
 $('#refresh-experiments').addEventListener('click',task(refreshExperiments));
 $('#refresh-progress').addEventListener('click',task(refreshProgress));
 $('#progress-topic').addEventListener('change',renderProgress);
+if ($('#refresh-models')) $('#refresh-models').addEventListener('click',task(refreshFoundationModels));
+if ($('#models-area')) $('#models-area').addEventListener('change',renderFoundationModels);
+if ($('#models-repo')) $('#models-repo').addEventListener('change',renderFoundationModels);
+if ($('#models-category')) $('#models-category').addEventListener('change',renderFoundationModels);
 $('#refresh-model-bench').addEventListener('click',task(refreshModelBench));
 $('#chemistry-run').addEventListener('change',task(async event => {
   const area = selected, loaded = await getRun(event.target.value);

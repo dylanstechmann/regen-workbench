@@ -18,6 +18,11 @@ Examples:
   regen fold-japanfold submit --fasta examples/ubiquitin-1ubq.fasta --out data/structures/openfold3/ubiquitin-run
   regen fold-nvidia predict examples/openfold3-nvidia-1ubq.json --out data/structures/openfold3/nvidia-run
   regen boltz2 predict REQUEST.json --out data/structures/boltz2/NEW_DIR
+  regen models catalog --area dental
+  regen models route --task "senolytic perturbation screen" --tissue gingiva
+  regen models check
+  regen cellgemma validate examples/cellgemma-senescence-gingival-screen.json
+  regen cellgemma predict examples/cellgemma-senescence-gingival-screen.json --provider local_sglang --out data/virtual_cells/cellgemma/NEW_DIR
   regen biohub resources --out data/provenance/biohub/resources
   regen biohub collection COLLECTION_UUID --out data/provenance/biohub/collection
   regen compare-structures data/structures/reference.cif data/structures/prediction.cif
@@ -1249,6 +1254,22 @@ def cmd_boltz2(argv: list[str]) -> None:
         raise SystemExit(status)
 
 
+def cmd_models(argv: list[str]) -> None:
+    from regen_foundation_models import main as models_main
+
+    status = models_main(argv)
+    if status:
+        raise SystemExit(status)
+
+
+def cmd_cellgemma(argv: list[str]) -> None:
+    from regen_cellgemma import main as cellgemma_main
+
+    status = cellgemma_main(argv)
+    if status:
+        raise SystemExit(status)
+
+
 def cmd_biohub(argv: list[str]) -> None:
     from regen_cellxgene import main as biohub_main
 
@@ -1304,6 +1325,8 @@ COMMANDS = {
     "fold-nvidia": cmd_fold_nvidia,
     "biohub": cmd_biohub,
     "boltz2": cmd_boltz2,
+    "models": cmd_models,
+    "cellgemma": cmd_cellgemma,
     "compare-structures": cmd_compare_structures,
     "dock-vina": cmd_dock_vina,
     "install-gnina": cmd_install_gnina,

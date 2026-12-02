@@ -161,6 +161,21 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   Individual provider failures yield partial results. Interruptions and
   failures remain visible. History is paginated across all runs for the current
   blueprint. Exports include all persisted runs and their available artifacts.
+- **Models & tools (read-only catalog):** reads `config/foundation-models.json`
+  via `GET /api/foundation-models` (optional `?area=...&repo=...&category=...&status=...`)
+  and displays 7 cataloged virtual-cell / single-cell / spatial foundation models
+  (Google CellGemma E4B, Arc State ST/SE, Arc Stack, Tahoe-x1, EPFL LUNA,
+  C2S-Scale) alongside 4 structural/hosted providers (NVIDIA BioNeMo NIM
+  OpenFold3 and Boltz-2, JapanFold OpenFold3, and OMTX bio API watch). The UI
+  shows boolean process-environment readiness (`configured_not_verified: true`)
+  without ever reading `.env`, exposing credential values, or allowing browser
+  POST model execution. Every entry carries `license_review_required: true`,
+  explicit required negative controls, 16 GB VRAM vs hosted routing notes, and
+  `evidence_tier_ceiling: in_silico_or_synthetic_only`
+  (`confirmatory_claim_allowed: false`,
+  `clinical_or_cosmetic_intervention_authorized: false`,
+  `scientific_review: not_established_by_this_tool`). Opt-in CellGemma endpoint
+  requests run strictly from the CLI (`regen cellgemma validate` / `predict`).
 - **Experiments:** discover `experiment.json` records beneath `studies/`, validate
   each against the shared schema and declared local artifact hashes, then display
   its question, model system, independent-unit metadata, assay endpoint/units,

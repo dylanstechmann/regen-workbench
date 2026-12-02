@@ -1,0 +1,552 @@
+{
+  "clinical_or_cosmetic_intervention_authorized": false,
+  "confirmatory_claim_allowed": false,
+  "disclaimer": "AI-assisted personal hobby and learning foundation-model catalog for regen-workbench. No model weights are bundled in git, no model inference is auto-invoked by MCP or the Research Desk browser UI, and all cataloged virtual-cell, spatial, and structural predictions are bounded to in_silico_or_synthetic_only hypotheses requiring wet-lab negative controls and independent license review.",
+  "epistemic_boundary": "in_silico_or_synthetic_only — virtual-cell perturbation outputs, single-cell embeddings, spatial reconstructions, and biomolecular structure/affinity predictions are computational hypotheses only. They never establish biological efficacy, safety, rejuvenation, clinical benefit, or cosmetic intervention authorization.",
+  "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+  "hardware_baseline": {
+    "assumed_ram_gb": 64,
+    "assumed_vram_gb": 16,
+    "notes": "16 GB VRAM fits quantized or compact local inference (e.g. CellGemma E4B quantized/SGLang, SE-600M, Tx1-70M/1B, C2S-Scale 1B/2B, modest LUNA ROIs); larger checkpoints or multi-chain co-folding offload to opt-in hosted APIs (NVIDIA NIM, JapanFold, OMTX watch) or manual cloud GPUs."
+  },
+  "models": [
+    {
+      "architecture": "Gemma 4 E4B (8B total / ~4.5B effective params, 16K context, ~20K human protein-coding gene tokens; Stage 1 residual DEG LM + Stage 2 dataset-specific ExpressionDecoders)",
+      "category": "virtual_cell_foundation_model",
+      "cli_entrypoint": "regen cellgemma",
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Primary virtual-cell perturbation screen across regenerative medicine/anti-aging (regen-workbench, geroscience-compound-atlas, base-editing-evidence), bioprinting tissue maturation (bioprinting-workbench), and cosmetic/miniorgan targets (anagen hair follicle, iris-color-without-contacts iris stroma/RPE, regen-workbench dental gingiva/PDL/tooth).",
+      "env_vars": [
+        "CELLGEMMA_ENDPOINT_URL",
+        "NVIDIA_API_KEY",
+        "OMTX_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "cellgemma-e4b",
+      "integration_status": "request_schema_ready_opt_in_endpoint",
+      "license": "Apache-2.0",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "feasible_quantized_or_sglang",
+      "modality": "single_cell_perturbation_and_residual_deg_lm",
+      "name": "Google CellGemma (google/cellgemma-e4b)",
+      "organization": "Google DeepMind",
+      "provider_routes": [
+        "local_sglang",
+        "nvidia_bionemo_nim_watch",
+        "omtx_watch",
+        "huggingface_weights"
+      ],
+      "required_negative_controls": [
+        "Non-senescent inflammatory specificity control (GSE164241 gingival periodontitis vs healthy donors)",
+        "Matched vehicle/DMSO or non-targeting CRISPR sgRNA perturbation baseline",
+        "Donor-held-out cross-validation preventing same-donor leakage across Stage 2 ExpressionDecoders",
+        "Lineage and cell-identity preservation panel guarding against dedifferentiation or cytotoxicity artifacts"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "nanomedicine",
+        "organoids",
+        "organs",
+        "reprogramming",
+        "senescence",
+        "tissues"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "base-editing-evidence",
+        "bioprinting-workbench",
+        "geroscience-compound-atlas",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "google/cellgemma-e4b",
+      "urls": [
+        "https://huggingface.co/google/cellgemma-e4b"
+      ]
+    },
+    {
+      "architecture": "Cell-set perturbation transition model (ST-Tahoe) predicting post-perturbation single-cell state distributions across CRISPR and small-molecule chemical perturbations",
+      "category": "virtual_cell_foundation_model",
+      "cli_entrypoint": null,
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Cataloged for cell-set chemical and CRISPR perturbation transition hypotheses across geroscience compounds, base-editing target checks, dental/gingival screens, and cosmetic follicle/iris cellular state transitions.",
+      "env_vars": [],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "arc-state-st",
+      "integration_status": "cataloged_link_and_route_only",
+      "license": "Arc Research Institute State Model Non-Commercial License (review required)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "tight_inference_only_or_cloud_gpu",
+      "modality": "cell_set_perturbation_transition",
+      "name": "Arc Institute State — ST (State Transition)",
+      "organization": "Arc Institute",
+      "provider_routes": [
+        "huggingface_weights",
+        "cloud_gpu_manual"
+      ],
+      "required_negative_controls": [
+        "Non-targeting CRISPR guide and vehicle/DMSO unperturbed cell-set baselines",
+        "Held-out cell-line and primary-donor split verifying generalization beyond cancer cell lines",
+        "Non-senescent inflammatory gene-set control (GSE164241) for SASP/senescence readouts"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "organoids",
+        "reprogramming",
+        "senescence"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "base-editing-evidence",
+        "geroscience-compound-atlas",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "ArcInstitute/state (ST-Tahoe)",
+      "urls": [
+        "https://github.com/ArcInstitute/state",
+        "https://huggingface.co/arcinstitute/ST-Tahoe"
+      ]
+    },
+    {
+      "architecture": "Batch-corrected unperturbed single-cell embedding manifold model (SE-600M) projecting transcriptomic profiles into a shared representation space",
+      "category": "virtual_cell_foundation_model",
+      "cli_entrypoint": null,
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Cataloged for cross-donor tissue-identity mapping across gingival/PDL atlases, bioprinted organoid maturation, hair-follicle niches (anagen), and ocular/iris cell references without substituting for donor-grouped statistical baselines.",
+      "env_vars": [],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "arc-state-se",
+      "integration_status": "cataloged_link_and_route_only",
+      "license": "Arc Research Institute State Model Non-Commercial License (review required)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "feasible_16gb_inference",
+      "modality": "single_cell_embedding_manifold",
+      "name": "Arc Institute State — SE (State Embedding)",
+      "organization": "Arc Institute",
+      "provider_routes": [
+        "huggingface_weights",
+        "local_gpu_manual"
+      ],
+      "required_negative_controls": [
+        "Linear PCA / highly-variable-gene baseline comparator on identical donor-grouped splits",
+        "Batch/chemistry confound check (e.g. Cell Ranger / sequencing platform separation)",
+        "Cross-cohort sign concordance audit (GSE164241 vs GSE173078)"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "organoids",
+        "organs",
+        "reprogramming",
+        "senescence",
+        "tissues"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "bioprinting-workbench",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "ArcInstitute/state (arcinstitute/SE-600M)",
+      "urls": [
+        "https://github.com/ArcInstitute/state",
+        "https://huggingface.co/arcinstitute/SE-600M"
+      ]
+    },
+    {
+      "architecture": "Tabular-attention encoder-decoder (Stack-Large-Aligned) enabling zero-shot in-context learning over cell-by-gene matrix chunks",
+      "category": "virtual_cell_foundation_model",
+      "cli_entrypoint": null,
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Cataloged for few-shot in-context single-cell matrix queries across reprogramming fate trajectories, organoid identity checks, periodontal/tooth niches, and hair-follicle microenvironments.",
+      "env_vars": [],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "arc-stack",
+      "integration_status": "cataloged_link_and_route_only",
+      "license": "Arc Research Institute Stack Model Non-Commercial License (review required)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "cloud_gpu_recommended_for_large_chunks",
+      "modality": "tabular_in_context_single_cell_matrix",
+      "name": "Arc Institute Stack (arcinstitute/Stack-Large-Aligned)",
+      "organization": "Arc Institute",
+      "provider_routes": [
+        "huggingface_weights",
+        "cloud_gpu_manual"
+      ],
+      "required_negative_controls": [
+        "Label-shuffled in-context prompt null test verifying genuine conditioning over memorization",
+        "Donor-grouped out-of-distribution holdout split",
+        "Pseudobulk donor-level regression baseline comparator"
+      ],
+      "research_desk_areas": [
+        "dental",
+        "exploratory",
+        "organoids",
+        "reprogramming",
+        "senescence",
+        "tissues"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "base-editing-evidence",
+        "bioprinting-workbench",
+        "regen-workbench"
+      ],
+      "upstream_id": "ArcInstitute/stack (arcinstitute/Stack-Large-Aligned)",
+      "urls": [
+        "https://github.com/ArcInstitute/stack",
+        "https://huggingface.co/arcinstitute/Stack-Large-Aligned"
+      ]
+    },
+    {
+      "architecture": "Single-cell transformer family (Tx1-70M, Tx1-1B, Tx1-3B) pretrained on Tahoe-100M (100M+ drug-perturbed single-cell profiles) for joint gene, cell, and compound representations",
+      "category": "virtual_cell_foundation_model",
+      "cli_entrypoint": null,
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Cataloged for drug-perturbation hypothesis generation linking geroscience-compound-atlas scaffold splits, nanomedicine cargo screening, dental inflammation panels, and topical/cosmetic compound screening in anagen and iris-color-without-contacts.",
+      "env_vars": [],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "tahoe-x1",
+      "integration_status": "cataloged_link_and_route_only",
+      "license": "Apache-2.0",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "tx1_70m_1b_feasible_3b_quantized_or_cloud",
+      "modality": "drug_perturbation_single_cell_foundation",
+      "name": "Tahoe-x1 (tahoebio/Tahoe-x1: Tx1-70M / Tx1-1B / Tx1-3B)",
+      "organization": "Tahoe Therapeutics",
+      "provider_routes": [
+        "huggingface_weights",
+        "local_gpu_manual",
+        "cloud_gpu_manual"
+      ],
+      "required_negative_controls": [
+        "Bemis-Murcko scaffold-split holdout compounds preventing analog leakage",
+        "DMSO/vehicle perturbation null and general-cytotoxicity vs selective-senolysis comparator",
+        "Primary non-transformed human cell-context audit (Tahoe-100M is predominantly cancer cell lines)"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "nanomedicine",
+        "reprogramming",
+        "senescence"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "geroscience-compound-atlas",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "tahoebio/Tahoe-x1",
+      "urls": [
+        "https://github.com/tahoebio/Tahoe-x1",
+        "https://huggingface.co/tahoebio/Tahoe-x1"
+      ]
+    },
+    {
+      "architecture": "PyTorch diffusion + attention model reconstructing 2D/3D spatial tissue architecture from dissociated scRNA-seq conditioned on spatial priors (e.g. MERFISH)",
+      "category": "virtual_cell_foundation_model",
+      "cli_entrypoint": null,
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Cataloged for spatial niche hypotheses in bioprinting-workbench vascularized constructs, organoids, organs, dental cementum-PDL-bone interfaces, and anagen hair-follicle dermal-papilla architecture.",
+      "env_vars": [],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "luna-epfl",
+      "integration_status": "cataloged_link_and_route_only",
+      "license": "MIT (code) / verify specific weight card (e.g. CC BY-ND 4.0)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "feasible_16gb_for_modest_rois_or_cloud",
+      "modality": "spatial_tissue_reconstruction_diffusion",
+      "name": "LUNA — Location reconstrUction using geNerative Ai (mlbio-epfl/LUNA)",
+      "organization": "EPFL MLBio (Maria Brbić lab)",
+      "provider_routes": [
+        "github_source_manual",
+        "cloud_gpu_manual"
+      ],
+      "required_negative_controls": [
+        "Spatial-coordinate permutation null control",
+        "Held-out physical MERFISH/Visium tissue sections verifying neighborhood recovery",
+        "Direct histology/imaging requirement — generative spatial reconstruction never substitutes for measured tissue architecture"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "organoids",
+        "organs",
+        "tissues"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "bioprinting-workbench",
+        "regen-workbench"
+      ],
+      "upstream_id": "mlbio-epfl/LUNA",
+      "urls": [
+        "https://github.com/mlbio-epfl/LUNA"
+      ]
+    },
+    {
+      "architecture": "Rank-ordered 'cell sentence' transcriptomic LLM family (C2S-Scale-Gemma-2-2B / 27B, Pythia-1b-pt) trained on >57M cells plus biological text",
+      "category": "virtual_cell_foundation_model",
+      "cli_entrypoint": null,
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Cataloged for natural-language-conditioned single-cell interpretation and perturbation hypothesis drafting across senescence, reprogramming, organoids, bioprinting, dental gingiva/PDL, and cosmetic hair/iris research tracks.",
+      "env_vars": [],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "c2s-scale",
+      "integration_status": "cataloged_link_and_route_only",
+      "license": "Apache-2.0 (code) / CC-BY-4.0 weights (+ Gemma Terms of Use)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "2b_pythia_1b_feasible_27b_cloud_only",
+      "modality": "cell_sentence_transcriptomic_llm",
+      "name": "C2S-Scale (vandijklab/cell2sentence: Gemma-2-2B / 27B, Pythia-1b-pt)",
+      "organization": "van Dijk Lab (Yale) + Google Research/DeepMind",
+      "provider_routes": [
+        "huggingface_weights",
+        "local_gpu_manual",
+        "cloud_gpu_manual"
+      ],
+      "required_negative_controls": [
+        "Gene-rank-shuffled cell-sentence null prompt test",
+        "Non-senescent inflammatory specificity control (GSE164241 periodontitis vs healthy)",
+        "Donor-grouped held-out evaluation and prompt-paraphrase stability check"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "organoids",
+        "organs",
+        "reprogramming",
+        "senescence",
+        "tissues"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "bioprinting-workbench",
+        "geroscience-compound-atlas",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "vandijklab/cell2sentence",
+      "urls": [
+        "https://github.com/vandijklab/cell2sentence",
+        "https://huggingface.co/vandijklab"
+      ]
+    },
+    {
+      "architecture": "Hosted NVIDIA BioNeMo NIM OpenFold3 preview supporting protein, RNA, DNA, and small-molecule ligand complex structure prediction via opt-in CLI adapter (regen fold-nvidia)",
+      "category": "structural_or_hosted_provider",
+      "cli_entrypoint": "regen fold-nvidia",
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Unified Desk visibility for existing opt-in hosted OpenFold3 CLI adapter; offloads large complex co-folding beyond 16 GB local VRAM across geroscience targets, base-editing enzymes, and cosmetic/dental receptor hypotheses.",
+      "env_vars": [
+        "NVIDIA_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "nvidia-openfold3",
+      "integration_status": "live_cli_adapter",
+      "license": "Apache-2.0 (OpenFold3) / NVIDIA BioNeMo NIM hosted terms (review required)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "hosted_api_offloads_vram_or_optional_local_profile",
+      "modality": "biomolecular_complex_structure_prediction",
+      "name": "NVIDIA BioNeMo NIM OpenFold3 (openfold/openfold3)",
+      "organization": "NVIDIA / OpenFold Consortium",
+      "provider_routes": [
+        "nvidia_bionemo_nim"
+      ],
+      "required_negative_controls": [
+        "Fetch experimental PDB or AlphaFold DB structure first (regen pdb / regen afdb)",
+        "Quantitative chain-RMSD and interface-contact check via regen compare-structures",
+        "Inactive-ligand or non-interacting-partner decoy check (co-folding is not binding affinity)"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "nanomedicine",
+        "reprogramming",
+        "senescence",
+        "tissues"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "base-editing-evidence",
+        "geroscience-compound-atlas",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "openfold/openfold3",
+      "urls": [
+        "https://build.nvidia.com/openfold/openfold3"
+      ]
+    },
+    {
+      "architecture": "Hosted NVIDIA BioNeMo NIM Boltz-2 co-folding and affinity-surrogate adapter via opt-in CLI (regen boltz2, strict one-protein / zero-or-one-ligand subset)",
+      "category": "structural_or_hosted_provider",
+      "cli_entrypoint": "regen boltz2",
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Unified Desk visibility for existing opt-in hosted Boltz-2 CLI adapter supporting ligand-binding structural hypotheses across geroscience compounds, nanomedicine payloads, dental/periodontal targets, and topical/ocular cosmetic ligands.",
+      "env_vars": [
+        "NVIDIA_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "nvidia-boltz2",
+      "integration_status": "live_cli_adapter",
+      "license": "MIT (upstream Boltz-2) / NVIDIA Community Model License & NIM terms (review required)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "hosted_api_offloads_vram",
+      "modality": "biomolecular_structure_and_affinity_surrogate",
+      "name": "NVIDIA BioNeMo NIM Boltz-2 (mit/boltz2)",
+      "organization": "NVIDIA / MIT Jameel Clinic & Recursion",
+      "provider_routes": [
+        "nvidia_bionemo_nim"
+      ],
+      "required_negative_controls": [
+        "Independently labeled known-active and known-inactive control ligands (not decoys alone)",
+        "Native experimental PDB reference pose comparison",
+        "Explicit boundary: predicted affinity is not measured IC50, Ki, or Kd"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "nanomedicine",
+        "senescence"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "geroscience-compound-atlas",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "mit/boltz2",
+      "urls": [
+        "https://build.nvidia.com/mit/boltz2"
+      ]
+    },
+    {
+      "architecture": "Hosted JapanFold OpenFold3 adapter via opt-in CLI (regen fold-japanfold) for protein, RNA, and DNA complexes (small-molecule ligands rejected by upstream route)",
+      "category": "structural_or_hosted_provider",
+      "cli_entrypoint": "regen fold-japanfold",
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Unified Desk visibility for existing opt-in JapanFold polymer-folding CLI adapter covering nucleic-acid/protein complexes in genome-editing, bioprinting matrix proteins, organoids, and dental enamel/matrix proteins.",
+      "env_vars": [
+        "JAPANFOLD_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "japanfold-openfold3",
+      "integration_status": "live_cli_adapter",
+      "license": "Apache-2.0 (OpenFold3) / JapanFold hosted API terms (review required)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "hosted_api_offloads_vram",
+      "modality": "polymer_complex_structure_prediction",
+      "name": "JapanFold OpenFold3 (openfold3)",
+      "organization": "JapanFold / OpenFold Consortium",
+      "provider_routes": [
+        "japanfold_hosted_api"
+      ],
+      "required_negative_controls": [
+        "Fetch experimental PDB or AlphaFold DB structure first",
+        "Non-interacting partner sequence control and regen compare-structures RMSD audit",
+        "Explicit small-molecule ligand exclusion boundary"
+      ],
+      "research_desk_areas": [
+        "dental",
+        "exploratory",
+        "organoids",
+        "organs",
+        "reprogramming",
+        "tissues"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "base-editing-evidence",
+        "bioprinting-workbench",
+        "regen-workbench"
+      ],
+      "upstream_id": "openfold3",
+      "urls": [
+        "https://japanfold.com/"
+      ]
+    },
+    {
+      "architecture": "Hosted OMTX bio API watch (omtx.ai: sequence-based ligand screening such as LULA plus potential future hosted CellGemma or structural endpoints configured via OMTX_API_KEY)",
+      "category": "structural_or_hosted_provider",
+      "cli_entrypoint": "regen cellgemma",
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Tracks registered OMTX provider key readiness (environment presence only, never verified automatically) for future hosted virtual-cell or ligand-screening endpoints across geroscience, nanomedicine, dental, and cosmetic tracks.",
+      "env_vars": [
+        "OMTX_API_KEY",
+        "CELLGEMMA_ENDPOINT_URL"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "omtx-hosted-bio",
+      "integration_status": "provider_key_registered_endpoint_planned",
+      "license": "OMTX commercial / API terms of service (review required)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "hosted_api_offloads_vram",
+      "modality": "hosted_ligand_screening_and_virtual_cell_watch",
+      "name": "OMTX Hosted Bio API (omtx.ai)",
+      "organization": "OMTX",
+      "provider_routes": [
+        "omtx_watch"
+      ],
+      "required_negative_controls": [
+        "Bemis-Murcko scaffold-split active/inactive ligand controls",
+        "PAINS / reactive-aggregator filter verification before ranking",
+        "Explicit endpoint contract and data-retention review before any live API submission"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "nanomedicine",
+        "reprogramming",
+        "senescence"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "geroscience-compound-atlas",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "omtx.ai",
+      "urls": [
+        "https://omtx.ai/"
+      ]
+    }
+  ],
+  "schema_version": "regen-foundation-models/1",
+  "scientific_review": "not_established_by_this_tool",
+  "updated_on": "2026-12-02"
+}

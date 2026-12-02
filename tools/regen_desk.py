@@ -41,6 +41,7 @@ from urllib.request import Request, urlopen
 import archive_collector as ac
 import frozen_evaluation as fe
 import regen
+import regen_foundation_models
 import research_progress
 from regen_cellxgene import CellxGeneError, public_get as cellxgene_public_get, search_collections
 from regen_compute import compound_screen, manifest, write_json
@@ -3371,6 +3372,32 @@ def make_handler(desk):
                     return self.send(200, desk.experiments())
                 if route == "/api/research-progress":
                     return self.send(200, research_progress.catalog(HOME))
+                if route == "/api/foundation-models":
+                    query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    allowed_filters = {"area", "repo", "category", "status"}
+                    unknown_filters = set(query) - allowed_filters
+                    if unknown_filters:
+                        raise ValueError(f"Unsupported filter(s): {', '.join(sorted(unknown_filters))}")
+                    filters = {}
+                    for name in allowed_filters:
+                        vals = query.get(name, [])
+                        if len(vals) > 1:
+                            raise ValueError(f"Filter '{name}' may only be specified once")
+                        val = vals[0].strip() if vals else ""
+                        if len(val) > 128:
+                            raise ValueError(f"Filter '{name}' exceeds 128 characters")
+                        filters[name] = val or None
+                    return self.send(
+                        200,
+                        regen_foundation_models.desk_payload(
+                            area=filters["area"],
+                            repo=filters["repo"],
+                            category=filters["category"],
+                            status=filters["status"],
+                            catalog_path=HOME / "config" / "foundation-models.json",
+                            blueprints_path=HOME / "config" / "research-blueprints.json",
+                        ),
+                    )
                 if route == "/api/research-progress/artifact":
                     query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
                     values = [query.get(name, []) for name in ("update_id", "artifact_id")]
