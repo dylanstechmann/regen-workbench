@@ -66,8 +66,8 @@ DEFAULT_LOCAL_CONTRIB_PATH = (
     REPO_ROOT / "examples" / "settlement-006" / "operations-contribution.json"
 )
 
-PINNED_HUB_COMMIT_FULL = "24eaaff2254468354c211d31197bbb95903a2768"
-PINNED_HUB_COMMIT_SHORT = "24eaaff2"
+PINNED_HUB_COMMIT_FULL = "27b8ed8c7a21daa17795bd61fb21335ac5a94143"
+PINNED_HUB_COMMIT_SHORT = "27b8ed8c"
 
 PINNED_SCENARIO_BYTES = 16069
 PINNED_SCENARIO_SHA256 = (
@@ -80,8 +80,8 @@ PINNED_LOCAL_CONTRIB_SHA256 = (
 
 PINNED_HUB_FILES: dict[str, dict[str, Any]] = {
     "allocation.json": {
-        "bytes": 1591911,
-        "sha256": "11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e",
+        "bytes": 1592555,
+        "sha256": "c0ba3a89a0501267e5c3a54ebf138d2a6adfd78c59292f9a857c6e4ace77c7c9",
         "source_repo": "habitat-resource-sandbox",
         "source_path": "examples/settlement-006/allocation/allocation.json",
         "source_commit": PINNED_HUB_COMMIT_FULL,
@@ -122,11 +122,11 @@ PINNED_WORKSHEETS: dict[str, dict[str, Any]] = {
     },
     "bioprinting-workbench": {
         "filename": "bioprinting-workbench.json",
-        "bytes": 30560,
-        "sha256": "515fb1c03aebfdffa2bf866221cd38dd97b76b4a2f81cd0802a19d5524585f01",
+        "bytes": 31132,
+        "sha256": "03f3e00ed9461f7cc34075f50127b41bb845c790e1f5739acf1fa540df7e8310",
         "expected_pending_links": 6,
         "source_path": "examples/settlement-006/owner-s3-worksheet.json",
-        "source_commit": "50303105d3e4afd98634f39a670b374d12ac2aa6",
+        "source_commit": "fb3dafbf2d05f40c6854febddbf5db658f8ed6bb",
     },
     "base-editing-evidence": {
         "filename": "base-editing-evidence.json",

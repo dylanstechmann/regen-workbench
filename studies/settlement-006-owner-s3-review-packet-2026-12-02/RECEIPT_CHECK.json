@@ -17,13 +17,13 @@
   "links_reviewed": 0,
   "pinned_hub_files": [
     {
-      "bytes": 1591911,
+      "bytes": 1592555,
       "contract_valid": true,
-      "expected_bytes": 1591911,
-      "expected_sha256": "11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e",
+      "expected_bytes": 1592555,
+      "expected_sha256": "c0ba3a89a0501267e5c3a54ebf138d2a6adfd78c59292f9a857c6e4ace77c7c9",
       "path": "hub/allocation.json",
       "pin_verified": true,
-      "sha256": "11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e"
+      "sha256": "c0ba3a89a0501267e5c3a54ebf138d2a6adfd78c59292f9a857c6e4ace77c7c9"
     },
     {
       "bytes": 13079,
@@ -82,23 +82,23 @@
     {
       "agent_self_sign_forbidden": true,
       "authorizing": false,
-      "bytes": 30560,
-      "expected_bytes": 30560,
-      "expected_sha256": "515fb1c03aebfdffa2bf866221cd38dd97b76b4a2f81cd0802a19d5524585f01",
+      "bytes": 31132,
+      "expected_bytes": 31132,
+      "expected_sha256": "03f3e00ed9461f7cc34075f50127b41bb845c790e1f5739acf1fa540df7e8310",
       "hub_contribution_bytes_match": true,
       "hub_contribution_sha256_match": true,
       "human_adjudication_required": true,
       "pending_link_count": 6,
       "pin_verified": true,
-      "receipt_pin_entries": 19,
+      "receipt_pin_entries": 20,
       "repo": "bioprinting-workbench",
-      "sha256": "515fb1c03aebfdffa2bf866221cd38dd97b76b4a2f81cd0802a19d5524585f01",
-      "source_commit": "50303105d3e4afd98634f39a670b374d12ac2aa6",
-      "source_contribution_bytes": 20111,
+      "sha256": "03f3e00ed9461f7cc34075f50127b41bb845c790e1f5739acf1fa540df7e8310",
+      "source_commit": "fb3dafbf2d05f40c6854febddbf5db658f8ed6bb",
+      "source_contribution_bytes": 20157,
       "source_contribution_path": "examples/settlement-006/operations-contribution.json",
-      "source_contribution_sha256": "6737f0a44e7e375534f5c85a892d8fb0569da5bb891c60e8f0c6e6d91cb2b4a9",
+      "source_contribution_sha256": "21646091b21da90bd5cfd967de0f3eda677fc0d25ccf429b0c4538911bcacf13",
       "source_path_in_repo": "examples/settlement-006/owner-s3-worksheet.json",
-      "unique_receipt_pin_paths": 11,
+      "unique_receipt_pin_paths": 12,
       "vendored_path": "worksheets/bioprinting-workbench.json"
     },
     {
@@ -149,11 +149,11 @@
   "receipt_pin_totals": {
     "all_format_valid": true,
     "local_regen_workbench_disk_verified": 27,
-    "total_entries_checked": 153,
+    "total_entries_checked": 154,
     "unique_paths_per_repo": {
       "anagen": 8,
       "base-editing-evidence": 26,
-      "bioprinting-workbench": 11,
+      "bioprinting-workbench": 12,
       "geroscience-compound-atlas": 7,
       "regen-workbench": 21
     }
@@ -1058,6 +1058,15 @@
       "path": "docs/cell-evidence-audit.json",
       "repo": "bioprinting-workbench",
       "sha256": "b01c82bfd35f91c1797a0cd1958eacdd78bb2f45589876547756e7288f853c79"
+    },
+    {
+      "bytes": 23250,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:hpsc-genomic-instability-selection-audit",
+      "local_disk_verified": false,
+      "path": "docs/method-recipes-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "795977a38e5b45e321778c25e5c10190f4b17db1546f11bf21db7c44b6c767cc"
     },
     {
       "bytes": 20223,

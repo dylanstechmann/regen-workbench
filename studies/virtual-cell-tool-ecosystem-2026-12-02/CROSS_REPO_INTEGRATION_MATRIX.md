@@ -22,7 +22,7 @@
   - `regen models route --task "..." [--tissue "..."] [--repo REPO]`
   - `regen models check` (offline schema, blueprint-area, and epistemic-boundary check)
   - `GET /api/foundation-models` (read-only Research Desk browser catalog; zero remote execution POST)
-  - `regen cellgemma template | validate | submit` (explicit opt-in CLI for `google/cellgemma-e4b`, schema `cellgemma-perturbation-request/1`, routes `local_sglang` / `nvidia_nim` / `omtx`)
+  - `regen cellgemma validate | predict` (explicit opt-in CLI for `google/cellgemma-e4b`, schema `cellgemma-perturbation-request/1`, routes `local_sglang` / `nvidia_nim` / `omtx`)
   - `regen fold-nvidia` (`NVIDIA_API_KEY`), `regen boltz2` (`NVIDIA_API_KEY`), `regen fold-japanfold` (`JAPANFOLD_API_KEY`)
 
 ### Complete 11-Entry Model & Provider Inventory

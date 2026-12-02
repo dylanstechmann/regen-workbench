@@ -12,11 +12,11 @@ zero credentials, zero ML methods packages, and zero host workspace paths.
 
 | Local Path in Study | Source Repository | Source Commit | Bytes | SHA-256 (UTF-8, LF) |
 | --- | --- | --- | ---: | --- |
-| `hub/allocation.json` | `habitat-resource-sandbox` | `24eaaff2` | 1,591,911 | `11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e` |
-| `hub/longevity-coverage.csv` | `habitat-resource-sandbox` | `24eaaff2` | 13,079 | `7df1952b27ee1e6623a5ac17c5002b920808d7d28c0dd65e2ad851b358a15e9a` |
+| `hub/allocation.json` | `habitat-resource-sandbox` | `27b8ed8c` | 1,592,555 | `c0ba3a89a0501267e5c3a54ebf138d2a6adfd78c59292f9a857c6e4ace77c7c9` |
+| `hub/longevity-coverage.csv` | `habitat-resource-sandbox` | `27b8ed8c` | 13,079 | `7df1952b27ee1e6623a5ac17c5002b920808d7d28c0dd65e2ad851b358a15e9a` |
 | `worksheets/geroscience-compound-atlas.json` | `geroscience-compound-atlas` | `87aaf821` | 93,098 | `b108d2d8f0e3f2cb08eb6bea75eebfcaa51245b53ee5b523a00cc8b8603cc525` |
 | `worksheets/regen-workbench.json` | `regen-workbench` | `66080b4a` | 42,326 | `2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382` |
-| `worksheets/bioprinting-workbench.json` | `bioprinting-workbench` | `50303105` | 30,560 | `515fb1c03aebfdffa2bf866221cd38dd97b76b4a2f81cd0802a19d5524585f01` |
+| `worksheets/bioprinting-workbench.json` | `bioprinting-workbench` | `fb3dafbf` | 31,132 | `03f3e00ed9461f7cc34075f50127b41bb845c790e1f5739acf1fa540df7e8310` |
 | `worksheets/base-editing-evidence.json` | `base-editing-evidence` | `c5be84bc` | 26,538 | `af3cb36c4112879be691a948268aea6a4bb8dd89bb3e8cd219aa00961437a484` |
 | `worksheets/anagen.json` | `anagen` | `55100d0b` | 14,631 | `fe13e87d5aab6bf2ee6c2afa48babeee40363ab8749c6c5a048f28dbff5b79e5` |
 
@@ -38,7 +38,7 @@ zero credentials, zero ML methods packages, and zero host workspace paths.
 - `links_reviewed`: `0`
 - `links_not_applicable_synthetic_or_curriculum`: `5` (`34 + 5 = 39` unique total)
 - `e4_links_count`: `0`
-- `receipt_pin_entries_checked`: `153` (`27` local `regen-workbench` pins verified on disk)
+- `receipt_pin_entries_checked`: `154` (`27` local `regen-workbench` pins verified on disk)
 - `zero_workspace_host_paths_verified`: `true`
 
 ## Reproducibility

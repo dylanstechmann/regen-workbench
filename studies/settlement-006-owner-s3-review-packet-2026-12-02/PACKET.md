@@ -15,11 +15,11 @@
 ## 1. Portfolio Scope, Hub Parity & Verification Summary
 
 - **Scenario:** `settlement-006` (SHA-256 `ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8`)
-- **Hub Phase-3 snapshot:** `habitat-resource-sandbox` commit `24eaaff2` (`hub/allocation.json`, `1,591,911` B, SHA-256 `11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e`)
+- **Hub Phase-3 snapshot:** `habitat-resource-sandbox` commit `27b8ed8c` (`hub/allocation.json`, `1,592,555` B, SHA-256 `c0ba3a89a0501267e5c3a54ebf138d2a6adfd78c59292f9a857c6e4ace77c7c9`)
 - **Unique longevity links in Hub:** **`39` total** = **`34` pending empirical links** (100% 1-to-1 matched across 5 vendored worksheets) + **`5` cleanly separated synthetic/curriculum N/A links** + **`0` reviewed**
 - **12-Hallmark posture:** `12/12` research-covered, `7/12` non-thin, `5/12` honestly thin (`telomere_attrition, epigenetic_alterations, loss_of_proteostasis, disabled_macroautophagy, dysbiosis`), `0/12` `E0`-only, `0/12` single-repo, **`0/12` `E4_human_or_lifespan`**
 - **Evidence-tier distribution across 34 pending links:** `E3_in_vivo_model`: `15`, `E2_target_engagement`: `2`, `E1_in_vitro_or_correlative`: `17`, `E4_human_or_lifespan`: `0`
-- **Receipt pins audited:** `153` receipt-pin entries across 5 worksheets (`100%` 64-hex SHA-256 & safe repo-relative format valid; `27/27` local `regen-workbench` pins byte-verified on disk)
+- **Receipt pins audited:** `154` receipt-pin entries across 5 worksheets (`100%` 64-hex SHA-256 & safe repo-relative format valid; `27/27` local `regen-workbench` pins byte-verified on disk)
 
 ### Vendored Phase-2 Worksheets (5 Repositories -> 34 Pending Empirical Links)
 
@@ -27,7 +27,7 @@
 | --- | --- | ---: | --- | ---: | ---: | --- | --- |
 | `geroscience-compound-atlas` | `medical-research` | 11 | `10 / 0 / 1 / 0` | 59 (7 unique) | 93,098 | `b108d2d8f0e3f2cb…` | `true` |
 | `regen-workbench` | `medical-research` | 13 | `3 / 1 / 9 / 0` | 27 (21 unique) | 42,326 | `2caa9b5173a16a0d…` | `true` |
-| `bioprinting-workbench` | `bio-lab` | 6 | `0 / 0 / 6 / 0` | 19 (11 unique) | 30,560 | `515fb1c03aebfdff…` | `true` |
+| `bioprinting-workbench` | `bio-lab` | 6 | `0 / 0 / 6 / 0` | 20 (12 unique) | 31,132 | `03f3e00ed9461f7c…` | `true` |
 | `base-editing-evidence` | `gene-editing-evidence` | 2 | `1 / 0 / 1 / 0` | 38 (26 unique) | 26,538 | `af3cb36c4112879b…` | `true` |
 | `anagen` | `medical-research` | 2 | `1 / 1 / 0 / 0` | 10 (8 unique) | 14,631 | `fe13e87d5aab6bf2…` | `true` |
 
@@ -74,7 +74,7 @@ Links are ordered to maximize owner review leverage per reading session:
 | 30 | `P4` | `base-editing-evidence:somatic-mutation-aging-scope-boundary` | `base-editing-evidence` | `genomic_instability` | `E1_in_vitro_or_correlative` | no | 13 | Pending E1_in_vitro_or_correlative methodological/literature audit link in base-editing-evidence |
 | 31 | `P4` | `bioprinting-workbench:mtor-rapamycin-mouse-boundary` | `bioprinting-workbench` | `deregulated_nutrient_sensing` | `E1_in_vitro_or_correlative` | no | 2 | Pending E1_in_vitro_or_correlative methodological/literature audit link in bioprinting-workbench |
 | 32 | `P4` | `bioprinting-workbench:culture-senescence-and-senolytic-limits` | `bioprinting-workbench` | `cellular_senescence` | `E1_in_vitro_or_correlative` | no | 4 | Pending E1_in_vitro_or_correlative methodological/literature audit link in bioprinting-workbench |
-| 33 | `P4` | `bioprinting-workbench:hpsc-genomic-instability-selection-audit` | `bioprinting-workbench` | `genomic_instability` | `E1_in_vitro_or_correlative` | no | 4 | Pending E1_in_vitro_or_correlative methodological/literature audit link in bioprinting-workbench |
+| 33 | `P4` | `bioprinting-workbench:hpsc-genomic-instability-selection-audit` | `bioprinting-workbench` | `genomic_instability` | `E1_in_vitro_or_correlative` | no | 5 | Pending E1_in_vitro_or_correlative methodological/literature audit link in bioprinting-workbench |
 | 34 | `P4` | `bioprinting-workbench:vascular-diffusion-construct-literature` | `bioprinting-workbench` | `stem_cell_exhaustion` | `E1_in_vitro_or_correlative` | no | 3 | Pending E1_in_vitro_or_correlative methodological/literature audit link in bioprinting-workbench |
 
 ## 3. Grouping by 12 Aging Hallmarks (López-Otín et al., 2023)
@@ -132,7 +132,7 @@ Links are ordered to maximize owner review leverage per reading session:
 - **Triage #26** (repo rank `2`): `bioprinting-workbench:nad-precursor-translation-limits` — `E1_in_vitro_or_correlative` [`mitochondrial_dysfunction`] (`2` receipt pins)
 - **Triage #31** (repo rank `1`): `bioprinting-workbench:mtor-rapamycin-mouse-boundary` — `E1_in_vitro_or_correlative` [`deregulated_nutrient_sensing`] (`2` receipt pins)
 - **Triage #32** (repo rank `3`): `bioprinting-workbench:culture-senescence-and-senolytic-limits` — `E1_in_vitro_or_correlative` [`cellular_senescence`] (`4` receipt pins)
-- **Triage #33** (repo rank `5`): `bioprinting-workbench:hpsc-genomic-instability-selection-audit` — `E1_in_vitro_or_correlative` [`genomic_instability`] (`4` receipt pins)
+- **Triage #33** (repo rank `5`): `bioprinting-workbench:hpsc-genomic-instability-selection-audit` — `E1_in_vitro_or_correlative` [`genomic_instability`] (`5` receipt pins)
 - **Triage #34** (repo rank `6`): `bioprinting-workbench:vascular-diffusion-construct-literature` — `E1_in_vitro_or_correlative` [`stem_cell_exhaustion`] (`3` receipt pins)
 
 ### `base-editing-evidence` (`2` pending links)
@@ -545,11 +545,11 @@ owner adjudication after reading the pinned primary sources.
 - **Hallmarks:** `genomic_instability` | **Current Tier:** `E1_in_vitro_or_correlative` | **Status:** `pending`
 - **Blank Owner Sign-Off Slots:** `proposed_owner_decision: null` | `reviewer_identity: null` | `review_date_utc: null` | `full_text_checked: false`
 - **Triage Drivers:** Pending E1_in_vitro_or_correlative methodological/literature audit link in bioprinting-workbench
-- **Primary Open Question:** Spot-check PMC verbatim quotes across docs/genome-restore-audit.json and docs/cell-evidence-audit.json and confirm E1_in_vitro_or_correlative ceiling.
-- **Falsification Criterion #1:** Human spot-check of verbatim quotes in docs/genome-restore-audit.json or docs/cell-evidence-audit.json against PMC full text finds transcription error or out-of-context excerpting.
+- **Primary Open Question:** Spot-check PMC verbatim quotes across docs/genome-restore-audit.json, docs/cell-evidence-audit.json, and docs/method-recipes-audit.json and confirm E1_in_vitro_or_correlative ceiling.
+- **Falsification Criterion #1:** Human spot-check of verbatim quotes in docs/genome-restore-audit.json, docs/cell-evidence-audit.json, or docs/method-recipes-audit.json against PMC full text finds transcription error or out-of-context excerpting.
 - **Claim Limit #1:** All primary-text readings were performed by an AI agent; independent human verification is pending.
 - **Adjudication Options:** `approve_with_claim_limits_keep_E1`, `request_quote_spot_check`, `demote_or_remove`
-- **Source Refs & Receipt Pins:** `src/genome-restore.js`, `src/cell-evidence.js`, `docs/genome-restore-audit.json`, `docs/cell-evidence-audit.json` — **`4` SHA-256 pinned files** (see `RECEIPT_CHECK.json`)
+- **Source Refs & Receipt Pins:** `src/genome-restore.js`, `src/cell-evidence.js`, `docs/genome-restore-audit.json`, `docs/cell-evidence-audit.json`, `docs/method-recipes-audit.json` — **`5` SHA-256 pinned files** (see `RECEIPT_CHECK.json`)
 
 ### #34. `bioprinting-workbench:vascular-diffusion-construct-literature`
 

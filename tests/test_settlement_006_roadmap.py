@@ -24,10 +24,10 @@ PACKET_DIR = ROOT / "studies" / "settlement-006-owner-s3-review-packet-2026-12-0
 VIRTUAL_CELL_DIR = ROOT / "studies" / "virtual-cell-tool-ecosystem-2026-12-02"
 ROADMAP_DIR = ROOT / "studies" / "settlement-006-longevity-evidence-depth-2026-12-02"
 
-PINNED_HUB_COMMIT_FULL = "24eaaff2254468354c211d31197bbb95903a2768"
-PINNED_ALLOCATION_BYTES = 1591911
+PINNED_HUB_COMMIT_FULL = "27b8ed8c7a21daa17795bd61fb21335ac5a94143"
+PINNED_ALLOCATION_BYTES = 1592555
 PINNED_ALLOCATION_SHA256 = (
-    "11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e"
+    "c0ba3a89a0501267e5c3a54ebf138d2a6adfd78c59292f9a857c6e4ace77c7c9"
 )
 PINNED_LONGEVITY_CSV_BYTES = 13079
 PINNED_LONGEVITY_CSV_SHA256 = (
@@ -39,7 +39,7 @@ PINNED_SITE_CSV_SHA256 = (
 )
 PINNED_CLOSURE_CSV_BYTES = 8409
 PINNED_CLOSURE_CSV_SHA256 = (
-    "0b562438bdac10ac58d888ea01ce88505e09c6579d34cb06c0c38150851853be"
+    "35b575569169488e8d92e5d7fadd0c59c5988b72dbea6f9f9d8eb27b41210338"
 )
 PINNED_COUNTERFACTUAL_CSV_BYTES = 11704
 PINNED_COUNTERFACTUAL_CSV_SHA256 = (
@@ -58,8 +58,8 @@ PINNED_WORKSHEET_DIGESTS = {
         13,
     ),
     "bioprinting-workbench.json": (
-        30560,
-        "515fb1c03aebfdffa2bf866221cd38dd97b76b4a2f81cd0802a19d5524585f01",
+        31132,
+        "03f3e00ed9461f7cc34075f50127b41bb845c790e1f5739acf1fa540df7e8310",
         6,
     ),
     "base-editing-evidence.json": (
@@ -75,10 +75,10 @@ PINNED_WORKSHEET_DIGESTS = {
 }
 
 PINNED_PACKET_JSON_SHA256 = (
-    "a1f7a8e594b3795b251e5eb1bf8ba0c4377fbed1bf2aacdfc5429311c4459da7"
+    "cb19d10c1c837d853e9ec81f7221b0dabb34c286f0f4a92cc3f7280f0d68de58"
 )
 PINNED_RECEIPT_CHECK_SHA256 = (
-    "f2138310b21c3cfeb20b97bb3533c57cc56dc347b8c25fe31ab8b976e93825e3"
+    "b81d2d960d3eaaddb011f2bd6805dc1413c8fbc631d4e3ae86b71e3ec769f913"
 )
 PINNED_CATALOG_SNAPSHOT_SHA256 = (
     "d6df35f3765105a73415dd88e1820a975c5e63faf8feb8e0d90bcde957d0f7f7"
@@ -256,7 +256,7 @@ class Settlement006Phase4Tests(unittest.TestCase):
             receipt_check["receipt_pin_totals"]["all_format_valid"], True
         )
         self.assertEqual(
-            receipt_check["receipt_pin_totals"]["total_entries_checked"], 153
+            receipt_check["receipt_pin_totals"]["total_entries_checked"], 154
         )
         self.assertEqual(
             receipt_check["receipt_pin_totals"]["local_regen_workbench_disk_verified"],
@@ -402,11 +402,13 @@ class Settlement006Phase4Tests(unittest.TestCase):
             "GSE164241",
             "GSE173078",
             "iPS-PDL",
+            "regen cellgemma validate | predict",
             "in_silico_or_synthetic_only",
             "confirmatory_claim_allowed: false",
         ):
             with self.subTest(doc="CROSS_REPO_INTEGRATION_MATRIX.md", token=token):
                 self.assertIn(token, matrix)
+        self.assertNotIn("regen cellgemma template | validate | submit", matrix)
 
         for token in (
             "License-Review Matrix",
@@ -466,6 +468,8 @@ class Settlement006Phase4Tests(unittest.TestCase):
             "physical_flight_ready",
             "habitability_assessed",
             "E4_human_or_lifespan",
+            "50.0%",
+            PINNED_WORKSHEET_DIGESTS["bioprinting-workbench.json"][1],
         ):
             with self.subTest(doc="ROADMAP.md", token=token):
                 self.assertIn(token, roadmap)
@@ -476,6 +480,10 @@ class Settlement006Phase4Tests(unittest.TestCase):
             PINNED_SITE_CSV_SHA256,
             PINNED_CLOSURE_CSV_SHA256,
             PINNED_COUNTERFACTUAL_CSV_SHA256,
+            PINNED_ALLOCATION_SHA256,
+            PINNED_PACKET_JSON_SHA256,
+            PINNED_WORKSHEET_DIGESTS["bioprinting-workbench.json"][1],
+            "50.0%",
             "29/29",
             "875d63a84cde543c2bb2276e94c2262060ab60491d19c0ced48e58084c65ae99",
             "in_silico_or_synthetic_only",
@@ -487,6 +495,7 @@ class Settlement006Phase4Tests(unittest.TestCase):
             PINNED_HUB_COMMIT_FULL,
             PINNED_ALLOCATION_SHA256,
             PINNED_PACKET_JSON_SHA256,
+            PINNED_WORKSHEET_DIGESTS["bioprinting-workbench.json"][1],
             PINNED_CATALOG_SNAPSHOT_SHA256,
             PINNED_LONGEVITY_CSV_SHA256,
             PINNED_SITE_CSV_SHA256,

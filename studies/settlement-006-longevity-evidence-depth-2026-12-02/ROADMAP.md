@@ -1,7 +1,7 @@
 # Settlement-006 Longevity Evidence-Depth Roadmap Study (2026-12-02)
 
 > **AI-assisted personal hobby and learning synthesis (`settlement-006` Phase 4.3, agent-compiled 2026-12-02).**
-> Built strictly from vendored Phase-3 `habitat-resource-sandbox` CSVs (commit `24eaaff2254468354c211d31197bbb95903a2768`),
+> Built strictly from vendored Phase-3 `habitat-resource-sandbox` CSVs (commit `27b8ed8c7a21daa17795bd61fb21335ac5a94143`),
 > the unified fail-closed 34-link Owner `S3` Adjudication Packet
 > ([`../settlement-006-owner-s3-review-packet-2026-12-02/PACKET.md`](../settlement-006-owner-s3-review-packet-2026-12-02/PACKET.md)),
 > and the Research Desk Virtual-Cell & Bio Foundation-Model Ecosystem Blueprint
@@ -26,7 +26,7 @@
 `bioprinting-workbench` as sole active `bio-lab` repo) while introducing four
 major governance, calibration, and operations upgrades:
 
-| Dimension | `settlement-005` (`77cce813`) | `settlement-006` (`24eaaff2`) | Delta & Significance |
+| Dimension | `settlement-005` (`77cce813`) | `settlement-006` (`27b8ed8c`) | Delta & Significance |
 | --- | ---: | ---: | --- |
 | Active / Retired repos | 14 / 6 (`0` dangling) | 14 / 6 (`0` dangling) | Preserved clean consolidation |
 | Sites / Task definitions / Units | 9 / 75 / 270 | 9 / 77 / 283 | `+2` task defs, `+13` `(task, site)` units |
@@ -95,8 +95,10 @@ are now compiled and cross-verified 1-to-1 against Hub `allocation.json` in
 - **Fail-closed anti-rubber-stamp enforcement:** `authorizing: false`,
   `human_adjudication_required: true`, `agent_self_sign_forbidden: true`,
   `agent_self_signs_detected: 0`, `links_pending_owner_review: 34`,
-  `links_reviewed: 0`, `e4_links_count: 0`, and `153` receipt-pin entries
-  format-verified (`27/27` local `regen-workbench` pins byte-verified on disk).
+  `links_reviewed: 0`, `e4_links_count: 0`, and `154` receipt-pin entries
+  format-verified (`27/27` local `regen-workbench` pins byte-verified on disk;
+  `PACKET.json` SHA-256 `cb19d10c1c83…`, `bioprinting-workbench` worksheet
+  SHA-256 `03f3e00ed946…` at commit `fb3dafbf`).
 - **Actionable triage bands:**
   - **P1 (Ranks 1–8):** `4` `geroscience-compound-atlas` `needs_reading` verdict
     links (Epitalon row 57, Berberine row 46 + mTOR calibration failure, NMN row
@@ -204,7 +206,10 @@ untouched):
 - **`bioprinting-workbench` (`bio-lab`, `8` links = `6` pending `E1` + `2`
   `in_silico`):** Separated `bioprinting-workbench:nad-precursor-translation-limits`
   (`E1`, `pending`) from `oxygen-diffusion-cross-geometry-boundary` (`in_silico`,
-  `not_applicable`), lifting portfolio total links to `39` (`34` pending).
+  `not_applicable`), lifting portfolio total links to `39` (`34` pending), and
+  pinned `docs/method-recipes-audit.json` & EMBO Reports for Kurashima 2024 in
+  its synced Owner `S3` worksheet (`31,132` B, commit `fb3dafbf`, SHA-256
+  `03f3e00ed9461f7cc34075f50127b41bb845c790e1f5739acf1fa540df7e8310`).
   Exploratory virtual-cell hooks (`LUNA`, `CellGemma`, `Arc State ST/SE`,
   `Arc Stack`) remain strictly local, unexecuted `unsupported-foreign` metadata
   under `bioprinting-workbench/research-exchange/1`.
@@ -269,25 +274,31 @@ hallmark counts or `E1`–`E4` depth upgrades.
 ### Integrated Phase-1 Physical Closure Trades (`hub/closure-trade-summary.csv`)
 
 1. **6-Habitat Shared Electrical Bus Closure (`habitat-bus-closure-study/1`,
-   SHA-256 `b1039c2b9e65…`):** `360` kWh/d CEA dehumidification dominates
-   enclosed-habitat demand (`36.87–37.97%`); upgrading LEDs alone (`2.4 -> 4.0
-   umol/J`) closes only `6.03–8.87%` of the deficit. With `+8%` thermal-rejection
-   coupling, `earth-subsurface` (`37.94` kWe), `moon-subsurface` (`37.68` kWe;
-   `104.9 t` Li-ion dark bank), and `mars-subsurface` (`37.67` kWe; `56.9 t`
-   Li-ion dust bank) require site-matched continuous generation (e.g., `~36–38`
-   kWe surface fission on Moon/Mars), while `earth-underwater` (`21.96` kWe),
-   `sky-island` (`10.70` kWe), `orbital-station` (`9.66` kWe), and
-   `satellite-platform` (`0.43` kWe) follow site-specific umbilical/hybrid/solar
-   architectures.
+   SHA-256 `56b808f8bb82…`):** `360` kWh/d CEA dehumidification dominates the
+   three `1.0x` subsurface habitats (`36.87–37.97%` of total 14-repo demand;
+   `28.93–37.97%` across all 6 scaled enclosed habitats at `0.25x–1.0x`);
+   upgrading LEDs alone (`2.4 -> 3.5–4.0 umol/J`) closes only `6.03–8.87%` of
+   the uncoupled deficit (`7.52–8.77%` thermally coupled at `4.0 umol/J`). With
+   `+8%` thermal-rejection coupling, `earth-subsurface` (`37.94` kWe),
+   `moon-subsurface` (`37.68` kWe; `104.9 t` Li-ion dark bank), and
+   `mars-subsurface` (`37.67` kWe; `56.9 t` Li-ion dust bank) require
+   site-matched continuous generation (e.g., `~36–38` kWe surface fission on
+   Moon/Mars), while `earth-underwater` (`21.96` kWe), `sky-island` (`10.70`
+   kWe), `orbital-station` (`9.66` kWe), and `satellite-platform` (`0.43` kWe)
+   follow site-specific umbilical/hybrid/solar architectures.
 2. **Deep-Space Radiator & O2 Closure (`deep-space-radiator-o2-closure/1`,
-   SHA-256 `bfd65fa627f9…`, `physical_flight_ready=false`):** Passive `290 K`
+   SHA-256 `b1bf34a7712a…`, `physical_flight_ready=false`):** Passive `290 K`
    radiator expansion dominates vapor-compression heat pumps across all three
    sink temperatures (`50`/`200`/`240 K`: `+L4` required areas `53.93` / `69.63`
    / `101.48` m², adding `39.27` / `196.31` / `514.84` kg at `10` kg/m² with `0`
-   kW compressor power). O2 closure reaches **water-matched breakeven at
-   `53.878348%` O2** (`258.116556` d endurance, well below the `83.095825%` CO2
-   stoichiometric ceiling), whereas a tank-only alternative adds `252.27` kg dry
-   mass (`520.94` kg hydrolox wet mass at `450` s / `3.2` km/s).
+   kW compressor power). Under O2 closure stoichiometry, standard ISS-style
+   OGA+Sabatier with makeup water electrolysis recovers **`50.0%`** (`10.08`
+   kg/d O2, utilizing `60.171495%` of exhaled CO2; exceeding `50.0%` up to the
+   `83.095825%` pure chemical CO2 stoichiometric ceiling requires methane
+   pyrolysis, Bosch, or carbon-formation H2 recovery), while water-matched
+   breakeven sits at **`53.878348%` O2** (`258.116556` d endurance); a tank-only
+   alternative adds `252.27` kg dry mass (`520.94` kg hydrolox wet mass at
+   `450` s / `3.2` km/s).
 
 ---
 

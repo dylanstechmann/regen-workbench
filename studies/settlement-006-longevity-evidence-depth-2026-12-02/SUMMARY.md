@@ -3,7 +3,7 @@
 **Authorship & Review Notice:** This Phase 4.3 longevity evidence-depth roadmap
 study was assembled by an AI coding agent from the frozen Phase 3
 `habitat-resource-sandbox` allocation snapshot (branch `agy/settlement-006`,
-commit `24eaaff2254468354c211d31197bbb95903a2768`) and the 5 Phase 2
+commit `27b8ed8c7a21daa17795bd61fb21335ac5a94143`) and the 5 Phase 2
 `owner-s3-adjudication-worksheet/1` files compiled in the sibling study
 [`studies/settlement-006-owner-s3-review-packet-2026-12-02/`](../settlement-006-owner-s3-review-packet-2026-12-02/PACKET.md).
 All four vendored Hub CSVs (`hub/longevity-coverage.csv`,
@@ -19,18 +19,22 @@ false`, `0` agent self-signs).
 
 ## Vendored Pins & Consolidated `settlement-006` Scale
 
-- **Vendored Phase 3 Hub CSVs (`habitat-resource-sandbox` commit `24eaaff2`):**
+- **Vendored Phase 3 Hub CSVs (`habitat-resource-sandbox` commit `27b8ed8c`):**
   - `hub/longevity-coverage.csv`: `13,079` B, SHA-256
     `7df1952b27ee1e6623a5ac17c5002b920808d7d28c0dd65e2ad851b358a15e9a`
   - `hub/site-summary.csv`: `2,203` B, SHA-256
     `1b05b34a101a60f4ce982014cd9f19d3675774213e8256dca9b7b25a39923a34`
   - `hub/closure-trade-summary.csv`: `8,409` B, SHA-256
-    `0b562438bdac10ac58d888ea01ce88505e09c6579d34cb06c0c38150851853be`
+    `35b575569169488e8d92e5d7fadd0c59c5988b72dbea6f9f9d8eb27b41210338`
   - `hub/counterfactual-cap-inc.csv`: `11,704` B, SHA-256
     `bc39b6f51908caf6dbcbe7c8473b204e8fa582f126d1e1a22d8274f9923d794f`
-  - Paired with full canonical `allocation.json` (`1,591,911` B, SHA-256
-    `11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e`) vendored
-    in [`studies/settlement-006-owner-s3-review-packet-2026-12-02/hub/allocation.json`](../settlement-006-owner-s3-review-packet-2026-12-02/hub/allocation.json).
+  - Paired with full canonical `allocation.json` (`1,592,555` B, SHA-256
+    `c0ba3a89a0501267e5c3a54ebf138d2a6adfd78c59292f9a857c6e4ace77c7c9`), updated
+    `worksheets/bioprinting-workbench.json` (`31,132` B, commit `fb3dafbf`,
+    SHA-256 `03f3e00ed9461f7cc34075f50127b41bb845c790e1f5739acf1fa540df7e8310`),
+    and compiled `PACKET.json` (`233,053` B, SHA-256
+    `cb19d10c1c837d853e9ec81f7221b0dabb34c286f0f4a92cc3f7280f0d68de58`) in
+    [`studies/settlement-006-owner-s3-review-packet-2026-12-02/`](../settlement-006-owner-s3-review-packet-2026-12-02/PACKET.md).
 - **Portfolio scale:** **`14` active contributions** (`6` retired
   `settlement-004` repos pinned read-only; **`0` dangling dependencies**, `83`
   live dependencies; `bioprinting-workbench` sole active `bio-lab` repo), `9`
@@ -107,11 +111,15 @@ Under López-Otín et al. (2023), *Cell* 186(2):243–278
   `physical_operation_authorized=false`, `sterile_fluid_path=false`).
 - **Integrated Phase-1 closure trades (`hub/closure-trade-summary.csv`):**
   6-habitat shared electrical bus closure shows `360` kWh/d CEA dehumidification
-  dominating (`36.87–37.97%`) and LED upgrades closing only `6.03–8.87%` of the
-  deficit (Moon/Mars need ~`36–38` kWe continuous power); deep-space passive
+  dominating the three `1.0x` subsurface habitats (`36.87–37.97%`;
+  `28.93–37.97%` across all 6 scaled enclosed habitats) and LED upgrades closing
+  only `6.03–8.87%` of the uncoupled deficit (`7.52–8.77%` coupled at `4.0
+  umol/J`; Moon/Mars need ~`36–38` kWe continuous power); deep-space passive
   `290 K` radiator expansion dominates heat pumps across all sink temperatures
-  (`50`/`200`/`240 K`), while water-matched O2 breakeven is `53.88%` (`258.12`
-  d endurance) well below the `83.10%` CO2 stoichiometric ceiling.
+  (`50`/`200`/`240 K`), while standard ISS-style OGA+Sabatier with makeup water
+  electrolysis recovers `50.0%` (`10.08` kg/d; methane pyrolysis/Bosch needed
+  above `50.0%` toward the `83.10%` CO2 stoichiometric ceiling) and
+  water-matched O2 breakeven is `53.88%` (`258.12` d endurance).
 
 ## Research Desk Preservation
 

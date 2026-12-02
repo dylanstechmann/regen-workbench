@@ -5,7 +5,7 @@
   "gates": [
     "authorizing=false, human_adjudication_required=true, agent_self_sign_forbidden=true (fail-closed anti-rubber-stamp header).",
     "Covers all 6 pending empirical longevity_links in examples/settlement-006/operations-contribution.json (including the newly separated nad-precursor-translation-limits link); 0 E4_human_or_lifespan claims.",
-    "Pins all 5 empirical docs/*-audit.json files (aging, cell, genome-restore, geroscience, vascular-supply) plus backing source files by exact repo-relative path, byte length, and SHA-256.",
+    "Pins all 6 empirical longevity-link docs/*-audit.json files (aging, cell, genome-restore, geroscience, method-recipes, vascular-supply) plus backing source files by exact repo-relative path, byte length, and SHA-256.",
     "BG-001..015 remain UNRESOLVED, sustainability remains not_assessed, physical_flight_ready remains false, and habitability_assessed remains false."
   ],
   "generated_by": "node scripts/emit-settlement-006.mjs --out examples/settlement-006/operations-contribution.json --worksheet-out examples/settlement-006/owner-s3-worksheet.json",
@@ -314,7 +314,7 @@
       "citations": [
         "Merkle FT et al. (2017), Nature, doi:10.1038/nature22312, PMC5427175.",
         "Halliwell JA et al. (2020), Stem Cell Reports, doi:10.1016/j.stemcr.2020.04.004, PMC7355123.",
-        "Kurashima K et al. (2024), EMBO J, doi:10.1038/s44319-024-00207-5, PMC11387781.",
+        "Kurashima K et al. (2024), EMBO Reports, doi:10.1038/s44319-024-00207-5, PMC11387781.",
         "Waldvogel SM, Posey JE, Goodell MA (2024), Nat Rev Genet 25(10):698-714, doi:10.1038/s41576-024-00715-z, PMC11408116."
       ],
       "claim_limits": [
@@ -323,7 +323,7 @@
       ],
       "current_evidence_tier": "E1_in_vitro_or_correlative",
       "current_owner_review_status": "pending",
-      "description": "Primary-text open-access audit of hPSC culture genomic instability, variant selection, and somatic mosaicism boundaries across src/genome-restore.js, src/cell-evidence.js, docs/genome-restore-audit.json, and docs/cell-evidence-audit.json: Merkle et al. (2017, doi:10.1038/nature22312, PMC5427175) on TP53-mutant clone expansion across hPSC passages; Halliwell et al. (2020, doi:10.1016/j.stemcr.2020.04.004, PMC7355123) on culture nucleoside supplementation reducing replication-stress markers without reversing existing mutations; Kurashima et al. (2024, doi:10.1038/s44319-024-00207-5, PMC11387781) on mouse ES fork-acceleration miscoordination (adverse finding) and single-line human iPSC nuance; and Waldvogel et al. (2024, doi:10.1038/s41576-024-00715-z, PMC11408116) on post-zygotic clonal mosaicism showing no single original genome exists to write back (periodic write-back remains theory-only). Evidence-only reference context; no mutation-reversal, cancer-prevention, or graft-safety claim is made.",
+      "description": "Primary-text open-access audit of hPSC culture genomic instability, variant selection, and somatic mosaicism boundaries across src/genome-restore.js, src/cell-evidence.js, docs/genome-restore-audit.json, docs/cell-evidence-audit.json, and docs/method-recipes-audit.json: Merkle et al. (2017, doi:10.1038/nature22312, PMC5427175) on TP53-mutant clone expansion across hPSC passages; Halliwell et al. (2020, doi:10.1016/j.stemcr.2020.04.004, PMC7355123) on culture nucleoside supplementation reducing replication-stress markers without reversing existing mutations; Kurashima et al. (2024, EMBO Reports, doi:10.1038/s44319-024-00207-5, PMC11387781) on mouse ES fork-acceleration miscoordination (adverse finding) and single-line human iPSC nuance; and Waldvogel et al. (2024, doi:10.1038/s41576-024-00715-z, PMC11408116) on post-zygotic clonal mosaicism showing no single original genome exists to write back (periodic write-back remains theory-only). Evidence-only reference context; no mutation-reversal, cancer-prevention, or graft-safety claim is made.",
       "dois": [
         "10.1038/nature22312",
         "10.1016/j.stemcr.2020.04.004",
@@ -332,7 +332,7 @@
       ],
       "evidence_level": "literature_evidence_only",
       "falsification_criteria": [
-        "Human spot-check of verbatim quotes in docs/genome-restore-audit.json or docs/cell-evidence-audit.json against PMC full text finds transcription error or out-of-context excerpting.",
+        "Human spot-check of verbatim quotes in docs/genome-restore-audit.json, docs/cell-evidence-audit.json, or docs/method-recipes-audit.json against PMC full text finds transcription error or out-of-context excerpting.",
         "Review finds any wording implying nucleosides reverse pre-existing mutations, guarantee graft safety, or enable whole-genome write-back."
       ],
       "full_text_checked": false,
@@ -341,7 +341,7 @@
       ],
       "link_id": "bioprinting-workbench:hpsc-genomic-instability-selection-audit",
       "open_questions": [
-        "Spot-check PMC verbatim quotes across docs/genome-restore-audit.json and docs/cell-evidence-audit.json and confirm E1_in_vitro_or_correlative ceiling."
+        "Spot-check PMC verbatim quotes across docs/genome-restore-audit.json, docs/cell-evidence-audit.json, and docs/method-recipes-audit.json and confirm E1_in_vitro_or_correlative ceiling."
       ],
       "priority_rank": 5,
       "proposed_owner_decision": null,
@@ -354,9 +354,15 @@
         },
         {
           "bytes": 31802,
-          "note": "Open-access audit covering Merkle 2017, Halliwell 2020, and Kurashima 2024.",
+          "note": "Open-access audit covering Merkle 2017, Halliwell 2020, and Sturm 2019.",
           "path": "docs/cell-evidence-audit.json",
           "sha256": "b01c82bfd35f91c1797a0cd1958eacdd78bb2f45589876547756e7288f853c79"
+        },
+        {
+          "bytes": 23250,
+          "note": "Europe PMC fullTextXML audit (generatedOn 2026-11-01) covering Halliwell 2020, Bhat 2021, and Kurashima 2024 (EMBO Reports, PMC11387781).",
+          "path": "docs/method-recipes-audit.json",
+          "sha256": "795977a38e5b45e321778c25e5c10190f4b17db1546f11bf21db7c44b6c767cc"
         },
         {
           "bytes": 20223,
@@ -378,7 +384,8 @@
         "src/genome-restore.js",
         "src/cell-evidence.js",
         "docs/genome-restore-audit.json",
-        "docs/cell-evidence-audit.json"
+        "docs/cell-evidence-audit.json",
+        "docs/method-recipes-audit.json"
       ],
       "target_claim": "Open-access primary-text audit shows hPSC cultures recurrently expand TP53-mutant clones (Merkle 2017), nucleosides reduce replication-stress markers without reversing existing mutations (Halliwell 2020) and cause adverse fork-acceleration miscoordination in mouse ES cells (Kurashima 2024), while somatic mosaicism precludes a single original genome for periodic write-back (Waldvogel 2024)."
     },
@@ -458,9 +465,9 @@
   "scenario_id": "settlement-006",
   "scenario_sha256": "ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8",
   "schema_version": "owner-s3-adjudication-worksheet/1",
-  "source_contribution_bytes": 20111,
+  "source_contribution_bytes": 20157,
   "source_contribution_path": "examples/settlement-006/operations-contribution.json",
-  "source_contribution_sha256": "6737f0a44e7e375534f5c85a892d8fb0569da5bb891c60e8f0c6e6d91cb2b4a9",
+  "source_contribution_sha256": "21646091b21da90bd5cfd967de0f3eda677fc0d25ccf429b0c4538911bcacf13",
   "summary": {
     "e4_claimed_links": 0,
     "pending_empirical_links_in_worksheet": 6,
@@ -469,6 +476,7 @@
       "docs/cell-evidence-audit.json",
       "docs/genome-restore-audit.json",
       "docs/geroscience-evidence-audit.json",
+      "docs/method-recipes-audit.json",
       "docs/vascular-supply-audit.json"
     ],
     "synthetic_links_excluded_not_applicable": 2,
