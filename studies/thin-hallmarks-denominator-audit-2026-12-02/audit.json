@@ -1,0 +1,495 @@
+{
+  "confirmatory_claim_allowed": false,
+  "created_date": "2026-12-02",
+  "cross_referenced_pins": {
+    "base_editing_evidence_outcome_domain_rollup": {
+      "independent_units_recorded": 27,
+      "independent_units_undocumented": 27,
+      "observations": 54,
+      "repo": "base-editing-evidence",
+      "schema": "outcome-domain-rollup/1",
+      "sha256": "0373c0861d8019452e34b9c729861c8a0cf29452aaf8359279b133a2dbc26b1d",
+      "studies": 23
+    },
+    "geroscience_compound_atlas_dossiers_json": {
+      "bytes": 69673,
+      "dossier_count": 45,
+      "e4_claims": 0,
+      "hallmarks_covered_count": 11,
+      "owner_review_status": "pending",
+      "path_in_repo": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    "geroscience_compound_atlas_fetch_receipts_json": {
+      "bytes": 54440,
+      "path_in_repo": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "pmc_fulltext_checks": [
+        "PMC4076149"
+      ],
+      "pubmed_receipt_count": 42,
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    "regen_workbench_frozen_evaluation_py": {
+      "bytes": 62339,
+      "path_in_repo": "tools/frozen_evaluation.py",
+      "repo": "regen-workbench",
+      "sha256": "83013b87f33a49bbfc7978771ee1ae44b4f11d3402756203704a51bebf427f25"
+    },
+    "regen_workbench_verify_dossier_py": {
+      "bytes": 40356,
+      "path_in_repo": "tools/verify_dossier.py",
+      "repo": "regen-workbench",
+      "sha256": "3b6df4d0fa028f51341fc163a47bb2b6a0b3c48792fb3d73a01a291f028b31e0"
+    },
+    "settlement_005_scenario_json": {
+      "bytes": 15581,
+      "path_in_repo": "examples/settlement-005/scenario.json",
+      "repo": "regen-workbench",
+      "sha256": "0be359efe13d7fd471f9e825d8a384507638dda0080895e984ff94ad61611217"
+    }
+  },
+  "disclaimer": "AI-assisted personal hobby and learning assay-denominator, negative-control, falsification-criteria, and provenance-continuity audit for regen-workbench (settlement-005). Cross-references primary-source PubMed/PMC dossiers pinned in sibling repository geroscience-compound-atlas without modifying curated_evidence.csv or tools/data/research-progress.json, and without adding any methods package inside regen-workbench. BG-001..015 remain UNRESOLVED, sustainability remains not_assessed, physical_flight_ready=false, habitability_assessed=false, scientific_review=not_established_by_this_tool, confirmatory_claim_allowed=false, e4_claim_allowed=false, and owner_review_status=pending. No clinical, therapeutic, anti-aging, wet-lab protocol, or habitation readiness is claimed.",
+  "e4_claim_allowed": false,
+  "evidence_depth": "E1_in_vitro_or_correlative",
+  "evidence_level": "literature_evidence_only",
+  "grouped_split_and_provenance_continuity_audit": {
+    "continuity_pillars": [
+      {
+        "components": [
+          "tools/frozen_evaluation.py",
+          "tools/verify_dossier.py",
+          "studies/frozen-evaluation-example/",
+          "studies/senescence-endothelial-challenge/"
+        ],
+        "explicit_limits": [
+          "Self-reported unauthenticated freeze clock and ledger actors; reads and hashes bytes handed to it without running or hosting a methods package (honoring AGENTS.md)."
+        ],
+        "guarantees_upheld": [
+          "Append-only plan_freeze records pinning question, dataset card, method revision, and development vs final_test group splits.",
+          "Hash-chained holdout_access ledger preventing silent repeated touches of sealed final_test groups.",
+          "Mechanical leakage verification (final_test_not_in_training) distinguishing bound_prospective, bound_retrospective, bound_development_audit, and holdout_compromised.",
+          "Strict epistemic cap: scientific_review remains not_established_by_this_tool and confirmatory_claim_allowed remains false unless procedural prospective criteria are met."
+        ],
+        "repo": "regen-workbench",
+        "role": "Method-neutral frozen-evaluation plan freeze, holdout-access ledger, and prospective/retrospective receipt binding"
+      },
+      {
+        "components": [
+          "src/baseevidence/coverage_audit.py (CLI audit-coverage, schema baseevidence-coverage-audit/1)",
+          "src/baseevidence/receipts.py (CLI verify-receipts --json, schema baseevidence-receipt-verification/1)",
+          "src/baseevidence/plant_addendum.py (CLI export-desk-receipt, schema baseevidence-desk-receipt/1)"
+        ],
+        "explicit_limits": [
+          "Descriptive structural provenance and denominator accounting only; does not re-fetch or authenticate primary-source scientific truth."
+        ],
+        "guarantees_upheld": [
+          "Exact non-pooled independent-unit denominator accounting across 23 studies and 54 observations (27 recorded, 27 explicitly undocumented as null rather than zero).",
+          "Strict duplicate-key JSON rejection and raw-byte SHA-256 verification across 20/20 bundled Europe PMC metadata and raw-response receipts.",
+          "Deterministic sorted-key Research Desk custody receipt binding outcome-domain-rollup/1 digest 0373c0861d8019452e34b9c729861c8a0cf29452aaf8359279b133a2dbc26b1d.",
+          "Explicit descriptive_only=true, confirmatory_claim_allowed=false, risk_of_bias_score_emitted=false, causal_effect_estimated=false."
+        ],
+        "repo": "base-editing-evidence",
+        "role": "Elevated active-portfolio descriptive denominator and SHA-256 provenance-receipt anchor"
+      },
+      {
+        "components": [
+          "src/bench/data.py (MurckoScaffold extraction and scaffold-annotated frozen benchmark datasets)",
+          "src/bench/neighborhood_report.py (_validate_scaffold_partition raising ValueError on any train/val/test scaffold intersection)",
+          "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json (42 live PubMed XML receipts + PMC4076149)",
+          "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json (45 primary-source entries across 11 hallmarks, 0 E4)"
+        ],
+        "explicit_limits": [
+          "Scaffold-split models emit uncalibrated surrogate scores only, not measured biological potency or clinical efficacy; all dossier entries remain owner_review_status=pending."
+        ],
+        "guarantees_upheld": [
+          "Enforces zero shared Bemis-Murcko chemical scaffolds across train, val, and test splits (_validate_scaffold_partition).",
+          "Binds every primary-source replacement, methodology boundary, and negative-control citation to a live HTTP-200 NCBI E-utilities XML SHA-256 digest.",
+          "Keeps curated_evidence.csv unmodified and all 57 displayed atlas grades withheld at E0 pending human owner review."
+        ],
+        "repo": "geroscience-compound-atlas",
+        "role": "Leakage-safe chemical Bemis-Murcko scaffold splits and live SHA-256 primary-source literature fetch receipts"
+      }
+    ],
+    "methods_package_added_to_regen_workbench": false,
+    "retired_benchmark_repo": {
+      "frozen_settlement_004_bytes": 6399,
+      "frozen_settlement_004_contribution_path": "examples/settlement-004/contributions/regen-benchmark-kit.json",
+      "frozen_settlement_004_sha256": "8d6a4569e6ba2920aae448b6cbd07e8c84f9631263a8b33e09bd08d21ec0b65a",
+      "repo": "regen-benchmark-kit",
+      "status_in_settlement_005": "retired_read_only",
+      "zone_id": "medical-research"
+    },
+    "unreplaced_scope_note": "Retiring regen-benchmark-kit removes a standalone generic tabular/imaging scikit-learn regression benchmark runner; regen-workbench intentionally does NOT absorb or re-implement a methods package (per AGENTS.md). Any future standalone ML benchmark runner belongs in a separate sibling methods repository whose receipts can bind back into tools/frozen_evaluation.py."
+  },
+  "hallmark_audits": [
+    {
+      "assay_denominators": [
+        {
+          "assay": "Southern-blot TRF (Terminal Restriction Fragment)",
+          "key_limitations": "Requires micrograms of intact genomic DNA; includes variable subtelomeric DNA; insensitive to single shortest telomeres in minor cell subsets unless paired with tail-resolution methods.",
+          "measures": "Absolute kilobase distribution including subtelomeric restriction-site offset"
+        },
+        {
+          "assay": "Flow-FISH (leukocyte subsets)",
+          "key_limitations": "Agrees well with TRF in clinical benchmarking (R^2 0.51-0.60, inter-assay CV 9.6%; PMID:25409313), but requires intact viable/fixed cells and still reflects blood lineage rather than solid somatic parenchyma.",
+          "measures": "Cell-subset-resolved median fluorescence calibrated against reference cells"
+        },
+        {
+          "assay": "Bulk qPCR (T/S ratio)",
+          "key_limitations": "High inter-assay variance (inter-assay CV 16%), modest-to-low TRF agreement (R^2 0.20-0.35), poor Bland-Altman agreement, and 40% sensitivity for sub-10th-percentile telomeres (PMID:25409313); sensitive to DNA extraction chemistry and batch effects.",
+          "measures": "Relative telomere repeat copy number normalized to single-copy reference gene"
+        },
+        {
+          "assay": "Single-telomere tail assays (STELA, TeSLA, Q-FISH) + TIFs",
+          "key_limitations": "Mean telomere length fails to resolve the critically short telomere tail that actually triggers ATM/ATR DNA-damage arrest (PMID:29335378); lower throughput and chromosome-end coverage limits.",
+          "measures": "Critically short telomere tail distribution and telomere dysfunction-induced DNA damage foci"
+        }
+      ],
+      "audit_evidence_depth": "E1_in_vitro_or_correlative",
+      "audit_evidence_level": "literature_evidence_only",
+      "cross_referenced_dossiers": [
+        {
+          "candidate_evidence_depth": "E3_in_vivo_model",
+          "doi": "10.1002/emmm.201200245",
+          "dossier_id": "telomere_attrition:pmid-22585399",
+          "entry_role": "primary_replacement",
+          "pmid": "22585399",
+          "receipt_sha256": "25d468e29b298c65b2829ce4457cae15ba0c5bdf86bddf115e7c5df4fd97760b",
+          "summary": "Bernardes de Jesus et al. (2012 EMBO Mol Med): AAV9-mTERT viral gene therapy in 1- and 2-year-old mice with catalytically inactive TERT negative control; single-lab murine gene-therapy study (NOT Epitalon, NOT oral small molecule, no multi-site NIA ITP replication)."
+        },
+        {
+          "candidate_evidence_depth": "E0_hypothesis_or_slogan",
+          "doi": "10.1073/pnas.112515399",
+          "dossier_id": "telomere_attrition:pmid-12034875",
+          "entry_role": "negative_control_safety_limit",
+          "pmid": "12034875",
+          "receipt_sha256": "3f4205cfa1aa7339e7159a054538087c0779c03b649ce3bb95cfa049fba2c5b7",
+          "summary": "Artandi et al. (2002 PNAS): constitutive transgenic mTERT promoted spontaneous mammary intraepithelial neoplasia and invasive carcinomas in aging mice despite ample telomere reserve."
+        },
+        {
+          "candidate_evidence_depth": "E0_hypothesis_or_slogan",
+          "doi": "10.1093/emboj/20.11.2619",
+          "dossier_id": "telomere_attrition:pmid-11387197",
+          "entry_role": "negative_control_safety_limit",
+          "pmid": "11387197",
+          "receipt_sha256": "f936473bd94477c2847e101aa23798b72d3f386e4414e97580151d8a6df7816d",
+          "summary": "Gonzalez-Suarez et al. (2001 EMBO J): K5-mTERT basal-keratinocyte overexpression heightened epidermal tumor susceptibility under chemical carcinogenesis even with normal baseline telomere length."
+        },
+        {
+          "candidate_evidence_depth": "E1_in_vitro_or_correlative",
+          "doi": "10.1371/journal.pone.0113747",
+          "dossier_id": "telomere_attrition:pmid-25409313",
+          "entry_role": "methodology_assay_limit",
+          "pmid": "25409313",
+          "receipt_sha256": "cfdb209d2599bf9963a1b2f37e75803a073d902174e83fbe0747d0821dcc2d8d",
+          "summary": "Gutierrez-Rodrigues et al. (2014 PLoS One): Flow-FISH vs qPCR vs Southern-blot TRF diagnostic comparison quantifying qPCR variance (CV 16%, R^2 0.20-0.35, 40% sensitivity for <10th-percentile telomeres)."
+        },
+        {
+          "candidate_evidence_depth": "E1_in_vitro_or_correlative",
+          "doi": "10.1098/rstb.2016.0451",
+          "dossier_id": "telomere_attrition:pmid-29335378",
+          "entry_role": "methodology_assay_limit",
+          "pmid": "29335378",
+          "receipt_sha256": "fd604eb430858763c4276eba7a2a174df098ef207e9dba07b4bae83f98df833a",
+          "summary": "Lai, Wright, and Shay (2018 Philos Trans R Soc Lond B): establishes why mean telomere assays miss the critically short telomere tail driving TIFs and replicative arrest."
+        },
+        {
+          "candidate_evidence_depth": "E0_hypothesis_or_slogan",
+          "doi": "10.1023/a:1025493705728",
+          "dossier_id": "telomere_attrition:pmid-12937682",
+          "entry_role": "provenance_cross_reference",
+          "pmid": "12937682",
+          "receipt_sha256": "b7846b60afe6b56c922b2a97667d1ce14c8febfdcd76bdecb70df1b8c5cbffc2",
+          "summary": "Khavinson et al. (2003 Bull Exp Biol Med): unreplicated single-group in vitro fetal fibroblast Epithalon report kept strictly at E0 (contrasted with mismatched row 57 citation PMID:14501183, receipt_sha256 2de7acf2d047d9ea4e15eb6e0e84c25acbb1e427d7ffce5eee890adddc8f9b3f)."
+        }
+      ],
+      "e4_claim_allowed": false,
+      "falsification_criteria": [
+        "Apparent blood qPCR T/S increase disappears after adjusting for sorted leukocyte subset fractions or fails blinded TRF/Flow-FISH confirmation.",
+        "Shortest-telomere tail fraction and telomere dysfunction-induced DNA damage foci (TIFs) fail to decline despite mean-length shifts.",
+        "Any statistically significant increase in premalignant lesions, spontaneous neoplasms, or carcinogen-induced tumor burden falsifies benign anti-aging safety.",
+        "Effect occurs identically with catalytically dead TERT or fails independent multi-site mammalian replication (e.g., genetically heterogeneous cohorts)."
+      ],
+      "hallmark": "telomere_attrition",
+      "link_id": "regen-workbench:longevity-telomere-assay-denominator-audit",
+      "negative_controls": [
+        "Catalytically inactive TERT (dnTERT / active-site mutant) vector control to separate canonical telomere elongation from non-canonical TERT signaling.",
+        "Constitutive-TERT oncogenesis safety benchmarks (PMID:12034875, PMID:11387197) requiring full necropsy, histopathology, and carcinogen-challenge monitoring across lifetime cohorts.",
+        "Sorted cell-subset / tissue-matched denominator controls to rule out leukocyte subset turnover mimicking lengthening.",
+        "Blinded TRF or Flow-FISH / TeSLA verification against qPCR T/S ratio drift."
+      ],
+      "owner_review_status": "pending",
+      "primary_confounders": [
+        "Bulk leukocyte composition shifts (granulocyte/lymphocyte ratio, naive vs memory T-cell proportions) can mimic telomere lengthening without any somatic elongation.",
+        "Species mismatch: laboratory mice carry dramatically longer baseline telomeres than humans, breaking direct extrapolation from murine AAV9-mTERT to human somatic aging.",
+        "Replicative-senescence vs oncogenesis tradeoff: telomerase reactivation suppresses telomere-crisis arrest but can remove tumor-suppressive proliferative barriers or promote spontaneous and carcinogen-induced tumors even without telomere crisis.",
+        "Provenance citation mismatch in curated_evidence.csv row 57: cited PMID:14501183 (Anisimov et al. 2003 Biogerontology, female SHR mouse injection study) contains zero mention of telomerase, telomere elongation, or human fibroblasts (verdict: does_not_substantiate); intended single-group in vitro paper PMID:12937682 (Khavinson et al. 2003 Bull Exp Biol Med) remains unreplicated at E0."
+      ]
+    },
+    {
+      "assay_denominators": [
+        {
+          "assay": "Chaperone / HSF1 / UPR-ER / UPR-mt transcriptional and protein markers",
+          "key_limitations": "Elevated chaperone or UPR markers are inherently bidirectional: they can signify protective adaptive preconditioning OR ongoing proteotoxic injury and unresolved ER/mitochondrial stress.",
+          "measures": "Stress-response pathway induction (e.g., HSP70, BiP/GRP78, XBP1s, ATF4, CHOP)"
+        },
+        {
+          "assay": "Ubiquitin-proteasome system (UPS) throughput vs static poly-ubiquitin",
+          "key_limitations": "Static poly-ubiquitinated protein accumulation indicates stalled degradation or overload rather than accelerated proteostasis; fluorogenic peptide substrates in lysate do not establish intact ubiquitin-dependent 26S turnover in vivo.",
+          "measures": "20S/26S peptidase activity, proteasome assembly, and degron-reporter clearance kinetics"
+        },
+        {
+          "assay": "Translation-quality & eIF5A hypusination -> TFEB axis",
+          "key_limitations": "Polyamines (spermidine) are pleiotropic metabolites; immune-cell ex vivo rescue or murine vaccine B-cell restoration (PMID:31474573, PMID:33317695) does not establish whole-body proteome homeostasis or human lifespan benefit.",
+          "measures": "Hypusinated eIF5A (eIF5A-H), polyproline-motif protein synthesis (including TFEB), and downstream lysosomal/autophagic capacity"
+        },
+        {
+          "assay": "Metabolic pulse-chase / SILAC proteome half-life & soluble vs insoluble aggregate fractions",
+          "key_limitations": "Reducing large visible inclusion bodies without measuring soluble oligomeric burden, cell viability, and organ function can misclassify sequestration changes as functional rescue.",
+          "measures": "True synthesis-versus-degradation rate constants and clearance of detergent-insoluble vs toxic soluble oligomers"
+        }
+      ],
+      "audit_evidence_depth": "E1_in_vitro_or_correlative",
+      "audit_evidence_level": "literature_evidence_only",
+      "cross_referenced_dossiers": [
+        {
+          "candidate_evidence_depth": "E3_in_vivo_model",
+          "doi": "10.1016/j.molcel.2019.08.005",
+          "dossier_id": "loss_of_proteostasis:pmid-31474573",
+          "entry_role": "primary_replacement",
+          "pmid": "31474573",
+          "receipt_sha256": "8d66db729de060a12f9fde05506d80faf9bb34e20cc92e8b8cb93b2fbecb95fb",
+          "summary": "Zhang et al. (2019 Mol Cell): spermidine drives eIF5A hypusination and TFEB translation to restore adaptive memory B-cell responses in aged mice and ex vivo aged human B cells (replaces broken row 24 PMID:33005886)."
+        },
+        {
+          "candidate_evidence_depth": "E2_target_engagement",
+          "doi": "10.7554/eLife.57950",
+          "dossier_id": "loss_of_proteostasis:pmid-33317695",
+          "entry_role": "primary_replacement",
+          "pmid": "33317695",
+          "receipt_sha256": "58dc868f055e711a9b61d8612eade0200f54e739314146314a740bd60dba051f",
+          "summary": "Alsaleh et al. (2020 eLife): endogenous spermidine maintains human T-cell autophagy via eIF5A/TFEB, correlates observationally with RSV vaccine responses, and rescues isolated donor T cells ex vivo (not a randomized human intervention trial)."
+        },
+        {
+          "candidate_evidence_depth": "E3_in_vivo_model",
+          "doi": "10.1038/ng1362",
+          "dossier_id": "loss_of_proteostasis:pmid-15146184",
+          "entry_role": "primary_replacement",
+          "pmid": "15146184",
+          "receipt_sha256": "b16f33183fe27c38e454e7a813ff584ff6f120847a73489e537998b008800dc7",
+          "summary": "Ravikumar et al. (2004 Nat Genet): rapamycin/CCI-779 induced autophagy-dependent clearance of mutant huntingtin polyglutamine aggregates in cells, flies, and transgenic HD mice (replaces not-found row 5 PMID:24095454)."
+        },
+        {
+          "candidate_evidence_depth": "E3_in_vivo_model",
+          "doi": "10.1371/journal.pone.0009979",
+          "dossier_id": "loss_of_proteostasis:pmid-20376313",
+          "entry_role": "primary_replacement",
+          "pmid": "20376313",
+          "receipt_sha256": "d93440c1d6ac77efc72d794c368f68c1f46600fc5f43ceca559c3af8702a78d1",
+          "summary": "Spilman et al. (2010 PLoS One): rapamycin lowered brain Abeta42 and increased neuronal autophagy in PDAPP transgenic mice, with no autophagy shift in non-transgenic controls."
+        }
+      ],
+      "e4_claim_allowed": false,
+      "falsification_criteria": [
+        "Aggregate signal declines only because global protein synthesis or transgene expression dropped without improved proteome turnover or functional preservation.",
+        "Proteostasis or chaperone/UPR marker shift occurs in transgenic overexpression models but fails in naturally aged wild-type tissues.",
+        "Soluble oligomeric toxicity, cell loss, or organ-level functional decline worsens despite reduced insoluble staining or higher chaperone transcripts.",
+        "Observed rescue is abolished by neither targeted pathway inhibition nor matched vehicle/caloric-intake pair-feeding controls."
+      ],
+      "hallmark": "loss_of_proteostasis",
+      "link_id": "regen-workbench:longevity-proteostasis-turnover-denominator-audit",
+      "negative_controls": [
+        "Age-matched wild-type (non-transgenic) cohorts alongside monogenic proteinopathy models to test physiological aging generalizability.",
+        "Genetic/pharmacological pathway ablation controls (e.g., DHPS/eIF5A hypusination block, TFEB or ATG knockdown, proteasome inhibitor specificity control) verifying mechanism dependence.",
+        "Cell-viability, global translation-rate, and organ-function endpoints preventing false positives from non-specific global translation suppression.",
+        "Prophylactic vs late-stage intervention arms (paired with PMID:21980451 timing boundary)."
+      ],
+      "owner_review_status": "pending",
+      "primary_confounders": [
+        "Monogenic overexpression proteinopathies (transgenic Huntington polyQ or PDAPP Alzheimer amyloid models) test supraphysiological transgene aggregation rather than endogenous wild-type aging proteostasis.",
+        "Non-transgenic control divergence: in Spilman et al. (2010, PMID:20376313), rapamycin increased neuronal autophagy in PDAPP transgenic mice but NOT in non-transgenic littermate controls.",
+        "Translational and systemic trade-offs of chronic mTOR inhibition (metabolic dysregulation, immunosuppression, male reproductive/testicular effects documented locally in studies/checklist-translation-2026-10-19/rapamycin/REPORT.md).",
+        "Broken upstream citations in curated_evidence.csv (row 5 PMID:24095454 not found; row 24 PMID:33005886 unrelated C. elegans RNA-seq) remain untouched and withheld at E0 pending owner review."
+      ]
+    },
+    {
+      "assay_denominators": [
+        {
+          "assay": "Static LC3-II / SQSTM1 (p62) immunoblotting or GFP-LC3 puncta count",
+          "key_limitations": "Strictly insufficient alone (Klionsky et al. 2021, PMID:33634751): elevated LC3-II or puncta occurs identically under enhanced autophagosome initiation AND blocked lysosomal fusion/proteolysis.",
+          "measures": "Instantaneous autophagosome pool size at one time point"
+        },
+        {
+          "assay": "Lysosomal-turnover flux clamp (bafilomycin A1 / chloroquine / protease inhibitors)",
+          "key_limitations": "Requires verified saturating inhibitor concentrations and short validated time windows to avoid secondary mTORC1/lysosomal stress artifacts; in vivo tissue clamping (e.g., leupeptin) demands carefully matched timing.",
+          "measures": "Net rate of LC3-II and cargo synthesis minus lysosomal degradation across clamped vs unclamped pairs"
+        },
+        {
+          "assay": "Tandem-fluorescent LC3 (mRFP/mCherry-GFP-LC3) & HaloTag-LC3 lysosomal processing",
+          "key_limitations": "Sensitive to lysosomal pH impairment (which preserves GFP signal and mimics block) and overexpression artifacts; requires validation against endogenous cargo clearance.",
+          "measures": "Ratiometric separation of neutral autophagosomes from acidified autolysosomes and irreversible proteolytic ligand cleavage"
+        },
+        {
+          "assay": "Upstream signaling phosphorylation (AMPK ULK1 Ser317/777 vs mTOR ULK1 Ser757)",
+          "key_limitations": "Proves upstream signaling engagement only (E2_target_engagement), NOT completed downstream lysosomal degradation or in vivo aged-tissue flux restoration.",
+          "measures": "Biochemical pathway engagement at initiation kinases (PMID:21258367)"
+        }
+      ],
+      "audit_evidence_depth": "E1_in_vitro_or_correlative",
+      "audit_evidence_level": "literature_evidence_only",
+      "cross_referenced_dossiers": [
+        {
+          "candidate_evidence_depth": "E1_in_vitro_or_correlative",
+          "doi": "10.1080/15548627.2020.1797280",
+          "dossier_id": "disabled_macroautophagy:pmid-33634751",
+          "entry_role": "methodology_assay_limit",
+          "pmid": "33634751",
+          "receipt_sha256": "e4fedaaa581385b15b8c27c8c4d162da400041c7e40f487e591c67a0c9bf1754",
+          "summary": "Klionsky et al. (2021 Autophagy, 4th ed.): community consensus guidelines establishing that static LC3-II cannot diagnose flux without lysosomal-turnover clamps (e.g., bafilomycin A1) and multi-gene genetic perturbations."
+        },
+        {
+          "candidate_evidence_depth": "E3_in_vivo_model",
+          "doi": "10.1371/journal.pone.0025416",
+          "dossier_id": "disabled_macroautophagy:pmid-21980451",
+          "entry_role": "primary_replacement",
+          "pmid": "21980451",
+          "receipt_sha256": "8dd10600dd88f8faf6bac9b9e508b0526e53ccb0cb8d53ab3bf9dfe4b8f9ad6c",
+          "summary": "Majumder et al. (2011 PLoS One): explicit late-stage failure boundary — prophylactic 2-month rapamycin reduced 3xTg-AD pathology/deficits whereas 15-month initiation after established plaques/tangles had zero effect (replaces unrelated row 3 PMID:20542383)."
+        },
+        {
+          "candidate_evidence_depth": "E3_in_vivo_model",
+          "doi": "10.1038/ng1362",
+          "dossier_id": "disabled_macroautophagy:pmid-15146184",
+          "entry_role": "primary_replacement",
+          "pmid": "15146184",
+          "receipt_sha256": "b16f33183fe27c38e454e7a813ff584ff6f120847a73489e537998b008800dc7",
+          "summary": "Ravikumar et al. (2004 Nat Genet): demonstrates autophagy-inhibition reversal control for mTOR-mediated polyglutamine clearance in cells, flies, and HD mice."
+        },
+        {
+          "candidate_evidence_depth": "E2_target_engagement",
+          "doi": "10.1038/ncb2152",
+          "dossier_id": "disabled_macroautophagy:pmid-21258367",
+          "entry_role": "primary_replacement",
+          "pmid": "21258367",
+          "receipt_sha256": "23f8befd17dae036ca4a6078529b64b63873162741105e9392569f933e88c2a4",
+          "summary": "Kim et al. (2011 Nat Cell Biol): direct AMPK Ser317/777 vs mTOR Ser757 ULK1 phosphorylation under glucose starvation (biochemical signaling engagement only; replaces not-found row 20 PMID:21303889)."
+        },
+        {
+          "candidate_evidence_depth": "E2_target_engagement",
+          "doi": "10.1016/j.cmet.2020.04.015",
+          "dossier_id": "disabled_macroautophagy:pmid-32402267",
+          "entry_role": "primary_replacement",
+          "pmid": "32402267",
+          "receipt_sha256": "98fa4aa65065f91913dce39ed6e23bc204be08d068490ea40ebdc01d060606aa",
+          "summary": "Bharath et al. (2020 Cell Metab): ex vivo older human CD4+ T-cell autophagy restoration by metformin, showing pathway specificity via bulk autophagy vs mitophagy siRNA contrast."
+        }
+      ],
+      "e4_claim_allowed": false,
+      "falsification_criteria": [
+        "Claimed LC3-II elevation fails to increase further upon saturating bafilomycin A1 / lysosomal-inhibitor clamping (indicating blocked turnover rather than induced flux).",
+        "Downstream cargo degradation (long-lived protein clearance, endogenous p62/SQSTM1 turnover, or HaloTag cleavage) fails to accelerate despite upstream ULK1/AMPK/mTOR phosphorylation shifts.",
+        "Phenotypic benefit persists unchanged in canonical autophagy-deficient (e.g., Atg5/Atg7-null) controls, falsifying an autophagy-dependent mechanism.",
+        "Intervention succeeds only when started prophylactically in young animals and fails completely once age-related pathology is established (PMID:21980451)."
+      ],
+      "hallmark": "disabled_macroautophagy",
+      "link_id": "regen-workbench:longevity-macroautophagy-flux-denominator-audit",
+      "negative_controls": [
+        "Paired +/- bafilomycin A1 (or validated lysosomal-protease clamp) flux differential on every claimed LC3-II induction experiment (PMID:33634751).",
+        "Multi-step genetic ablation controls (e.g., Atg5/Atg7/Beclin1/ULK1 knockout or knockdown) confirming phenotype dependence on canonical macroautophagy.",
+        "Lysosomal acidification and proteolytic competence controls (cathepsin activity, LysoTracker/DQ-BSA) ensuring cargo is actually degraded.",
+        "Late-stage / already-aged intervention start arm verifying whether efficacy persists beyond prophylactic windows (PMID:21980451)."
+      ],
+      "owner_review_status": "pending",
+      "primary_confounders": [
+        "Confusing autophagosome accumulation (blocked degradation / lysosomal dysfunction) with induced productive autophagic flux.",
+        "Disease-stage timing boundary: Majumder et al. (2011, PMID:21980451) demonstrated that rapamycin-induced autophagy ameliorated pathology and cognition when started prophylactically at 2 months in 3xTg-AD mice, but produced ZERO benefit when started at 15 months after plaques and tangles had already formed.",
+        "Pathway-specificity confounding: autophagy proteins participate in noncanonical trafficking and apoptosis, and selective mitophagy is not interchangeable with bulk macroautophagy (in Bharath et al. 2020 PMID:32402267, mitophagy-specific siRNA did not reproduce the Th17 defect caused by bulk autophagy siRNA).",
+        "Broken upstream citations in curated_evidence.csv (row 3 PMID:20542383 smoking/methadone study; row 20 PMID:21303889 not found) remain untouched and withheld at E0 pending owner review."
+      ]
+    },
+    {
+      "assay_denominators": [
+        {
+          "assay": "16S rRNA amplicon relative abundance",
+          "key_limitations": "Compositional closure causes spurious apparent rises in one taxon when total bacterial load drops; primer/extraction bias and genus-level resolution obscure strain-level functional genes.",
+          "measures": "Taxonomic proportions on the compositional simplex (summing to 100%)"
+        },
+        {
+          "assay": "Shotgun metagenomics + quantitative microbial profiling (spike-in / flow-cytometry qMP)",
+          "key_limitations": "Requires strict DNA-extraction blank controls, absolute load denominators, and host-DNA depletion checks; taxonomic presence still does not prove metabolic flux.",
+          "measures": "Species/strain gene-pathway abundance normalized to absolute cell/DNA load per gram of sample"
+        },
+        {
+          "assay": "Functional metabolite denominators (SCFAs, secondary bile acids, tryptophan/amino-acid metabolites) + barrier markers",
+          "key_limitations": "Highly sensitive to acute dietary carbohydrate/fiber intake, gastrointestinal transit time, fasting state, and hepatic conjugation.",
+          "measures": "Luminal and circulating microbial metabolic outputs and mucosal integrity"
+        },
+        {
+          "assay": "Experimental unit denominator (cage / tank / household vs individual organism)",
+          "key_limitations": "Coprophagic cohoused rodents or shared-water fish tanks share microbiota; treating cohoused mice as independent replicates severely inflates false-positive significance.",
+          "measures": "True statistically independent microbial ecological replicates"
+        }
+      ],
+      "audit_evidence_depth": "E1_in_vitro_or_correlative",
+      "audit_evidence_level": "literature_evidence_only",
+      "cross_referenced_dossiers": [
+        {
+          "candidate_evidence_depth": "E3_in_vivo_model",
+          "doi": "10.7554/eLife.27014",
+          "dossier_id": "dysbiosis:pmid-28826469",
+          "entry_role": "independent_diversity_study",
+          "pmid": "28826469",
+          "receipt_sha256": "398ef479ad77639ec09f8eeb79676c41c171089fe1258d80c82212b6effa34c3",
+          "summary": "Smith et al. (2017 eLife): young-donor gut microbiota transfer extended lifespan in short-lived African turquoise killifish (Nothobranchius furzeri); non-mammalian teleost model with aquatic-housing and antibiotic pre-treatment confounders."
+        },
+        {
+          "candidate_evidence_depth": "E3_in_vivo_model",
+          "doi": "10.1038/s41591-019-0504-5",
+          "dossier_id": "dysbiosis:pmid-31332389",
+          "entry_role": "independent_diversity_study",
+          "pmid": "31332389",
+          "receipt_sha256": "4565b3568f9630f7bcab9d42e356d73f9de52c387c6be97368078e6bdd4bfb06",
+          "summary": "Barcena et al. (2019 Nat Med): wild-type FMT or Akkermansia muciniphila extended survival in accelerated-progeria mouse models with secondary bile-acid shifts; accelerated progeria rather than normal wild-type aging, sensitive to diet/vivarium/coprophagy."
+        },
+        {
+          "candidate_evidence_depth": "E1_in_vitro_or_correlative",
+          "doi": "10.1038/s42255-021-00348-0",
+          "dossier_id": "dysbiosis:pmid-33619379",
+          "entry_role": "independent_diversity_study",
+          "pmid": "33619379",
+          "receipt_sha256": "876b87c371536f43eaed7ef3c4ead0ff9d9dd8dae3d22298d4bdec71e918a92e",
+          "summary": "Wilmanski et al. (2021 Nat Metab): >9,000-human observational cohort associating gut microbiome compositional uniqueness with lower 4-year mortality in adults >80; strictly correlative with diet/medication/reverse-causation confounding."
+        }
+      ],
+      "e4_claim_allowed": false,
+      "falsification_criteria": [
+        "Apparent taxonomic or survival effect vanishes when analyzed at the independent cage/tank level or fails replication across distinct vivaria/facilities.",
+        "Benefit is reproduced equally by antibiotic pre-treatment alone, autologous FMT, or pair-fed dietary restriction without durable donor engraftment.",
+        "Reported 16S relative-abundance shift disappears or reverses under quantitative absolute microbial load normalization (qMP).",
+        "Human microbiome-survival association collapses after controlling for baseline frailty, dietary diversity, institutionalization, and polypharmacy/antibiotic exposure."
+      ],
+      "hallmark": "dysbiosis",
+      "link_id": "regen-workbench:longevity-dysbiosis-confounding-denominator-audit",
+      "negative_controls": [
+        "Cage-randomized design with cage/tank (not individual cohoused animal) as the statistical replication unit, plus multi-facility replication.",
+        "Autologous / age-matched FMT and sham-antibiotic controls separating engraftment biology from antibiotic conditioning artifacts.",
+        "Heat-inactivated or germ-free/gnotobiotic comparator controls alongside pair-fed defined-diet arms separating direct drug/diet host effects from microbiome-mediated effects.",
+        "Negative-extraction DNA blanks and quantitative absolute microbial load spike-ins guarding against reagent contamination and simplex-closure artifacts."
+      ],
+      "owner_review_status": "pending",
+      "primary_confounders": [
+        "Single-edge historical fragility: curated_evidence.csv row 42 previously anchored dysbiosis on a single murine acarbose SCFA edge; settlement-005 diversifies literature coverage across killifish, progeria-mouse FMT, and human observational cohorts while surfacing severe cross-species and confounding limits.",
+        "Cage-effect, cohousing/coprophagy, vivarium facility microbiota drift, and diet/chow fiber composition dominate murine microbiome variance.",
+        "Antibiotic pre-conditioning prior to fecal microbiota transplantation (FMT) introduces direct mitochondrial, metabolic, and mucosal-barrier artifacts unless sham-antibiotic and autologous-FMT controls are included.",
+        "Human observational cohort confounding (PMID:33619379): diet, polypharmacy, recent antibiotics, institutionalization, physical mobility, and reverse causation (frailty altering diet/transit) preclude causal longevity inference.",
+        "Closed-loop habitat microbiome boundary: across settlement-005 confined sites (earth-subsurface, moon-subsurface, mars-subsurface, earth-underwater, orbital-station, sky-island, deep-space-ship), restricted diets, recirculated air/water loops, isolation, and antimicrobial stewardship alter microbiome dynamics, yet zero habitat microbiome interventions or habitation readiness are established (BG-001..015 UNRESOLVED, sustainability=not_assessed, physical_flight_ready=false, habitability_assessed=false)."
+      ]
+    }
+  ],
+  "owner_review_status": "pending",
+  "schema": "thin-hallmarks-denominator-audit/1",
+  "scientific_review": "not_established_by_this_tool",
+  "study_id": "thin-hallmarks-denominator-audit-2026-12-02"
+}
