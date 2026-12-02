@@ -132,3 +132,14 @@ Phase 4 longevity roadmap can report genuine coverage gaps:
   `scientific_review` or confirmatory claims, curation/governance remains
   `S3_crew_judgement_only`, and owner review of synthetic workload and
   longevity-link assumptions remains pending.
+
+## Phase 4 Cross-Portfolio Longevity Roadmap Study
+
+The frozen Phase 3 hub allocation (`habitat-resource-sandbox`, commit
+`00508c63`) and 12-hallmark longevity roadmap synthesis are archived byte-exact
+in `studies/settlement-003-longevity-roadmap-2026-12-01/` (`allocation.json`,
+`longevity-coverage.csv`, `ROADMAP.md`, `PROVENANCE.md`, and `SUMMARY.md`),
+verified offline by `tests/test_settlement_003_roadmap.py`. That study adds no
+entries to `tools/data/research-progress.json` (`29/29` verified cards remain
+untouched) and maintains the same non-clinical, evidence-only, `R0` /
+simulation-only boundaries.
