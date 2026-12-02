@@ -1,0 +1,1547 @@
+{
+  "agent_self_sign_forbidden": true,
+  "agent_self_signs_detected": 0,
+  "authorizing": false,
+  "e4_links_count": 0,
+  "hub_parity": {
+    "exact_12_hallmark_counts_and_depths_match": true,
+    "exact_34_of_34_pending_match": true,
+    "exact_39_unique_total": true,
+    "exact_5_of_5_na_separated": true,
+    "exact_5_source_contribution_sha256_match": true,
+    "hub_csv_json_parity_match": true
+  },
+  "human_adjudication_required": true,
+  "links_not_applicable_synthetic_or_curriculum": 5,
+  "links_pending_owner_review": 34,
+  "links_reviewed": 0,
+  "pinned_hub_files": [
+    {
+      "bytes": 1591911,
+      "contract_valid": true,
+      "expected_bytes": 1591911,
+      "expected_sha256": "11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e",
+      "path": "hub/allocation.json",
+      "pin_verified": true,
+      "sha256": "11127cd0a0a0f653bbcb14db79ed32e3640648114fc91735d5bfc87c67a21d4e"
+    },
+    {
+      "bytes": 13079,
+      "expected_bytes": 13079,
+      "expected_sha256": "7df1952b27ee1e6623a5ac17c5002b920808d7d28c0dd65e2ad851b358a15e9a",
+      "path": "hub/longevity-coverage.csv",
+      "pin_verified": true,
+      "sha256": "7df1952b27ee1e6623a5ac17c5002b920808d7d28c0dd65e2ad851b358a15e9a"
+    }
+  ],
+  "pinned_worksheets": [
+    {
+      "agent_self_sign_forbidden": true,
+      "authorizing": false,
+      "bytes": 93098,
+      "expected_bytes": 93098,
+      "expected_sha256": "b108d2d8f0e3f2cb08eb6bea75eebfcaa51245b53ee5b523a00cc8b8603cc525",
+      "hub_contribution_bytes_match": true,
+      "hub_contribution_sha256_match": true,
+      "human_adjudication_required": true,
+      "pending_link_count": 11,
+      "pin_verified": true,
+      "receipt_pin_entries": 59,
+      "repo": "geroscience-compound-atlas",
+      "sha256": "b108d2d8f0e3f2cb08eb6bea75eebfcaa51245b53ee5b523a00cc8b8603cc525",
+      "source_commit": "87aaf821f00240a85b9972f6b1563450c709c9c7",
+      "source_contribution_bytes": 27843,
+      "source_contribution_path": "examples/settlement-006/operations-contribution.json",
+      "source_contribution_sha256": "f71622ac5a5efe48501ffdfdb92c71f312e189899b93ce4289101640ba2c5a8d",
+      "source_path_in_repo": "examples/settlement-006/owner-s3-worksheet.json",
+      "unique_receipt_pin_paths": 7,
+      "vendored_path": "worksheets/geroscience-compound-atlas.json"
+    },
+    {
+      "agent_self_sign_forbidden": true,
+      "authorizing": false,
+      "bytes": 42326,
+      "expected_bytes": 42326,
+      "expected_sha256": "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
+      "hub_contribution_bytes_match": true,
+      "hub_contribution_sha256_match": true,
+      "human_adjudication_required": true,
+      "pending_link_count": 13,
+      "pin_verified": true,
+      "receipt_pin_entries": 27,
+      "repo": "regen-workbench",
+      "sha256": "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
+      "source_commit": "66080b4a41e1e5af3c8e1c79ddc689527945543d",
+      "source_contribution_bytes": 25580,
+      "source_contribution_path": "examples/settlement-006/operations-contribution.json",
+      "source_contribution_sha256": "031f6673a3eff198f99d18cff82133aaa762c834e871d28d0f45d340b9709400",
+      "source_path_in_repo": "examples/settlement-006/owner-s3-worksheet.json",
+      "unique_receipt_pin_paths": 21,
+      "vendored_path": "worksheets/regen-workbench.json"
+    },
+    {
+      "agent_self_sign_forbidden": true,
+      "authorizing": false,
+      "bytes": 30560,
+      "expected_bytes": 30560,
+      "expected_sha256": "515fb1c03aebfdffa2bf866221cd38dd97b76b4a2f81cd0802a19d5524585f01",
+      "hub_contribution_bytes_match": true,
+      "hub_contribution_sha256_match": true,
+      "human_adjudication_required": true,
+      "pending_link_count": 6,
+      "pin_verified": true,
+      "receipt_pin_entries": 19,
+      "repo": "bioprinting-workbench",
+      "sha256": "515fb1c03aebfdffa2bf866221cd38dd97b76b4a2f81cd0802a19d5524585f01",
+      "source_commit": "50303105d3e4afd98634f39a670b374d12ac2aa6",
+      "source_contribution_bytes": 20111,
+      "source_contribution_path": "examples/settlement-006/operations-contribution.json",
+      "source_contribution_sha256": "6737f0a44e7e375534f5c85a892d8fb0569da5bb891c60e8f0c6e6d91cb2b4a9",
+      "source_path_in_repo": "examples/settlement-006/owner-s3-worksheet.json",
+      "unique_receipt_pin_paths": 11,
+      "vendored_path": "worksheets/bioprinting-workbench.json"
+    },
+    {
+      "agent_self_sign_forbidden": true,
+      "authorizing": false,
+      "bytes": 26538,
+      "expected_bytes": 26538,
+      "expected_sha256": "af3cb36c4112879be691a948268aea6a4bb8dd89bb3e8cd219aa00961437a484",
+      "hub_contribution_bytes_match": true,
+      "hub_contribution_sha256_match": true,
+      "human_adjudication_required": true,
+      "pending_link_count": 2,
+      "pin_verified": true,
+      "receipt_pin_entries": 38,
+      "repo": "base-editing-evidence",
+      "sha256": "af3cb36c4112879be691a948268aea6a4bb8dd89bb3e8cd219aa00961437a484",
+      "source_commit": "c5be84bc90b724e04ad8d774bd0beee9232fa1ff",
+      "source_contribution_bytes": 18851,
+      "source_contribution_path": "examples/settlement-006/operations-contribution.json",
+      "source_contribution_sha256": "7ca9ef47c53734ac372199587d772c124f18bec9d91cefdd913b7796142f26a5",
+      "source_path_in_repo": "examples/settlement-006/owner-s3-worksheet.json",
+      "unique_receipt_pin_paths": 26,
+      "vendored_path": "worksheets/base-editing-evidence.json"
+    },
+    {
+      "agent_self_sign_forbidden": true,
+      "authorizing": false,
+      "bytes": 14631,
+      "expected_bytes": 14631,
+      "expected_sha256": "fe13e87d5aab6bf2ee6c2afa48babeee40363ab8749c6c5a048f28dbff5b79e5",
+      "hub_contribution_bytes_match": true,
+      "hub_contribution_sha256_match": true,
+      "human_adjudication_required": true,
+      "pending_link_count": 2,
+      "pin_verified": true,
+      "receipt_pin_entries": 10,
+      "repo": "anagen",
+      "sha256": "fe13e87d5aab6bf2ee6c2afa48babeee40363ab8749c6c5a048f28dbff5b79e5",
+      "source_commit": "55100d0b12eb154a7b4412a437dc41101233b760",
+      "source_contribution_bytes": 9851,
+      "source_contribution_path": "examples/settlement-006/operations-contribution.json",
+      "source_contribution_sha256": "b3af16fb45b115caabb7061959d90cb0a4ab52ae69c2ada78462843fab5dcbb7",
+      "source_path_in_repo": "examples/settlement-006/owner-s3-worksheet.json",
+      "unique_receipt_pin_paths": 8,
+      "vendored_path": "worksheets/anagen.json"
+    }
+  ],
+  "receipt_pin_totals": {
+    "all_format_valid": true,
+    "local_regen_workbench_disk_verified": 27,
+    "total_entries_checked": 153,
+    "unique_paths_per_repo": {
+      "anagen": 8,
+      "base-editing-evidence": 26,
+      "bioprinting-workbench": 11,
+      "geroscience-compound-atlas": 7,
+      "regen-workbench": 21
+    }
+  },
+  "receipt_pins": [
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:deregulated-nutrient-sensing-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:deregulated-nutrient-sensing-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:deregulated-nutrient-sensing-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:deregulated-nutrient-sensing-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 6639,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:deregulated-nutrient-sensing-literature",
+      "local_disk_verified": false,
+      "path": "docs/mtor-calibration-audit-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "0e0fe7e62422ebc902308af80500e6564f5f323780394295e31a0bc36cacf1a7"
+    },
+    {
+      "bytes": 323485,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:deregulated-nutrient-sensing-literature",
+      "local_disk_verified": false,
+      "path": "docs/mtor-calibration-audit-2026-12-02/calibration_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "056b5d1703550e3d14a2c9e76de2b00ee160270697ca3ad8c0cac902fbbb0ed7"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:deregulated-nutrient-sensing-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:epigenetic-alterations-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:epigenetic-alterations-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:epigenetic-alterations-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:epigenetic-alterations-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:epigenetic-alterations-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:telomere-attrition-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:telomere-attrition-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:telomere-attrition-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:telomere-attrition-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:telomere-attrition-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:loss-of-proteostasis-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:loss-of-proteostasis-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:loss-of-proteostasis-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:loss-of-proteostasis-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:loss-of-proteostasis-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:altered-intercellular-communication-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:altered-intercellular-communication-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:altered-intercellular-communication-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:altered-intercellular-communication-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:altered-intercellular-communication-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:mitochondrial-dysfunction-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:mitochondrial-dysfunction-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:mitochondrial-dysfunction-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:mitochondrial-dysfunction-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:mitochondrial-dysfunction-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:chronic-inflammation-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:chronic-inflammation-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:chronic-inflammation-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:chronic-inflammation-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:chronic-inflammation-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:cellular-senescence-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:cellular-senescence-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:cellular-senescence-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:cellular-senescence-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:cellular-senescence-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:disabled-macroautophagy-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:disabled-macroautophagy-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:disabled-macroautophagy-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:disabled-macroautophagy-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 6639,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:disabled-macroautophagy-literature",
+      "local_disk_verified": false,
+      "path": "docs/mtor-calibration-audit-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "0e0fe7e62422ebc902308af80500e6564f5f323780394295e31a0bc36cacf1a7"
+    },
+    {
+      "bytes": 323485,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:disabled-macroautophagy-literature",
+      "local_disk_verified": false,
+      "path": "docs/mtor-calibration-audit-2026-12-02/calibration_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "056b5d1703550e3d14a2c9e76de2b00ee160270697ca3ad8c0cac902fbbb0ed7"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:disabled-macroautophagy-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:stem-cell-exhaustion-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:stem-cell-exhaustion-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:stem-cell-exhaustion-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:stem-cell-exhaustion-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:stem-cell-exhaustion-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 23807,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:dysbiosis-literature",
+      "local_disk_verified": false,
+      "path": "data/curated/curated_evidence.csv",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "1dbdc80c47d138bbc41b89872346dbdb7961ecc4f41fb54d7352e0118c6fecad"
+    },
+    {
+      "bytes": 69673,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:dysbiosis-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/DOSSIERS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "176ec89ebe16a2190119eabb835c6e8f490ffcb0cb2bf0156f07f966050385b2"
+    },
+    {
+      "bytes": 54440,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:dysbiosis-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/FETCH_RECEIPTS.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "d2621b9854b400d57ba55255b618766867e6048afed89128eaafe4b87dd8b0ee"
+    },
+    {
+      "bytes": 10033,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:dysbiosis-literature",
+      "local_disk_verified": false,
+      "path": "docs/hallmark-evidence-dossiers-2026-12-02/README.md",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "eff33a29d223e26211a818d503002ecd4bfa9df4bd70193680e22cdbb7e6ece0"
+    },
+    {
+      "bytes": 40286,
+      "format_valid": true,
+      "link_id": "geroscience-compound-atlas:dysbiosis-literature",
+      "local_disk_verified": false,
+      "path": "src/atlas/data/citation_audit.json",
+      "repo": "geroscience-compound-atlas",
+      "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
+    },
+    {
+      "bytes": 5807,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-deregulated-nutrient-sensing-rapamycin",
+      "local_disk_verified": true,
+      "path": "studies/checklist-translation-2026-10-19/rapamycin/results.json",
+      "repo": "regen-workbench",
+      "sha256": "e1ebc90a0501ea772f76e61ae4c919d8545529eda5e47faf136448b02ccc91ba"
+    },
+    {
+      "bytes": 5672,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-deregulated-nutrient-sensing-rapamycin",
+      "local_disk_verified": true,
+      "path": "studies/checklist-translation-2026-10-19/rapamycin/source_manifest.json",
+      "repo": "regen-workbench",
+      "sha256": "d35ce8d534b13ed4bde78b98cbaaaa708c530ba6d81f52ea5dea777113714631"
+    },
+    {
+      "bytes": 7637,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-mitochondrial-ss31-exposure-audit",
+      "local_disk_verified": true,
+      "path": "studies/checklist-mechanisms-2026-10-19/ss31/results.json",
+      "repo": "regen-workbench",
+      "sha256": "75412bde371dde3eecf92f7e8eb98f884cdee88be0f78fc42a0f9362cf728176"
+    },
+    {
+      "bytes": 5193,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-mitochondrial-ss31-exposure-audit",
+      "local_disk_verified": true,
+      "path": "studies/checklist-mechanisms-2026-10-19/ss31/source_manifest.json",
+      "repo": "regen-workbench",
+      "sha256": "4361d867c2dd0fd53fd13884dcbd690188455184212c9ffe8abec5d204120211"
+    },
+    {
+      "bytes": 12866,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-mitochondrial-motsc-assay-eligibility",
+      "local_disk_verified": true,
+      "path": "studies/checklist-function-2026-10-19/motsc/results.json",
+      "repo": "regen-workbench",
+      "sha256": "106d1035da8da625a92caab8f8931c9be05ee9d9ad0d6457ea5a259411c21c9e"
+    },
+    {
+      "bytes": 4852,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-mitochondrial-motsc-assay-eligibility",
+      "local_disk_verified": true,
+      "path": "studies/checklist-function-2026-10-19/motsc/source_manifest.json",
+      "repo": "regen-workbench",
+      "sha256": "f69cfdcbb0efc9ce7f4aa0d284ea64632fa96494f6db4eed8ed5cc454cb51f35"
+    },
+    {
+      "bytes": 27129,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-genomic-instability-editing-denominators",
+      "local_disk_verified": true,
+      "path": "studies/independent-unit-coverage-2026-11-29/domain-rollup.json",
+      "repo": "regen-workbench",
+      "sha256": "0373c0861d8019452e34b9c729861c8a0cf29452aaf8359279b133a2dbc26b1d"
+    },
+    {
+      "bytes": 2376,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-genomic-instability-editing-denominators",
+      "local_disk_verified": true,
+      "path": "studies/independent-unit-coverage-2026-11-29/SUMMARY.md",
+      "repo": "regen-workbench",
+      "sha256": "b5512aa9fa819a49ba896fca4ce35b36bb67621b946753417ec46cbb040937af"
+    },
+    {
+      "bytes": 27357,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-epigenetic-transient-reprogramming",
+      "local_disk_verified": true,
+      "path": "studies/aging-state-2026-10-11/geo_intake_receipt.json",
+      "repo": "regen-workbench",
+      "sha256": "1ce091bef40eb2900607d22bff12b28f4d14e74e951ac5cb15f6a91c1608f1b2"
+    },
+    {
+      "bytes": 31171,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-epigenetic-transient-reprogramming",
+      "local_disk_verified": true,
+      "path": "studies/aging-state-2026-10-11/aging_reference_intake_receipt.json",
+      "repo": "regen-workbench",
+      "sha256": "d5352d3ce070d74aad824e622259d99adbc9dd660484df6fcd79d0ddec5b08a3"
+    },
+    {
+      "bytes": 17077,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-epigenetic-transient-reprogramming",
+      "local_disk_verified": true,
+      "path": "studies/epigenetic-chromatin-safety-denominators-2026-12-02/audit.json",
+      "repo": "regen-workbench",
+      "sha256": "1573cdbc5e0bc68ed1efdff27b340b276182c833b44847b15da2b0dcf444ce16"
+    },
+    {
+      "bytes": 41014,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-senescence-inflammatory-negative-control",
+      "local_disk_verified": true,
+      "path": "studies/senescence-inflammatory-negative-control-2026-12-02/results.json",
+      "repo": "regen-workbench",
+      "sha256": "eb8de5cc0757145488983a1b50c95bfb6d1ddc444cfefa18ee0637907de13d66"
+    },
+    {
+      "bytes": 12366,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-senescence-inflammatory-negative-control",
+      "local_disk_verified": true,
+      "path": "studies/senescence-inflammatory-negative-control-2026-12-02/REPORT.md",
+      "repo": "regen-workbench",
+      "sha256": "77baab56f5c24375f58ca41cdf75f912575b6cf643498a7b660a48bd6602b1f1"
+    },
+    {
+      "bytes": 865,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-cellular-senescence-endothelial",
+      "local_disk_verified": true,
+      "path": "studies/senescence-endothelial-challenge/freeze_state.json",
+      "repo": "regen-workbench",
+      "sha256": "c3055921358f90b78590e8fec85bca94bcf7a6a02be534e5dc5b6328b4dc927d"
+    },
+    {
+      "bytes": 4095,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-cellular-senescence-endothelial",
+      "local_disk_verified": true,
+      "path": "studies/senescence-endothelial-challenge/README.md",
+      "repo": "regen-workbench",
+      "sha256": "40fa53cf1e702dfeefc75cf18a9478cf9a8f380881c3d3e822a4df04a3793502"
+    },
+    {
+      "bytes": 1300,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-chronic-inflammation-gingival-panel",
+      "local_disk_verified": true,
+      "path": "studies/checklist-mechanisms-2026-10-19/aging/frozen_RNA_weights.json",
+      "repo": "regen-workbench",
+      "sha256": "524cbbb9b871c3a783c5f7074d8224869c226c1f713020275614170c09e885d9"
+    },
+    {
+      "bytes": 5764,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-chronic-inflammation-gingival-panel",
+      "local_disk_verified": true,
+      "path": "studies/checklist-followup-2026-10-19/aging/source_receipts.json",
+      "repo": "regen-workbench",
+      "sha256": "6ae16291f85868305ecd4edcbfb81e7463ab509ba35be746cce233f9810a55e0"
+    },
+    {
+      "bytes": 1195,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-intercellular-vascularized-spheroid",
+      "local_disk_verified": true,
+      "path": "studies/checklist-followup-2026-10-19/organoid/source_intake.json",
+      "repo": "regen-workbench",
+      "sha256": "06aa9a23f6391a7cc4b9d487919da1e854c11589c2392ecfa15ab99764a89a4e"
+    },
+    {
+      "bytes": 6687,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-intercellular-vascularized-spheroid",
+      "local_disk_verified": true,
+      "path": "studies/checklist-followup-2026-10-19/organoid/REPORT.md",
+      "repo": "regen-workbench",
+      "sha256": "cff240ab19c016a130aec27698652d2886f01d26b4f2d2e7634ac1b2f080892e"
+    },
+    {
+      "bytes": 37553,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-telomere-assay-denominator-audit",
+      "local_disk_verified": true,
+      "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json",
+      "repo": "regen-workbench",
+      "sha256": "8b057649f06b0fb33f211011ff07d44627f63d6e0870b4839552e044dba353af"
+    },
+    {
+      "bytes": 4531,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-telomere-assay-denominator-audit",
+      "local_disk_verified": true,
+      "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/PROVENANCE.md",
+      "repo": "regen-workbench",
+      "sha256": "dc55d469d8320aba3622be054766292e83b426351512ef0a4d8c30bb5ca0de0d"
+    },
+    {
+      "bytes": 37553,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-proteostasis-turnover-denominator-audit",
+      "local_disk_verified": true,
+      "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json",
+      "repo": "regen-workbench",
+      "sha256": "8b057649f06b0fb33f211011ff07d44627f63d6e0870b4839552e044dba353af"
+    },
+    {
+      "bytes": 4531,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-proteostasis-turnover-denominator-audit",
+      "local_disk_verified": true,
+      "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/PROVENANCE.md",
+      "repo": "regen-workbench",
+      "sha256": "dc55d469d8320aba3622be054766292e83b426351512ef0a4d8c30bb5ca0de0d"
+    },
+    {
+      "bytes": 37553,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-macroautophagy-flux-denominator-audit",
+      "local_disk_verified": true,
+      "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json",
+      "repo": "regen-workbench",
+      "sha256": "8b057649f06b0fb33f211011ff07d44627f63d6e0870b4839552e044dba353af"
+    },
+    {
+      "bytes": 4531,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-macroautophagy-flux-denominator-audit",
+      "local_disk_verified": true,
+      "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/PROVENANCE.md",
+      "repo": "regen-workbench",
+      "sha256": "dc55d469d8320aba3622be054766292e83b426351512ef0a4d8c30bb5ca0de0d"
+    },
+    {
+      "bytes": 37553,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-dysbiosis-confounding-denominator-audit",
+      "local_disk_verified": true,
+      "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json",
+      "repo": "regen-workbench",
+      "sha256": "8b057649f06b0fb33f211011ff07d44627f63d6e0870b4839552e044dba353af"
+    },
+    {
+      "bytes": 4531,
+      "format_valid": true,
+      "link_id": "regen-workbench:longevity-dysbiosis-confounding-denominator-audit",
+      "local_disk_verified": true,
+      "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/PROVENANCE.md",
+      "repo": "regen-workbench",
+      "sha256": "dc55d469d8320aba3622be054766292e83b426351512ef0a4d8c30bb5ca0de0d"
+    },
+    {
+      "bytes": 4357,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:mtor-rapamycin-mouse-boundary",
+      "local_disk_verified": false,
+      "path": "docs/geroscience-evidence-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "944bac33b5569fef0af649e110d56ea0d6ec80a1951cd247c678f9e95eacb0b6"
+    },
+    {
+      "bytes": 9130,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:mtor-rapamycin-mouse-boundary",
+      "local_disk_verified": false,
+      "path": "src/geroscience-evidence.js",
+      "repo": "bioprinting-workbench",
+      "sha256": "0773a50aa0cfcdf9ab1ab6683eb35ba9b11722d44627807d6263a93f052379cc"
+    },
+    {
+      "bytes": 4357,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:nad-precursor-translation-limits",
+      "local_disk_verified": false,
+      "path": "docs/geroscience-evidence-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "944bac33b5569fef0af649e110d56ea0d6ec80a1951cd247c678f9e95eacb0b6"
+    },
+    {
+      "bytes": 9130,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:nad-precursor-translation-limits",
+      "local_disk_verified": false,
+      "path": "src/geroscience-evidence.js",
+      "repo": "bioprinting-workbench",
+      "sha256": "0773a50aa0cfcdf9ab1ab6683eb35ba9b11722d44627807d6263a93f052379cc"
+    },
+    {
+      "bytes": 31802,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:culture-senescence-and-senolytic-limits",
+      "local_disk_verified": false,
+      "path": "docs/cell-evidence-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "b01c82bfd35f91c1797a0cd1958eacdd78bb2f45589876547756e7288f853c79"
+    },
+    {
+      "bytes": 4357,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:culture-senescence-and-senolytic-limits",
+      "local_disk_verified": false,
+      "path": "docs/geroscience-evidence-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "944bac33b5569fef0af649e110d56ea0d6ec80a1951cd247c678f9e95eacb0b6"
+    },
+    {
+      "bytes": 18788,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:culture-senescence-and-senolytic-limits",
+      "local_disk_verified": false,
+      "path": "src/cell-evidence.js",
+      "repo": "bioprinting-workbench",
+      "sha256": "94214df157393eec644f5d356f875ce541139b1d819acc377c2f86e3514027ca"
+    },
+    {
+      "bytes": 9130,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:culture-senescence-and-senolytic-limits",
+      "local_disk_verified": false,
+      "path": "src/geroscience-evidence.js",
+      "repo": "bioprinting-workbench",
+      "sha256": "0773a50aa0cfcdf9ab1ab6683eb35ba9b11722d44627807d6263a93f052379cc"
+    },
+    {
+      "bytes": 4925,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:methylation-clock-and-reprogramming-limits",
+      "local_disk_verified": false,
+      "path": "docs/aging-evidence-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "739965af62fc1c01c24995138db78e799c94b40069be06de6b711408e3f61cb1"
+    },
+    {
+      "bytes": 31802,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:methylation-clock-and-reprogramming-limits",
+      "local_disk_verified": false,
+      "path": "docs/cell-evidence-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "b01c82bfd35f91c1797a0cd1958eacdd78bb2f45589876547756e7288f853c79"
+    },
+    {
+      "bytes": 4357,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:methylation-clock-and-reprogramming-limits",
+      "local_disk_verified": false,
+      "path": "docs/geroscience-evidence-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "944bac33b5569fef0af649e110d56ea0d6ec80a1951cd247c678f9e95eacb0b6"
+    },
+    {
+      "bytes": 8795,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:methylation-clock-and-reprogramming-limits",
+      "local_disk_verified": false,
+      "path": "src/aging-evidence.js",
+      "repo": "bioprinting-workbench",
+      "sha256": "88fdd830624b1e94a528e4776f1967e5148b13995b89da01d4bcfae8f4b6c478"
+    },
+    {
+      "bytes": 8351,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:hpsc-genomic-instability-selection-audit",
+      "local_disk_verified": false,
+      "path": "docs/genome-restore-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "9fb6d3da75fd3a371470bf6dbca959e21b9b0835430bf40d7e4facfadc85ee25"
+    },
+    {
+      "bytes": 31802,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:hpsc-genomic-instability-selection-audit",
+      "local_disk_verified": false,
+      "path": "docs/cell-evidence-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "b01c82bfd35f91c1797a0cd1958eacdd78bb2f45589876547756e7288f853c79"
+    },
+    {
+      "bytes": 20223,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:hpsc-genomic-instability-selection-audit",
+      "local_disk_verified": false,
+      "path": "src/genome-restore.js",
+      "repo": "bioprinting-workbench",
+      "sha256": "086d0acb97d96931670aefea6e3538836d49afb342376b13ffc1d71a0b22119e"
+    },
+    {
+      "bytes": 18788,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:hpsc-genomic-instability-selection-audit",
+      "local_disk_verified": false,
+      "path": "src/cell-evidence.js",
+      "repo": "bioprinting-workbench",
+      "sha256": "94214df157393eec644f5d356f875ce541139b1d819acc377c2f86e3514027ca"
+    },
+    {
+      "bytes": 6884,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:vascular-diffusion-construct-literature",
+      "local_disk_verified": false,
+      "path": "docs/vascular-supply-audit.json",
+      "repo": "bioprinting-workbench",
+      "sha256": "af9717dc6e68f5c2d91ee0bbdea88956921535b7126fe023b5ec8a022c49d6e3"
+    },
+    {
+      "bytes": 3790,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:vascular-diffusion-construct-literature",
+      "local_disk_verified": false,
+      "path": "docs/VASCULAR_SUPPLY.md",
+      "repo": "bioprinting-workbench",
+      "sha256": "2bc4cad84ae1effcd2cf66253277734e0f96c2aa0c1fc123dc0f6802ca042041"
+    },
+    {
+      "bytes": 17570,
+      "format_valid": true,
+      "link_id": "bioprinting-workbench:vascular-diffusion-construct-literature",
+      "local_disk_verified": false,
+      "path": "src/vascular-supply.js",
+      "repo": "bioprinting-workbench",
+      "sha256": "de30a87f3efbdde57720b2ad9d1650b16ffecd265b8376ab837e523aa2cc0626"
+    },
+    {
+      "bytes": 6283,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "EDITOR_PRECISION_FUNCTION_COMPARISON.md",
+      "repo": "base-editing-evidence",
+      "sha256": "d2944df1a7aa33d765505727f1461bb55bde1a51f0fc4f6d86693b6d7069bbba"
+    },
+    {
+      "bytes": 800,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/abe2017_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "de02ba955345444ab23cda441d0851b23df7e77669d2d094bf889cab7b692ab9"
+    },
+    {
+      "bytes": 887,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/abe8e_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "5117577c317faaf89fc351ad2bbc7748e85c776cb958a89394ba82cb1f73aeb3"
+    },
+    {
+      "bytes": 1511,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/aging_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "db28ee8b95504a6885b7aa875f492de41a8336345b0e7ac7382897e71d40b95a"
+    },
+    {
+      "bytes": 1159,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/beacon_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "92c759964e4113947e35fc675a98f6e21525daaad21dee3df66c42ba03e40443"
+    },
+    {
+      "bytes": 1348,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/beacon_response_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "606f8b6d5c8e520d5f7a897898d30d19d6c161c1ed75d7e67b3f8ad98ab6b8e1"
+    },
+    {
+      "bytes": 1489,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/cancer_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "915020433760bfbd32238f91b84f66398e05233869138682c7ece08834a01682"
+    },
+    {
+      "bytes": 891,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/cart_pik3cd_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "f8f10b23de3f07e02e5b621fa75a01d6f2c9e35033c038ad2f75999ab70cc48a"
+    },
+    {
+      "bytes": 855,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/cbe2016_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "62f0ca66ae3c7e2755767ea2c1eaa5e481a187c886f7610de1c56ccbb978e1f9"
+    },
+    {
+      "bytes": 876,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/cbe_fidelity_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "02ee7d0d6fe3ee65b7066a939054c19f67ec1acac3c15c6e15968d8e3ea89321"
+    },
+    {
+      "bytes": 893,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/col7a1_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "2b765ed7bb3b6417dc0e15c39056e9da900c1578b1bb9176003fa71d04704b39"
+    },
+    {
+      "bytes": 1509,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/delivery_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "70b43c0fd9b7e66dfbe2bd6e68575bfa78c3661bdd8ff62c6b8e0e3176539cbc"
+    },
+    {
+      "bytes": 1578,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/human_trials_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "72173331329b44f4015eb98cb6c7b48a08a1c891335e3abd0a914a0fec43254d"
+    },
+    {
+      "bytes": 889,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/kcnj13_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "e4ee2cd08b3ca30c54494a787e1b25ae459ece303c648a01d7f50daf5d0d7e61"
+    },
+    {
+      "bytes": 863,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/macaque_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "6650546e525fc9492be96bbb1f6aedbebced48e19b7de0f5b57ec7c6573da79f"
+    },
+    {
+      "bytes": 2404,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "5df9ad38af015767c3b0f81c9aa7d9a717aae7c0ffc4d4e32cbe1f0546b7e426"
+    },
+    {
+      "bytes": 68505,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/outcomes.json",
+      "repo": "base-editing-evidence",
+      "sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f"
+    },
+    {
+      "bytes": 2526,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/pigmentation_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "cab9356f19437971dfabe31d9eebf17cc5f218fae252f6542b836e9bfee11544"
+    },
+    {
+      "bytes": 7749,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/plant_addendum.json",
+      "repo": "base-editing-evidence",
+      "sha256": "bffc1c0e10a1daa4ee3d374d4dacef9c87bcde2fa93da81ac6663b0994917880"
+    },
+    {
+      "bytes": 1482,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/plant_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "1cbade62221f0fdb2e01f3cba41df7ac508ac9d4caa9444d0641f5252e0bf592"
+    },
+    {
+      "bytes": 804,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/prime2019_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "42dbd487903b16ab456bb2c4191c2b835f78481830ab1a96e3054866dc436ea4"
+    },
+    {
+      "bytes": 457,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/progeria_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "4a3b908d33254ad999effd567c9c61bdc07f5ebd0ca1c0bf1390ae84f074a415"
+    },
+    {
+      "bytes": 721,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/progeria_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "364e55153a36e36321ffa7936546b681d909c032e76a8f180f595051957ddcc1"
+    },
+    {
+      "bytes": 38138,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "data/studies.json",
+      "repo": "base-editing-evidence",
+      "sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+    },
+    {
+      "bytes": 25954,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "local_disk_verified": false,
+      "path": "examples/coverage-audit/report.json",
+      "repo": "base-editing-evidence",
+      "sha256": "6e828eb5e3b716b28ab025bac49e204d4a2258651d1162277e80207920c69916"
+    },
+    {
+      "bytes": 8752,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "CORRECTION_SCOPE.md",
+      "repo": "base-editing-evidence",
+      "sha256": "a07892ac94316534320be7a1be58023089cabe91e880660c63805e02bb964ec6"
+    },
+    {
+      "bytes": 1511,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/aging_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "db28ee8b95504a6885b7aa875f492de41a8336345b0e7ac7382897e71d40b95a"
+    },
+    {
+      "bytes": 1159,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/beacon_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "92c759964e4113947e35fc675a98f6e21525daaad21dee3df66c42ba03e40443"
+    },
+    {
+      "bytes": 1348,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/beacon_response_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "606f8b6d5c8e520d5f7a897898d30d19d6c161c1ed75d7e67b3f8ad98ab6b8e1"
+    },
+    {
+      "bytes": 1489,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/cancer_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "915020433760bfbd32238f91b84f66398e05233869138682c7ece08834a01682"
+    },
+    {
+      "bytes": 1578,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/human_trials_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "72173331329b44f4015eb98cb6c7b48a08a1c891335e3abd0a914a0fec43254d"
+    },
+    {
+      "bytes": 2404,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "5df9ad38af015767c3b0f81c9aa7d9a717aae7c0ffc4d4e32cbe1f0546b7e426"
+    },
+    {
+      "bytes": 68505,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/outcomes.json",
+      "repo": "base-editing-evidence",
+      "sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f"
+    },
+    {
+      "bytes": 2526,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/pigmentation_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "cab9356f19437971dfabe31d9eebf17cc5f218fae252f6542b836e9bfee11544"
+    },
+    {
+      "bytes": 457,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/progeria_fulltext_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "4a3b908d33254ad999effd567c9c61bdc07f5ebd0ca1c0bf1390ae84f074a415"
+    },
+    {
+      "bytes": 721,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/progeria_metadata_receipt.json",
+      "repo": "base-editing-evidence",
+      "sha256": "364e55153a36e36321ffa7936546b681d909c032e76a8f180f595051957ddcc1"
+    },
+    {
+      "bytes": 38138,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "data/studies.json",
+      "repo": "base-editing-evidence",
+      "sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+    },
+    {
+      "bytes": 25954,
+      "format_valid": true,
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "local_disk_verified": false,
+      "path": "examples/coverage-audit/report.json",
+      "repo": "base-editing-evidence",
+      "sha256": "6e828eb5e3b716b28ab025bac49e204d4a2258651d1162277e80207920c69916"
+    },
+    {
+      "bytes": 9831,
+      "format_valid": true,
+      "link_id": "anagen:mini-organ-regeneration-stem-cell-exhaustion",
+      "local_disk_verified": false,
+      "path": "examples/settlement-006/registry-check-2026-12-02.json",
+      "repo": "anagen",
+      "sha256": "13a92dac5a70e0f3f933f98115671deee5a655accdad59e5d2a2b2958ed0d234"
+    },
+    {
+      "bytes": 5177,
+      "format_valid": true,
+      "link_id": "anagen:mini-organ-regeneration-stem-cell-exhaustion",
+      "local_disk_verified": false,
+      "path": "docs/registry-check-2026-12-02.md",
+      "repo": "anagen",
+      "sha256": "710b8c89dfa6e3c932e0cd104b12ad9bb776a86249e7363f88a73e2a7e1bac12"
+    },
+    {
+      "bytes": 2612,
+      "format_valid": true,
+      "link_id": "anagen:mini-organ-regeneration-stem-cell-exhaustion",
+      "local_disk_verified": false,
+      "path": "docs/registry-check-2026-10-08.md",
+      "repo": "anagen",
+      "sha256": "0d8ef343fc6c7ca4f73332cb79d32e57a2cdb0dc7e3e3d88c017c64fc57203bb"
+    },
+    {
+      "bytes": 10700,
+      "format_valid": true,
+      "link_id": "anagen:mini-organ-regeneration-stem-cell-exhaustion",
+      "local_disk_verified": false,
+      "path": "examples/settlement-005/catalog-freshness-audit.json",
+      "repo": "anagen",
+      "sha256": "da80d83237f5d88d8fc304c78635e4ed7334cd2466aea612afd6114f6e8e60b5"
+    },
+    {
+      "bytes": 65942,
+      "format_valid": true,
+      "link_id": "anagen:mini-organ-regeneration-stem-cell-exhaustion",
+      "local_disk_verified": false,
+      "path": "docs/atlas.js",
+      "repo": "anagen",
+      "sha256": "65f5bbecbd29b6483412342a90c4249ab15bbe2f99590aecb22e6af7d2ab4b43"
+    },
+    {
+      "bytes": 9831,
+      "format_valid": true,
+      "link_id": "anagen:follicular-niche-signaling-intercellular-communication",
+      "local_disk_verified": false,
+      "path": "examples/settlement-006/registry-check-2026-12-02.json",
+      "repo": "anagen",
+      "sha256": "13a92dac5a70e0f3f933f98115671deee5a655accdad59e5d2a2b2958ed0d234"
+    },
+    {
+      "bytes": 4234,
+      "format_valid": true,
+      "link_id": "anagen:follicular-niche-signaling-intercellular-communication",
+      "local_disk_verified": false,
+      "path": "docs/data/vdphl01.json",
+      "repo": "anagen",
+      "sha256": "db30b06c1aa7af4251974de2c77db6feac702519f855b815fbe4f970dd1f1583"
+    },
+    {
+      "bytes": 10700,
+      "format_valid": true,
+      "link_id": "anagen:follicular-niche-signaling-intercellular-communication",
+      "local_disk_verified": false,
+      "path": "examples/settlement-005/catalog-freshness-audit.json",
+      "repo": "anagen",
+      "sha256": "da80d83237f5d88d8fc304c78635e4ed7334cd2466aea612afd6114f6e8e60b5"
+    },
+    {
+      "bytes": 26198,
+      "format_valid": true,
+      "link_id": "anagen:follicular-niche-signaling-intercellular-communication",
+      "local_disk_verified": false,
+      "path": "scripts/audit-catalog-freshness.mjs",
+      "repo": "anagen",
+      "sha256": "f3b118cab2cd574e31a7d00df675fe581bb172a3bbe0935f539cb18b55ff4963"
+    },
+    {
+      "bytes": 4542,
+      "format_valid": true,
+      "link_id": "anagen:follicular-niche-signaling-intercellular-communication",
+      "local_disk_verified": false,
+      "path": "scripts/source-staleness.mjs",
+      "repo": "anagen",
+      "sha256": "94a64e03671dc80f53a9b4616340e449c34dc2a1c40a02371c156cc900d8741d"
+    }
+  ],
+  "scenario_id": "settlement-006",
+  "scenario_sha256": "ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8",
+  "schema_version": "settlement-006-owner-s3-receipt-check/1",
+  "status": "PASS_FAIL_CLOSED",
+  "unique_links_total": 39,
+  "wave_date": "2026-12-02",
+  "zero_workspace_host_paths_verified": true
+}

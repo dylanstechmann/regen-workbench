@@ -1,0 +1,192 @@
+{
+  "agent_self_sign_forbidden": true,
+  "authorizing": false,
+  "disclaimer": "Non-authorizing owner-S3 adjudication worksheet for anagen (settlement-006). Prepared by an AI coding assistant to pin live 2026-12-02 ClinicalTrials.gov v2 snapshots, offline freshness audit receipts, and falsification criteria for human owner review. All human authority fields (proposed_owner_decision, reviewer_identity, review_date_utc, full_text_checked) remain blank/false. Agent self-signing is forbidden; zero E4_human_or_lifespan claims are made; static Pages files remain untouched; strictly decoupled from geroscience-compound-atlas; NOT medical or dental advice.",
+  "gates": [
+    "authorizing=false, human_adjudication_required=true, agent_self_sign_forbidden=true (fail-closed anti-rubber-stamp header).",
+    "Covers both pending empirical longevity_links in examples/settlement-006/operations-contribution.json (E3_in_vivo_model and E2_target_engagement; 0 E4_human_or_lifespan claims).",
+    "Pins examples/settlement-006/registry-check-2026-12-02.json, docs/registry-check-2026-12-02.md, docs/registry-check-2026-10-08.md, examples/settlement-005/catalog-freshness-audit.json, scripts/audit-catalog-freshness.mjs, scripts/source-staleness.mjs, docs/data/vdphl01.json, and docs/atlas.js by exact repo-relative path, byte length, and SHA-256.",
+    "Static GitHub Pages files (docs/index.html, docs/atlas.js, docs/data/vdphl01.json) and 'August 2026' framing remain untouched; zero coupling to geroscience-compound-atlas; BG-001..015 remain UNRESOLVED."
+  ],
+  "generated_by": "node scripts/emit-settlement-006.mjs --scenario examples/settlement-006/scenario.json --out examples/settlement-006/operations-contribution.json --worksheet-out examples/settlement-006/owner-s3-worksheet.json",
+  "human_adjudication_required": true,
+  "instructions": [
+    "Review examples/settlement-006/registry-check-2026-12-02.json and docs/registry-check-2026-12-02.md alongside primary sponsor press releases and peer-reviewed publications before filling proposed_owner_decision, reviewer_identity, review_date_utc, or full_text_checked=true.",
+    "Re-evaluate docs/data/vdphl01.json before its 2027-01-01 90-day staleness boundary (30 days remaining as of 2026-12-02; becomes STALE on 2027-01-02).",
+    "Keep all exploratory virtual-cell Research Desk tools (CellGemma, Arc State ST/SE, Arc Stack, Tahoe-x1, LUNA, C2S-Scale) strictly separated from clinical hair-regrowth evidence, and preserve strict decoupling from geroscience-compound-atlas."
+  ],
+  "links": [
+    {
+      "adjudication_options": [
+        "approve_with_claim_limits_keep_E3_preclinical_only",
+        "downgrade_to_E2_or_E1_until_full_text_spot_check",
+        "request_registry_recheck_after_next_update"
+      ],
+      "approach": "cell_replacement",
+      "citations": [
+        "ClinicalTrials.gov API v2 read-only snapshot (2026-12-02): NCT05910450 (SCALP-1, COMPLETED, n=703 ACTUAL, hasResults=false), NCT05914805 (SCALP-2, COMPLETED, n=762 ACTUAL, hasResults=false), NCT06724614 (VDPHL01 Study 302, ACTIVE_NOT_RECRUITING, n=480 ESTIMATED, hasResults=false), NCT06972264 (VDPHL01 Study 304, ACTIVE_NOT_RECRUITING, n=480 ESTIMATED, hasResults=false).",
+        "Static atlas opened-source regeneration scope (docs/atlas.js regenScope, 31 unique HTTPS URLs stamped 2026-11-12)."
+      ],
+      "claim_limits": [
+        "All atlas opened-source stamps (2026-11-12) and registry checks (2026-10-08 and 2026-12-02) are agent-run checks awaiting personal owner verification.",
+        "Unlinked pipeline rows in docs/atlas.js (4 hair, 5 tooth) remain explicitly unverified.",
+        "Preclinical rodent mini-organ reconstitution does not establish human clinical efficacy, durability, or regulatory approval; strictly not medical or dental advice and never E4_human_or_lifespan."
+      ],
+      "current_evidence_tier": "E3_in_vivo_model",
+      "current_owner_review_status": "pending",
+      "description": "Literature and clinical-registry map of hair-follicle and tooth mini-organ regeneration and epithelial-mesenchymal germ reconstitution (cataloging preclinical rodent cycling follicle and tooth germ studies alongside live 2026-12-02 ClinicalTrials.gov v2 registry checks for NCT05910450, NCT05914805, NCT06724614, and NCT06972264 recorded in examples/settlement-006/registry-check-2026-12-02.json and docs/registry-check-2026-12-02.md — all 4 HTTP 200, unchanged vs 2026-10-08, zero posted results — without inventing trial phases, enrollments, durability, or regulatory approvals; owner review remains pending via examples/settlement-006/owner-s3-worksheet.json). Strictly an evidence map; not medical or dental advice and not a treatment stack.",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Human review of primary rodent follicle/tooth reconstitution papers cited in docs/atlas.js regenScope contradicts the E3_in_vivo_model characterization or reveals overclaimed human transfer.",
+        "Human comparison of sponsor press releases against ClinicalTrials.gov entries (NCT05910450, NCT05914805, NCT06724614, NCT06972264) shows stored status, phase, or enrollment summaries misrepresent primary endpoints or posted results."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "stem_cell_exhaustion"
+      ],
+      "link_id": "anagen:mini-organ-regeneration-stem-cell-exhaustion",
+      "open_questions": [
+        "Confirm whether E3_in_vivo_model remains accurate for the preclinical mini-organ reconstitution map after human full-text spot-check of regenScope citations and ClinicalTrials.gov updates."
+      ],
+      "priority_rank": 1,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 9831,
+          "note": "Live read-only ClinicalTrials.gov API v2 snapshot on 2026-12-02 (all 4 NCT IDs HTTP 200, unchanged vs 2026-10-08, exact 30-day countdown to 2027-01-01).",
+          "path": "examples/settlement-006/registry-check-2026-12-02.json",
+          "sha256": "13a92dac5a70e0f3f933f98115671deee5a655accdad59e5d2a2b2958ed0d234"
+        },
+        {
+          "bytes": 5177,
+          "note": "Human-readable 2026-12-02 ClinicalTrials.gov v2 registry-check report and 30-day staleness countdown.",
+          "path": "docs/registry-check-2026-12-02.md",
+          "sha256": "710b8c89dfa6e3c932e0cd104b12ad9bb776a86249e7363f88a73e2a7e1bac12"
+        },
+        {
+          "bytes": 2612,
+          "note": "Baseline 2026-10-08 ClinicalTrials.gov v2 registry check compared against the 2026-12-02 live snapshot.",
+          "path": "docs/registry-check-2026-10-08.md",
+          "sha256": "0d8ef343fc6c7ca4f73332cb79d32e57a2cdb0dc7e3e3d88c017c64fc57203bb"
+        },
+        {
+          "bytes": 10700,
+          "note": "Offline provenance and review-age audit of docs/atlas.js (51 section-unique opened HTTPS URLs, 0 invalid, 0 geroscience coupling) and docs/data/vdphl01.json.",
+          "path": "examples/settlement-005/catalog-freshness-audit.json",
+          "sha256": "da80d83237f5d88d8fc304c78635e4ed7334cd2466aea612afd6114f6e8e60b5"
+        },
+        {
+          "bytes": 65942,
+          "note": "Untouched static GitHub Pages atlas (August 2026 framing; baldScope 20 + regenScope 31 opened HTTPS URLs).",
+          "path": "docs/atlas.js",
+          "sha256": "65f5bbecbd29b6483412342a90c4249ab15bbe2f99590aecb22e6af7d2ab4b43"
+        }
+      ],
+      "repo": "anagen",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "docs/registry-check-2026-12-02.md",
+        "docs/registry-check-2026-10-08.md",
+        "examples/settlement-006/registry-check-2026-12-02.json",
+        "docs/atlas.js"
+      ],
+      "target_claim": "Preclinical rodent cycling hair-follicle and tooth-germ epithelial-mesenchymal reconstitution studies support an in-vivo mini-organ model tier (E3_in_vivo_model), while human clinical programs checked via ClinicalTrials.gov v2 on 2026-12-02 (NCT05910450, NCT05914805, NCT06724614, NCT06972264) still have zero posted registry results and no peer-reviewed replication linked in this repo."
+    },
+    {
+      "adjudication_options": [
+        "approve_with_claim_limits_keep_E2_schedule_pre_2027_01_01_refresh",
+        "downgrade_to_E1_until_peer_reviewed_report",
+        "defer_until_study_304_results_posted"
+      ],
+      "approach": "tissue_engineering",
+      "citations": [
+        "docs/data/vdphl01.json (reviewed 2026-10-03; Study 302 NCT06724614 sponsor-reported six-month topline n=519 vs registry 480 estimated, lastUpdatePostDate 2025-11-06; Study 304 NCT06972264 ACTIVE_NOT_RECRUITING, primaryCompletion 2026-12 estimated, lastUpdatePostDate 2026-02-12; hasResults=false on both).",
+        "examples/settlement-005/catalog-freshness-audit.json (baldScope 20 + regenScope 31 = 51 section-unique opened HTTPS URLs, 48 distinct, 0 invalid, 0 geroscience coupling)."
+      ],
+      "claim_limits": [
+        "docs/data/vdphl01.json records sponsor-reported six-month topline figures in men with zero linked peer-reviewed publication and zero ClinicalTrials.gov posted results as of 2026-12-02.",
+        "Study 302 estimated completion (2026-09) has passed with no registry update since 2025-11-06, and Study 304 confirmatory readout remains unrecorded; no durability, independent replication, or regulatory approval is claimed.",
+        "Strictly decoupled from geroscience-compound-atlas; not medical or dental advice and never E4_human_or_lifespan."
+      ],
+      "current_evidence_tier": "E2_target_engagement",
+      "current_owner_review_status": "pending",
+      "description": "Literature and structured trial-record map of epithelial-mesenchymal niche signaling and anti-androgen, Wnt, JAK-STAT, metabolic, and vasodilatory hair-follicle pathway trials cataloged in the untouched static atlas (anchored by schema-backed docs/data/vdphl01.json alongside the live 2026-12-02 ClinicalTrials.gov v2 check and exact 30-day countdown to the 2027-01-01 90-day staleness boundary; owner review remains pending via examples/settlement-006/owner-s3-worksheet.json). Strictly an evidence map; not medical or dental advice and not a treatment stack.",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Human review of the three sponsor documents linked in docs/data/vdphl01.json or posted peer-reviewed Study 302/304 data contradicts the recorded co-primary hair-count (+30.3/+33.0 vs +7.3 hairs/cm2), co-primary AAIRS (48.4%/62.9% vs 13.4%), or secondary endpoint separation.",
+        "docs/data/vdphl01.json passes its 2027-01-01 90-day review-age boundary without a human re-review, turning its staleness state to STALE on 2027-01-02."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "altered_intercellular_communication"
+      ],
+      "link_id": "anagen:follicular-niche-signaling-intercellular-communication",
+      "open_questions": [
+        "Before 2027-01-01 (30 days from 2026-12-02), inspect sponsor releases and any newly posted ClinicalTrials.gov results for NCT06724614 and NCT06972264 to adjudicate whether docs/data/vdphl01.json should be refreshed in a dedicated human-approved update."
+      ],
+      "priority_rank": 2,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 9831,
+          "note": "Live read-only ClinicalTrials.gov API v2 snapshot on 2026-12-02 (all 4 NCT IDs HTTP 200, unchanged vs 2026-10-08, exact 30-day countdown to 2027-01-01).",
+          "path": "examples/settlement-006/registry-check-2026-12-02.json",
+          "sha256": "13a92dac5a70e0f3f933f98115671deee5a655accdad59e5d2a2b2958ed0d234"
+        },
+        {
+          "bytes": 4234,
+          "note": "Untouched canonical VDPHL01 trial record (review.date 2026-10-03; 30 days until 2027-01-01 staleness boundary).",
+          "path": "docs/data/vdphl01.json",
+          "sha256": "db30b06c1aa7af4251974de2c77db6feac702519f855b815fbe4f970dd1f1583"
+        },
+        {
+          "bytes": 10700,
+          "note": "Offline provenance and review-age audit of docs/atlas.js (51 section-unique opened HTTPS URLs, 0 invalid, 0 geroscience coupling) and docs/data/vdphl01.json.",
+          "path": "examples/settlement-005/catalog-freshness-audit.json",
+          "sha256": "da80d83237f5d88d8fc304c78635e4ed7334cd2466aea612afd6114f6e8e60b5"
+        },
+        {
+          "bytes": 26198,
+          "note": "Offline catalog freshness and URL hygiene auditor using loadTrialRecords(targetDataDir).",
+          "path": "scripts/audit-catalog-freshness.mjs",
+          "sha256": "f3b118cab2cd574e31a7d00df675fe581bb172a3bbe0935f539cb18b55ff4963"
+        },
+        {
+          "bytes": 4542,
+          "note": "90-day trial-record review-age checker with parameterized loadTrialRecords(targetDataDir = dataDir).",
+          "path": "scripts/source-staleness.mjs",
+          "sha256": "94a64e03671dc80f53a9b4616340e449c34dc2a1c40a02371c156cc900d8741d"
+        }
+      ],
+      "repo": "anagen",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "docs/data/vdphl01.json",
+        "examples/settlement-006/registry-check-2026-12-02.json",
+        "examples/settlement-005/catalog-freshness-audit.json",
+        "scripts/audit-catalog-freshness.mjs",
+        "scripts/source-staleness.mjs"
+      ],
+      "target_claim": "Structured trial-record and pathway map of follicular-niche signaling (anchored by docs/data/vdphl01.json sponsor-reported six-month topline Study 302 co-primary vs. secondary endpoints and baldScope opened-source cards) stays capped at E2_target_engagement pending independent peer-reviewed confirmation and before the 2027-01-01 90-day staleness boundary (30 days remaining as of 2026-12-02)."
+    }
+  ],
+  "repo": "anagen",
+  "scenario_id": "settlement-006",
+  "scenario_sha256": "ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8",
+  "schema_version": "owner-s3-adjudication-worksheet/1",
+  "source_contribution_bytes": 9851,
+  "source_contribution_path": "examples/settlement-006/operations-contribution.json",
+  "source_contribution_sha256": "b3af16fb45b115caabb7061959d90cb0a4ab52ae69c2ada78462843fab5dcbb7",
+  "summary": {
+    "e4_claimed_links": 0,
+    "pending_empirical_links_in_worksheet": 2,
+    "registry_http_200_count": 4,
+    "registry_studies_checked_2026_12_02": 4,
+    "total_contribution_longevity_links": 2,
+    "vdphl01_days_until_staleness_boundary": 30,
+    "vdphl01_staleness_boundary_date": "2027-01-01"
+  },
+  "zone_id": "medical-research"
+}

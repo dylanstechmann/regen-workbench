@@ -1,0 +1,723 @@
+{
+  "agent_self_sign_forbidden": true,
+  "authorizing": false,
+  "disclaimer": "AI-assisted, non-authorizing owner-S3 adjudication worksheet for regen-workbench (settlement-006). Covers all 13 pending empirical longevity_links with verified local SHA-256 receipt_pins, source_refs, falsification_criteria, and claim_limits. Every human-authority field (proposed_owner_decision, reviewer_identity, review_date_utc) stays null and full_text_checked stays false; agents are strictly forbidden from self-signing or upgrading evidence tiers. Zero E4_human_or_lifespan claims exist, epigenetic_alterations remains locked at E1_in_vitro_or_correlative, and config/foundation-models.json remains in_silico_or_synthetic_only outside empirical hallmark adjudication.",
+  "gates": [
+    "authorizing=false, human_adjudication_required=true, agent_self_sign_forbidden=true.",
+    "Zero E4_human_or_lifespan claims across all 13 pending empirical links.",
+    "epigenetic_alterations stays locked at E1_in_vitro_or_correlative (thin_evidence_flag=true; Abad 2013 E0 teratoma and Ocampo 2016 progeria/abstract-only limits enforced).",
+    "BG-001..015 remain UNRESOLVED; sustainability=not_assessed; physical_flight_ready=false; habitability_assessed=false."
+  ],
+  "generated_by": "python3 -B tools/settlement_006_contribution.py emit-owner-s3-worksheet --out examples/settlement-006/owner-s3-worksheet.json",
+  "human_adjudication_required": true,
+  "instructions": "Human owner S3 review workflow: (1) inspect the pinned source_refs and verify receipt_pins SHA-256 digests against local files; (2) review primary full texts independently before setting full_text_checked=true in a human-authored adjudication copy; (3) confirm or revise each evidence tier and claim_limits (never promoting epigenetic clocks or in_silico virtual-cell predictions to functional rejuvenation); and (4) record reviewer_identity and review_date_utc explicitly under human authority.",
+  "links": [
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "pharmacological",
+      "claim_limits": [
+        "Capped at E3_in_vivo_model (mouse/cell-line workbooks + observational transplant context); zero human aging-function or fertility-sparing clinical claim.",
+        "scientific_review=not_established_by_this_tool; confirmatory_claim_allowed=false; human owner S3 review required."
+      ],
+      "current_evidence_tier": "E3_in_vivo_model",
+      "current_owner_review_status": "pending",
+      "description": "Pinned Research Desk reanalysis (card rapamycin-source-selectivity) of primary DL001 versus rapamycin mTORC1/mTORC2 selectivity workbooks (PC3 AlphaLISA and in-vivo mouse liver/muscle/heart phospho-S6/phospho-AKT readouts, mouse whole-blood PK, adult-male mouse testis-mass/recovery, and male-germline Raptor KO counterexample; evidence_depth E3_in_vivo_model, below E4 because observational human transplant data establish no fertility-sparing replacement, human regimen, or aging-function equivalence).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified for mTORC1-only selectivity if DL001 suppresses mTORC2 phospho-AKT or impairs glucose tolerance/testicular recovery at matched in vivo exposures.",
+        "Falsified for human fertility-sparing translation if observational transplant cohorts fail controlled dose-response and reproductive safety tests."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "deregulated_nutrient_sensing"
+      ],
+      "link_id": "regen-workbench:longevity-deregulated-nutrient-sensing-rapamycin",
+      "open_questions": [
+        "Confirm E3_in_vivo_model cap with explicit exclusion of human clinical regimen or fertility-sparing claims."
+      ],
+      "priority_rank": 1,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 5807,
+          "note": "Recomputed selectivity, PK, and testis-recovery workbook summary",
+          "path": "studies/checklist-translation-2026-10-19/rapamycin/results.json",
+          "sha256": "e1ebc90a0501ea772f76e61ae4c919d8545529eda5e47faf136448b02ccc91ba"
+        },
+        {
+          "bytes": 5672,
+          "note": "Primary DL001 vs rapamycin source-workbook SHA-256 intake manifest",
+          "path": "studies/checklist-translation-2026-10-19/rapamycin/source_manifest.json",
+          "sha256": "d35ce8d534b13ed4bde78b98cbaaaa708c530ba6d81f52ea5dea777113714631"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/checklist-translation-2026-10-19/rapamycin/REPORT.md",
+        "studies/checklist-translation-2026-10-19/rapamycin/results.json",
+        "studies/checklist-translation-2026-10-19/rapamycin/source_manifest.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "pharmacological",
+      "claim_limits": [
+        "Capped at E3_in_vivo_model rather than E4_human_or_lifespan because FDA NDA 215244 PK/ADME cohorts establish no oral bioavailability or human rejuvenation efficacy.",
+        "No clinical dosing, delivery, or therapeutic recommendation is authorized."
+      ],
+      "current_evidence_tier": "E3_in_vivo_model",
+      "current_owner_review_status": "pending",
+      "description": "Pinned Research Desk source audit (card ss31-exposure-material) of SS-31 (elamipretide) FDA NDA 215244 in-vivo parent-versus-metabolite IV/SC PK and urinary recovery, conditional clearance and oral material bounds, and ARPE-19 TMRM / HK-2 ATP cellular endpoint tradeoffs (evidence_depth capped at E3_in_vivo_model rather than E4_human_or_lifespan because FDA PK/ADME cohorts establish no oral bioavailability, intracellular exposure proof, or human rejuvenation efficacy).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified for oral or intracellular mitochondrial efficacy if parent SS-31 fails to reach active mitochondrial concentrations in target tissues or fails randomized functional clinical endpoints.",
+        "Falsified if parent-vs-metabolite clearance bounds contradict independent LC-MS/MS bioanalytical validation."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "mitochondrial_dysfunction"
+      ],
+      "link_id": "regen-workbench:longevity-mitochondrial-ss31-exposure-audit",
+      "open_questions": [
+        "Verify owner concurrence on capping FDA PK/ADME evidence at E3_in_vivo_model rather than E4."
+      ],
+      "priority_rank": 2,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 7637,
+          "note": "SS-31 NDA 215244 PK/exposure bounds and cellular endpoint summary",
+          "path": "studies/checklist-mechanisms-2026-10-19/ss31/results.json",
+          "sha256": "75412bde371dde3eecf92f7e8eb98f884cdee88be0f78fc42a0f9362cf728176"
+        },
+        {
+          "bytes": 5193,
+          "note": "FDA NDA 215244 and cellular source intake manifest",
+          "path": "studies/checklist-mechanisms-2026-10-19/ss31/source_manifest.json",
+          "sha256": "4361d867c2dd0fd53fd13884dcbd690188455184212c9ffe8abec5d204120211"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/checklist-mechanisms-2026-10-19/ss31/REPORT.md",
+        "studies/checklist-mechanisms-2026-10-19/ss31/results.json",
+        "studies/checklist-mechanisms-2026-10-19/ss31/source_manifest.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "pharmacological",
+      "claim_limits": [
+        "Zero administered-parent PK datasets qualify in this audit; E3_in_vivo_model applies narrowly to the audited mouse experiments.",
+        "No human bioavailability, peptide dosing, or therapeutic efficacy claim is permitted."
+      ],
+      "current_evidence_tier": "E3_in_vivo_model",
+      "current_owner_review_status": "pending",
+      "description": "Pinned Research Desk analytical eligibility audit (card motsc-parent-assay-eligibility) of MOTS-c ELISA versus LC/MS signal separation, in-vivo mouse K14Q osmotic-pump steady-state calibration, and adipose-MSC mouse-transplantation metabolic-activation versus repair-function counterexample (evidence_depth E3_in_vivo_model for the audited mouse studies; zero administered-parent PK datasets qualify and no therapeutic or delivery claim is made).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified if administered parent MOTS-c cannot be analytically separated from endogenous fragments/ELISA cross-reactivity by validated LC/MS in plasma and target organs.",
+        "Falsified for structural tissue repair if metabolic-activation shifts fail to translate into functional organ recovery in controlled models."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "mitochondrial_dysfunction"
+      ],
+      "link_id": "regen-workbench:longevity-mitochondrial-motsc-assay-eligibility",
+      "open_questions": [
+        "Confirm whether E3_in_vivo_model remains appropriate or should be held at E2/E1 given zero qualifying parent-PK datasets."
+      ],
+      "priority_rank": 3,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 12866,
+          "note": "MOTS-c ELISA vs LC/MS assay eligibility and mouse steady-state audit",
+          "path": "studies/checklist-function-2026-10-19/motsc/results.json",
+          "sha256": "106d1035da8da625a92caab8f8931c9be05ee9d9ad0d6457ea5a259411c21c9e"
+        },
+        {
+          "bytes": 4852,
+          "note": "MOTS-c primary source manifest",
+          "path": "studies/checklist-function-2026-10-19/motsc/source_manifest.json",
+          "sha256": "f69cfdcbb0efc9ce7f4aa0d284ea64632fa96494f6db4eed8ed5cc454cb51f35"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/checklist-function-2026-10-19/motsc/REPORT.md",
+        "studies/checklist-function-2026-10-19/motsc/results.json",
+        "studies/checklist-function-2026-10-19/motsc/source_manifest.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "gene_editing",
+      "claim_limits": [
+        "Capped at E2_target_engagement reflecting audited locus-specific molecular editing denominators (27 recorded, 27 undocumented).",
+        "Ordinary-aging in-vivo repair thresholds, clonal safety, and human benefit remain unassessed."
+      ],
+      "current_evidence_tier": "E2_target_engagement",
+      "current_owner_review_status": "pending",
+      "description": "Pinned Research Desk denominator-coverage audit (card editing-independent-unit-coverage) across 54 genome-editing observations in 23 studies covering locus-specific DNA target conversion/molecular correction and progeria-mice-2021 monogenic aging-model denominators (27 recorded, 27 undocumented; evidence_depth E2_target_engagement reflecting audited on-target molecular editing scope while ordinary-aging in-vivo repair thresholds, human benefit, and rejuvenation remain unassessed).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified for broad aging relevance if monogenic LMNA/progeria molecular editing rates fail to generalize to polyclonal age-acquired somatic mosaicism.",
+        "Falsified for molecular safety if bystander edits, off-target mutations, or structural rearrangements offset on-target conversion gains."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "genomic_instability"
+      ],
+      "link_id": "regen-workbench:longevity-genomic-instability-editing-denominators",
+      "open_questions": [
+        "Confirm E2_target_engagement scope for the 54-observation denominator audit (explicitly excluding ordinary-aging rescue claims)."
+      ],
+      "priority_rank": 4,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 27129,
+          "note": "Pinned 23-study / 54-observation genome-editing denominator coverage rollup",
+          "path": "studies/independent-unit-coverage-2026-11-29/domain-rollup.json",
+          "sha256": "0373c0861d8019452e34b9c729861c8a0cf29452aaf8359279b133a2dbc26b1d"
+        },
+        {
+          "bytes": 2376,
+          "note": "Pinned independent-unit coverage audit summary",
+          "path": "studies/independent-unit-coverage-2026-11-29/SUMMARY.md",
+          "sha256": "b5512aa9fa819a49ba896fca4ce35b36bb67621b946753417ec46cbb040937af"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/independent-unit-coverage-2026-11-29/SUMMARY.md",
+        "studies/independent-unit-coverage-2026-11-29/domain-rollup.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "Strictly locked at E1_in_vitro_or_correlative (thin_evidence_flag=true): epigenetic clocks != functional rejuvenation.",
+        "Ocampo 2016 (PMID:27984723) remains bounded by abstract-only and accelerated-progeria context limits; no organismal rejuvenation or wet-lab protocol claim is allowed."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Donor-, experiment-, and duration-matched re-analysis of GSE165177 in-vitro fibroblast maturation-phase transient reprogramming (OSKM) four-collagen transcripts checked against GSE113957 adult fibroblast age correlations (paired with BROAD_AGE_STATE_CHALLENGE.md showing weak broad age-opposing signal [+0.096 log2-RPM, 51.4%] alongside +1.76 log2-RPM pluripotency-panel shift, and anchored by settlement-006 studies/epigenetic-chromatin-safety-denominators-2026-12-02/REPORT.md requiring ATAC-seq chromatin accessibility, cell-identity retention, full-necropsy teratoma/dysplasia denominators citing Abad 2013 E0 PMID:24025773 and Ocampo 2016 PMID:27984723 progeria/abstract-only limits, and post-withdrawal functional durability; strictly locked at E1_in_vitro_or_correlative: epigenetic clocks != functional rejuvenation).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified as broad epigenetic rejuvenation because day-13 GSE165177 broad age-opposing score is near-null (+0.096 log2-RPM, 51.4%) while pluripotency transcripts rise (+1.76 log2-RPM) across only n=2 donor lines.",
+        "Falsified for in vivo safety if any reprogramming regimen increases teratoma/dysplasia burden in intention-to-treat wild-type multi-organ necropsies (Abad 2013 E0 PMID:24025773 gate) or loses function post-withdrawal."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "epigenetic_alterations"
+      ],
+      "link_id": "regen-workbench:longevity-epigenetic-transient-reprogramming",
+      "open_questions": [
+        "Confirm permanent E1_in_vitro_or_correlative lock until ATAC-seq, lineage-identity, full-necropsy teratoma/dysplasia, and post-withdrawal durability pillars are independently verified."
+      ],
+      "priority_rank": 5,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 27357,
+          "note": "GSE165177 95-sample intake receipt and SHA-256 crosswalk",
+          "path": "studies/aging-state-2026-10-11/geo_intake_receipt.json",
+          "sha256": "1ce091bef40eb2900607d22bff12b28f4d14e74e951ac5cb15f6a91c1608f1b2"
+        },
+        {
+          "bytes": 31171,
+          "note": "GSE113957 143-sample fibroblast age-reference intake receipt",
+          "path": "studies/aging-state-2026-10-11/aging_reference_intake_receipt.json",
+          "sha256": "d5352d3ce070d74aad824e622259d99adbc9dd660484df6fcd79d0ddec5b08a3"
+        },
+        {
+          "bytes": 17077,
+          "note": "Settlement-006 four-pillar non-clock epigenetic chromatin & safety denominator audit",
+          "path": "studies/epigenetic-chromatin-safety-denominators-2026-12-02/audit.json",
+          "sha256": "1573cdbc5e0bc68ed1efdff27b340b276182c833b44847b15da2b0dcf444ce16"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/aging-state-2026-10-11/AGING_REPROGRAMMING_PAIRED_ANALYSIS.md",
+        "studies/aging-state-2026-10-11/BROAD_AGE_STATE_CHALLENGE.md",
+        "studies/epigenetic-chromatin-safety-denominators-2026-12-02/REPORT.md",
+        "studies/epigenetic-chromatin-safety-denominators-2026-12-02/audit.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "E1_in_vitro_or_correlative methodological negative-control guard preserving inflammatory specificity after senescence-module-score retirement.",
+        "Establishes no senolytic efficacy, biomarker validation, or clinical claim."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Reproducible offline specificity negative-control study quantifying gene-set overlap between SenMayo (125 genes; Saul et al. 2022), Fridman senescence up/down (77/13), and the tracked 9-gene gingival inflammation panel (7/9 = 77.78% in SenMayo, 0/9 in Fridman, with CDKN1A/CDKN2A absent from SenMayo), GSE164241 donor-omission sign-flip fragility (13/78 fits across 6/6 tested suites) vs uniformly negative GSE173078 healthy bulk slopes, and strong non-senescent periodontitis elevation on SenMayo-overlapping cytokines; preserves the inflammatory specificity guard following retirement of senescence-module-score (evidence_depth E1_in_vitro_or_correlative; no senolytic or clinical claim).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified as a senescence-specific readout whenever SenMayo-overlapping cytokines rise strongly in non-senescent periodontitis inflammation without verified CDKN1A/CDKN2A cell-cycle arrest.",
+        "Falsified for cross-cohort generalizability when GSE164241 donor omissions flip slopes (13/78 fits across 6/6 suites) and diverge in sign from GSE173078 healthy bulk tissue."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "cellular_senescence",
+        "chronic_inflammation"
+      ],
+      "link_id": "regen-workbench:longevity-senescence-inflammatory-negative-control",
+      "open_questions": [
+        "Confirm retention of the 7/9 SenMayo vs 0/9 Fridman inflammatory specificity guard as a standing requirement for virtual-cell and bulk senescence screens."
+      ],
+      "priority_rank": 6,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 41014,
+          "note": "Deterministic offline Study A specificity negative-control output (20 pinned local inputs)",
+          "path": "studies/senescence-inflammatory-negative-control-2026-12-02/results.json",
+          "sha256": "eb8de5cc0757145488983a1b50c95bfb6d1ddc444cfefa18ee0637907de13d66"
+        },
+        {
+          "bytes": 12366,
+          "note": "Study A SenMayo/Fridman vs GSE164241/GSE173078 inflammatory confound report",
+          "path": "studies/senescence-inflammatory-negative-control-2026-12-02/REPORT.md",
+          "sha256": "77baab56f5c24375f58ca41cdf75f912575b6cf643498a7b660a48bd6602b1f1"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/senescence-inflammatory-negative-control-2026-12-02/REPORT.md",
+        "studies/senescence-inflammatory-negative-control-2026-12-02/results.json",
+        "studies/senescence-inflammatory-negative-control-2026-12-02/PROVENANCE.md"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "E1_in_vitro_or_correlative procedural freeze demonstration (claim state exploratory_only); zero SenMayo validation or therapeutic claim.",
+        "Freeze clock and ledger actors remain self-reported procedural bookkeeping."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Frozen-evaluation plan freeze, holdout-access ledger, and prospective receipt binding around the GSE160356 cultured endothelial senescence RNA-seq signature check (evidence_depth E1_in_vitro_or_correlative; claim state exploratory_only; scientific_review not_established_by_this_tool; 3 libraries per condition with passage confounded and CDKN1A not rising; no SenMayo validation or therapeutic claim).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified as a confirmatory senescence signature because GSE160356 has only 3 libraries per condition, passage is confounded, and canonical CDKN1A does not rise.",
+        "Falsified if prospective frozen-evaluation holdout splits fail to separate senescence from culture-passage stress."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "cellular_senescence"
+      ],
+      "link_id": "regen-workbench:longevity-cellular-senescence-endothelial",
+      "open_questions": [
+        "Confirm exploratory_only E1 classification for the GSE160356 frozen-evaluation record."
+      ],
+      "priority_rank": 7,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 865,
+          "note": "Frozen-evaluation plan freeze and prospective binding state for GSE160356",
+          "path": "studies/senescence-endothelial-challenge/freeze_state.json",
+          "sha256": "c3055921358f90b78590e8fec85bca94bcf7a6a02be534e5dc5b6328b4dc927d"
+        },
+        {
+          "bytes": 4095,
+          "note": "Endothelial senescence RNA-seq challenge boundary documentation",
+          "path": "studies/senescence-endothelial-challenge/README.md",
+          "sha256": "40fa53cf1e702dfeefc75cf18a9478cf9a8f380881c3d3e822a4df04a3793502"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/senescence-endothelial-challenge/README.md",
+        "studies/senescence-endothelial-challenge/freeze_state.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "E1_in_vitro_or_correlative observational transcript reanalysis across 13 healthy and 5 periodontitis inferred donors; pooling across cohorts is prohibited.",
+        "Establishes no inflammatory-rejuvenation biomarker or periodontal therapeutic claim."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Pinned Research Desk nine-compartment partial captured-cell mixture and lineage reanalysis of the GSE164241 gingival atlas (13 healthy and 5 periodontitis inferred donors across 9 inflammation genes; paired with GSE173078 bulk challenge in studies/checklist-followup-2026-10-19/aging/REPORT.md). Demonstrates cross-cohort sign discordance and donor-omission fragility on inflammatory transcript slopes (evidence_depth E1_in_vitro_or_correlative; exploratory observational transcript reanalysis, no inflammatory rejuvenation or clinical claim).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified for stable aging-inflammation direction because leaving out single GSE164241 donors flips slope signs and GSE173078 healthy bulk slopes run uniformly negative.",
+        "Falsified if compartment-composition shifts explain observed bulk cytokine differences."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "chronic_inflammation"
+      ],
+      "link_id": "regen-workbench:longevity-chronic-inflammation-gingival-panel",
+      "open_questions": [
+        "Confirm non-pooled E1 observational scope for the GSE164241/GSE173078 gingival inflammation panel."
+      ],
+      "priority_rank": 8,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 1300,
+          "note": "Frozen nine-compartment gingival partial-mixture RNA weight reference",
+          "path": "studies/checklist-mechanisms-2026-10-19/aging/frozen_RNA_weights.json",
+          "sha256": "524cbbb9b871c3a783c5f7074d8224869c226c1f713020275614170c09e885d9"
+        },
+        {
+          "bytes": 5764,
+          "note": "GSE164241 and GSE173078 intake source receipts",
+          "path": "studies/checklist-followup-2026-10-19/aging/source_receipts.json",
+          "sha256": "6ae16291f85868305ecd4edcbfb81e7463ab509ba35be746cce233f9810a55e0"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/checklist-mechanisms-2026-10-19/aging/REPORT.md",
+        "studies/checklist-followup-2026-10-19/aging/REPORT.md"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "E1_in_vitro_or_correlative in-vitro spheroid source-workbook reanalysis; donor/lot/circuit nesting is missing in the published workbook.",
+        "No transplant, organ-replacement, or systemic rejuvenation claim is made."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Pinned Research Desk source-workbook reanalysis of Quintard et al. (2024 Nat Commun, doi:10.1038/s41467-024-45710-4) Figure 7 paired glucose-stimulated insulin secretion across 48 EndoC-betaH5 + fibroblast + endothelial spheroid observations testing coupled flow and vascular-bed niche communication (evidence_depth E1_in_vitro_or_correlative; missing donor/lot/circuit mapping and source ANOVA/t-test discrepancy preserved; no transplant, organ replacement, or rejuvenation claim).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified for independent donor replication if the 48 spheroid observations collapse to a single donor/lot/circuit batch once missing nesting metadata are recovered.",
+        "Falsified for organ-level niche durability if vascularized perfusion fails to sustain glucose-stimulated insulin secretion long-term in vivo."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "altered_intercellular_communication"
+      ],
+      "link_id": "regen-workbench:longevity-intercellular-vascularized-spheroid",
+      "open_questions": [
+        "Confirm E1_in_vitro_or_correlative retention with explicit donor/lot/circuit missingness caveats."
+      ],
+      "priority_rank": 9,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 1195,
+          "note": "Quintard et al. 2024 Nat Commun Figure 7 workbook intake receipt",
+          "path": "studies/checklist-followup-2026-10-19/organoid/source_intake.json",
+          "sha256": "06aa9a23f6391a7cc4b9d487919da1e854c11589c2392ecfa15ab99764a89a4e"
+        },
+        {
+          "bytes": 6687,
+          "note": "Reanalysis report preserving donor/lot/circuit gaps and ANOVA/t-test discrepancy",
+          "path": "studies/checklist-followup-2026-10-19/organoid/REPORT.md",
+          "sha256": "cff240ab19c016a130aec27698652d2886f01d26b4f2d2e7634ac1b2f080892e"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/checklist-followup-2026-10-19/organoid/REPORT.md",
+        "studies/checklist-followup-2026-10-19/organoid/source_intake.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "E1_in_vitro_or_correlative assay-denominator and negative-control methodology audit; explicitly flags Epitalon row 57 PMID:14501183 mismatch.",
+        "Zero telomerase gene-therapy, peptide, or clinical readiness claimed."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Structured assay-denominator, negative-control, and falsification audit for telomere_attrition contrasting TRF, Flow-FISH, bulk qPCR T/S variance (Gutierrez-Rodrigues 2014 PMID:25409313), shortest-tail assays (Lai 2018 PMID:29335378), leukocyte-vs-tissue confounding, AAV9-mTERT mouse gene therapy (Bernardes de Jesus 2012 PMID:22585399) vs constitutive-mTERT oncogenesis negative controls (Artandi 2002 PMID:12034875, Gonzalez-Suarez 2001 PMID:11387197), and Epitalon row 57 PMID:14501183 mismatch in geroscience-compound-atlas DOSSIERS.json (evidence_depth E1_in_vitro_or_correlative; zero therapeutic or gene-therapy readiness claimed).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified if bulk blood qPCR T/S gains vanish after leukocyte-subset adjustment or blinded TRF/Flow-FISH/TeSLA shortest-tail verification.",
+        "Falsified for safety if telomerase activation increases premalignant or neoplastic burden (Artandi 2002 PMID:12034875, Gonzalez-Suarez 2001 PMID:11387197) or catalytically dead TERT reproduces effects."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "telomere_attrition"
+      ],
+      "link_id": "regen-workbench:longevity-telomere-assay-denominator-audit",
+      "open_questions": [
+        "Confirm E1 methodological-audit grade and standing oncogenesis negative-control gates for telomere_attrition."
+      ],
+      "priority_rank": 10,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 37553,
+          "note": "Study B canonical denominator & negative-control audit JSON",
+          "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json",
+          "sha256": "8b057649f06b0fb33f211011ff07d44627f63d6e0870b4839552e044dba353af"
+        },
+        {
+          "bytes": 4531,
+          "note": "Study B provenance record pinning upstream PMIDs and sibling DOSSIERS.json",
+          "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/PROVENANCE.md",
+          "sha256": "dc55d469d8320aba3622be054766292e83b426351512ef0a4d8c30bb5ca0de0d"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/thin-hallmarks-denominator-audit-2026-12-02/REPORT.md",
+        "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "E1_in_vitro_or_correlative structured denominator and falsification audit separating monogenic proteinopathy models from wild-type aging.",
+        "No clinical, supplement, or anti-aging protocol readiness is claimed."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Structured assay-denominator, negative-control, and falsification audit for loss_of_proteostasis evaluating bidirectional chaperone/UPR markers, 20S/26S ubiquitin-proteasome turnover, pulse-chase/SILAC half-life, eIF5A hypusination -> TFEB translation, and monogenic proteinopathy vs wild-type aging limits; cross-references geroscience-compound-atlas DOSSIERS.json (Zhang 2019 PMID:31474573, Alsaleh 2020 PMID:33317695, Ravikumar 2004 PMID:15146184, Spilman 2010 PMID:20376313; evidence_depth E1_in_vitro_or_correlative; no clinical or anti-aging claim).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified if apparent aggregate clearance stems solely from global translation suppression or vanishes in non-transgenic wild-type aged tissues (Spilman 2010 PMID:20376313 caveat).",
+        "Falsified if bidirectional chaperone/UPR markers reflect unresolved ER/proteotoxic stress rather than measured 26S/SILAC proteome turnover."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "loss_of_proteostasis"
+      ],
+      "link_id": "regen-workbench:longevity-proteostasis-turnover-denominator-audit",
+      "open_questions": [
+        "Confirm E1 methodological-audit grade and mandatory wild-type non-transgenic comparator rule."
+      ],
+      "priority_rank": 11,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 37553,
+          "note": "Study B canonical proteostasis turnover denominator audit JSON",
+          "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json",
+          "sha256": "8b057649f06b0fb33f211011ff07d44627f63d6e0870b4839552e044dba353af"
+        },
+        {
+          "bytes": 4531,
+          "note": "Study B provenance record pinning proteostasis PMIDs",
+          "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/PROVENANCE.md",
+          "sha256": "dc55d469d8320aba3622be054766292e83b426351512ef0a4d8c30bb5ca0de0d"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/thin-hallmarks-denominator-audit-2026-12-02/REPORT.md",
+        "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "E1_in_vitro_or_correlative methodological audit separating static marker shifts from clamped lysosomal turnover flux.",
+        "No therapeutic, pharmacological, or wet-lab protocol readiness claimed."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Structured assay-denominator, negative-control, and falsification audit for disabled_macroautophagy separating ambiguous static LC3-II accumulation from paired lysosomal-turnover flux clamps (bafilomycin A1 / tandem LC3) and multi-step genetic controls; cross-references geroscience-compound-atlas DOSSIERS.json (Klionsky 2021 PMID:33634751 4th-edition guidelines, Majumder 2011 PMID:21980451 late-stage failure boundary, Ravikumar 2004 PMID:15146184, Kim 2011 PMID:21258367, Bharath 2020 PMID:32402267; evidence_depth E1_in_vitro_or_correlative; no therapeutic or wet-lab protocol claim).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified if static LC3-II elevation fails to accumulate further under saturating bafilomycin A1 lysosomal clamping (Klionsky 2021 PMID:33634751) or fails to accelerate cargo degradation.",
+        "Falsified for late-life intervention if efficacy vanishes once age-related pathology is established (Majumder 2011 PMID:21980451 15-month failure boundary) or persists in Atg5/Atg7-null controls."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "disabled_macroautophagy"
+      ],
+      "link_id": "regen-workbench:longevity-macroautophagy-flux-denominator-audit",
+      "open_questions": [
+        "Confirm E1 methodological-audit grade requiring paired +/- bafilomycin A1 flux clamps."
+      ],
+      "priority_rank": 12,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 37553,
+          "note": "Study B canonical macroautophagy flux-clamp denominator audit JSON",
+          "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json",
+          "sha256": "8b057649f06b0fb33f211011ff07d44627f63d6e0870b4839552e044dba353af"
+        },
+        {
+          "bytes": 4531,
+          "note": "Study B provenance record pinning Klionsky 2021 and Majumder 2011 PMIDs",
+          "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/PROVENANCE.md",
+          "sha256": "dc55d469d8320aba3622be054766292e83b426351512ef0a4d8c30bb5ca0de0d"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/thin-hallmarks-denominator-audit-2026-12-02/REPORT.md",
+        "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json"
+      ]
+    },
+    {
+      "adjudication_options": [
+        "reviewed_with_claim_limits",
+        "hold_pending_full_text_or_additional_controls",
+        "downgrade_evidence_tier",
+        "reject_or_retire_link"
+      ],
+      "approach": "in_vitro_models",
+      "claim_limits": [
+        "E1_in_vitro_or_correlative methodological audit separating killifish, progeria FMT, and observational human uniqueness from closed-loop habitat interventions.",
+        "Zero closed-loop habitat microbiome protocol or habitation readiness claimed (BG-001..015 UNRESOLVED)."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Structured assay-denominator, negative-control, and falsification audit for dysbiosis covering 16S compositional simplex vs quantitative microbial load (qMP), cage/tank coprophagy independence, diet/antibiotic confounding, and settlement-006 closed-loop habitat microbiome boundaries; cross-references geroscience-compound-atlas DOSSIERS.json diversifying beyond single murine acarbose SCFA (Smith 2017 PMID:28826469 killifish, Barcena 2019 PMID:31332389 progeria-mouse FMT, Wilmanski 2021 PMID:33619379 human observational uniqueness; evidence_depth E1_in_vitro_or_correlative; no microbiome protocol or habitation readiness claimed).",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Falsified if relative 16S compositional shifts disappear under absolute quantitative microbial load (qMP) normalization or collapse when analyzed at the cage/tank coprophagy replicate unit.",
+        "Falsified if effects are reproduced by antibiotics, pair-feeding, or autologous FMT, or disappear in human cohorts after adjusting for diet, polypharmacy, and baseline frailty."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "dysbiosis"
+      ],
+      "link_id": "regen-workbench:longevity-dysbiosis-confounding-denominator-audit",
+      "open_questions": [
+        "Confirm E1 methodological-audit grade enforcing cage/tank independent units and qMP load denominators."
+      ],
+      "priority_rank": 13,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 37553,
+          "note": "Study B canonical dysbiosis confounding & qMP denominator audit JSON",
+          "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json",
+          "sha256": "8b057649f06b0fb33f211011ff07d44627f63d6e0870b4839552e044dba353af"
+        },
+        {
+          "bytes": 4531,
+          "note": "Study B provenance record pinning Smith 2017, Barcena 2019, Wilmanski 2021 PMIDs",
+          "path": "studies/thin-hallmarks-denominator-audit-2026-12-02/PROVENANCE.md",
+          "sha256": "dc55d469d8320aba3622be054766292e83b426351512ef0a4d8c30bb5ca0de0d"
+        }
+      ],
+      "repo": "regen-workbench",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "studies/thin-hallmarks-denominator-audit-2026-12-02/REPORT.md",
+        "studies/thin-hallmarks-denominator-audit-2026-12-02/audit.json"
+      ]
+    }
+  ],
+  "repo": "regen-workbench",
+  "scenario_id": "settlement-006",
+  "scenario_sha256": "ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8",
+  "schema_version": "owner-s3-adjudication-worksheet/1",
+  "source_contribution_bytes": 25580,
+  "source_contribution_path": "examples/settlement-006/operations-contribution.json",
+  "source_contribution_sha256": "031f6673a3eff198f99d18cff82133aaa762c834e871d28d0f45d340b9709400",
+  "summary": {
+    "by_evidence_tier": {
+      "E1_in_vitro_or_correlative": 9,
+      "E2_target_engagement": 1,
+      "E3_in_vivo_model": 3
+    },
+    "e4_claimed_count": 0,
+    "hallmarks_covered": 11,
+    "total_pending_links": 13
+  },
+  "zone_id": "medical-research"
+}
