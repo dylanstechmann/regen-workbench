@@ -148,9 +148,17 @@ roadmaps stay accurate: `altered_intercellular_communication`,
   `S3_crew_judgement_only`, `evidence_depth` grades carry zero
   `E4_human_or_lifespan` claims, and owner review remains pending.
 
-## Next Phase (Phase 4)
+## Phase 4 Cross-Portfolio Longevity Evidence-Depth Roadmap Study
 
-The cross-portfolio `settlement-004` longevity evidence-depth synthesis study
-(`studies/settlement-004-longevity-evidence-depth-2026-12-01/`) will be
-authored in Phase 4 once Phase 3 hub allocation across all 20 repositories
-completes in `habitat-resource-sandbox`.
+The frozen Phase 3 hub allocation (`habitat-resource-sandbox`, commit
+`6bc04917`), 12-hallmark evidence-depth coverage matrix, and three-scenario
+counterfactual `CAP-INC` bio-lab automation replay are archived byte-exact in
+`studies/settlement-004-longevity-evidence-depth-2026-12-01/`
+(`allocation.json`, `longevity-coverage.csv`, `counterfactual-cap-inc.csv`,
+`ROADMAP.md`, `PROVENANCE.md`, and `SUMMARY.md`), verified offline by
+`tests/test_settlement_004_roadmap.py`. That study documents the leap to
+`12/12` research-covered hallmarks (`7/12` thin-evidence, `0/12`
+`E4_human_or_lifespan` claimed), adds no entries to
+`tools/data/research-progress.json` (`29/29` verified cards remain untouched),
+and maintains the same non-clinical, evidence-only, `R0` / simulation-only
+(`sterile_fluid_path: false`) boundaries.
