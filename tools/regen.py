@@ -1273,6 +1273,14 @@ def cmd_emit_settlement_003(argv: list[str]) -> None:
         raise SystemExit(status)
 
 
+def cmd_emit_settlement_004(argv: list[str]) -> None:
+    from settlement_004_contribution import main as settlement_004_main
+
+    status = settlement_004_main(["emit-settlement-004", *argv])
+    if status:
+        raise SystemExit(status)
+
+
 COMMANDS = {
     "pipeline": cmd_pipeline,
     "expression-contrast": cmd_expression_contrast,
@@ -1302,6 +1310,7 @@ COMMANDS = {
     "dock-gnina": cmd_dock_gnina,
     "docking-benchmark": cmd_docking_benchmark,
     "emit-settlement-003": cmd_emit_settlement_003,
+    "emit-settlement-004": cmd_emit_settlement_004,
     "verify-dossier": cmd_verify_dossier,
     "doctor": cmd_doctor,
     "help": cmd_help,

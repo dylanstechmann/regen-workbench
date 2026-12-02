@@ -300,6 +300,25 @@ curation/governance across the 7 crewed and Rural Florida field sites), and 6
 (`BG-001..015` UNRESOLVED, `sustainability: not_assessed`, `deep-space-ship`
 `exploratory_deferred`, no clinical or therapeutic claims).
 
+The synthetic [settlement-004 operations and longevity contribution](docs/settlement-004.md)
+(`tools/settlement_004_contribution.py` and `regen emit-settlement-004`, using
+the byte-exact vendored `tools/settlement_004_contract.py` validator and
+`examples/settlement-004/scenario.json` `settlement-operations-scenario/2`
+contract from `habitat-resource-sandbox`) emits
+`examples/settlement-004/operations-contribution.json` (`operations-contribution/2`,
+`9` sites, `20` repositories) extending the `evidence_desk` software-agent
+capability (`40` h/wk) across all 9 sites and the 2 weekly Research Desk tasks
+(`3` h/wk `S0_software_only` + `2` h/wk `S3_crew_judgement_only`) across all 8
+active crewed, field, and `comparative_transit_ledger` `deep-space-ship` sites,
+adding structured `evidence_depth` grades (`2 × E1_in_vitro_or_correlative`,
+`1 × E2_target_engagement`, `3 × E3_in_vivo_model`, `0 × E4_human_or_lifespan`)
+to the 6 `literature_evidence_only` longevity links, and cross-linking the 5
+newly integrated sibling longevity repositories (`anagen`,
+`geroscience-compound-atlas`, `regen-benchmark-kit`, `senescence-module-score`,
+`senolytic-likeness-screen`) while keeping `BG-001..015` UNRESOLVED,
+`sustainability: not_assessed`, `physical_flight_ready: false`, and
+`habitability_assessed: false`.
+
 ## What you get after bootstrap
 
 | Layer | Contents |
