@@ -1,0 +1,78 @@
+{
+  "adata_reference": "synthetic_human_scalp_follicle_compound_response_placeholder.h5ad",
+  "cell_context": {
+    "cell_type": "dermal_papilla_and_outer_root_sheath_bulge_progenitor",
+    "donor_or_line_id": "Zhao2025-single-elderly-donor-caveat-primary-scalp-comparator",
+    "species": "Homo sapiens",
+    "tissue": "human_scalp_hair_follicle_niche"
+  },
+  "compounds": [
+    {
+      "chembl_id": "CHEMBL801",
+      "dose_uM": 10,
+      "name": "Minoxidil",
+      "role": "KATP_ABCC9_KCNJ8_opener_requiring_SULT1A1_activation",
+      "smiles": "Nc1cc(N2CCCCC2)nc(N)[n+]1[O-]"
+    },
+    {
+      "chembl_id": "CHEMBL1201753",
+      "dose_uM": 1,
+      "name": "Clascoterone",
+      "role": "topical_AR_antagonist_reference_SCALP_program",
+      "smiles": "CCC(=O)O[C@]1(C(=O)CO)CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3CC[C@@]21C"
+    },
+    {
+      "chembl_id": "CHEMBL710",
+      "dose_uM": 0.5,
+      "name": "Finasteride",
+      "role": "SRD5A2_DHT_suppression_reference_comparator",
+      "smiles": "CC(C)(C)NC(=O)[C@H]1CC[C@H]2[C@@H]3CC[C@H]4NC(=O)C=C[C@]4(C)[C@H]3CC[C@]12C"
+    },
+    {
+      "chembl_id": "CHEMBL309316",
+      "dose_uM": 5,
+      "name": "UK5099_MPC_tool_comparator",
+      "role": "preclinical_MPC1_MPC2_tool_comparator_not_PP405",
+      "smiles": "O=C(O)C(=Cc1cn(-c2ccccc2)c2ccccc12)C#N"
+    },
+    {
+      "dose_uM": 0,
+      "name": "DMSO_vehicle_control",
+      "role": "vehicle_negative_control",
+      "smiles": "CS(=O)C"
+    }
+  ],
+  "genes": [
+    "ABCC9",
+    "AR",
+    "CD200",
+    "CD34",
+    "DKK1",
+    "EDA",
+    "EDAR",
+    "KCNJ8",
+    "KRT15",
+    "LEF1",
+    "LGR5",
+    "MPC1",
+    "MPC2",
+    "PDGFRA",
+    "SFRP2",
+    "SOX2",
+    "SULT1A1",
+    "VCAN"
+  ],
+  "model": "tahoe-x1",
+  "model_variant": "Tx1-1B",
+  "negative_control_panel": [
+    "DMSO_vehicle_null_and_non_specific_cytotoxicity_comparator",
+    "primary_human_scalp_dp_vs_Tahoe100M_cancer_cell_line_domain_shift_audit",
+    "Zhao2025_single_elderly_donor_57181_cells_n_equals_1_caveat_and_SULT1A1_sulfotransferase_activation_guard",
+    "non_clinical_boundary_in_silico_compound_embeddings_never_replace_SCALP_or_VDPHL01_human_trials"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Tahoe-x1 dry-run compound panel anchored to hair-follicle pathway comparators (minoxidil ABCC9/KCNJ8/SULT1A1, clascoterone AR, finasteride androgen-axis comparator, preclinical UK-5099 MPC1/MPC2 tool comparator — explicitly NOT PP405's clinical structure — plus DMSO vehicle). Tahoe-100M is predominantly cancer cell lines; outputs are strictly computational and NOT medical advice.",
+  "request_id": "anagen-tahoe-x1-follicle-compounds-v1",
+  "return_gene_embeddings": true,
+  "schema_version": "tahoe-x1-request/1",
+  "target_repo": "anagen"
+}

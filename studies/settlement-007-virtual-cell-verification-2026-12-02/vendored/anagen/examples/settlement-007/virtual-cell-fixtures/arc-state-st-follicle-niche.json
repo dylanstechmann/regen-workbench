@@ -1,0 +1,33 @@
+{
+  "adata_reference": "synthetic_human_scalp_follicle_dp_bulge_hvg_placeholder.h5ad",
+  "batch_key": "scalp_region_and_donor_batch",
+  "cell_context": {
+    "cell_type": "dermal_papilla_and_CD200_CD34_KRT15_LGR5_bulge_epithelial_niche",
+    "donor_or_line_id": "Zhao2025-single-elderly-donor-caveat-multi-donor-placeholder",
+    "species": "Homo sapiens",
+    "tissue": "human_scalp_hair_follicle_niche"
+  },
+  "checkpoint": "arcinstitute/ST-Tahoe",
+  "control_label": "non_targeting_vehicle_ctrl",
+  "embed_key": "X_hvg",
+  "model": "arc-state-st",
+  "negative_control_panel": [
+    "non_targeting_vehicle_ctrl_unperturbed_follicle_cell_set_baseline",
+    "linear_PCA_and_HVG_mean_shift_baseline_on_identical_donor_splits",
+    "Zhao2025_single_elderly_donor_57181_cells_n_equals_1_confound_warning_requires_multi_donor_scalp_cohorts",
+    "non_clinical_boundary_state_transitions_never_upgrade_clinical_hair_regrowth_or_trial_endpoints"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Arc State ST (state tx) dry-run transition fixture for hair-follicle dermal-papilla and bulge stem-cell niche hypotheses (AR, MPC1, MPC2, ABCC9, KCNJ8, SULT1A1, EDA, EDAR, DKK1, SFRP2, CD200, CD34, PDGFRA, SOX2, LEF1, VCAN, KRT15, LGR5; Zhao 2025 single-donor caveat). Arc Non-Commercial License review required before downloading weights or calling endpoints.",
+  "num_hvgs": 2000,
+  "perturbation_key": "follicle_perturbation_condition",
+  "perturbations": [
+    "AR_antagonist_clascoterone_axis_hypothesis",
+    "MPC1_MPC2_lactate_switch_hypothesis",
+    "KATP_ABCC9_KCNJ8_SULT1A1_axis_hypothesis",
+    "SFRP2_DKK1_wnt_brake_perturbation_hypothesis",
+    "non_targeting_vehicle_ctrl"
+  ],
+  "request_id": "anagen-arc-state-st-follicle-niche-v1",
+  "schema_version": "arc-state-st-request/1",
+  "target_repo": "anagen"
+}

@@ -1,0 +1,38 @@
+{
+  "cell_context": {
+    "cell_type": "human_cd34_hspc_erythroid_progenitor",
+    "donor_or_line_id": "base-editing-evidence-beacon-hbg1-hbg2-context",
+    "species": "Homo sapiens",
+    "tissue": "hematopoietic_cd34_erythroid_context"
+  },
+  "decoder_dataset": "human_cd34_erythroid_crispr_a_decoder_placeholder",
+  "dose_or_condition": "Synthetic in_silico_or_synthetic_only CRISPRa promoter-activation triage (guide_design_or_protocol_provided=false; no conditioning or cell-transfer protocol)",
+  "genes": [
+    "BAX",
+    "BCL11A",
+    "CDKN1A",
+    "GATA1",
+    "HBA1",
+    "HBA2",
+    "HBB",
+    "HBG1",
+    "HBG2",
+    "KLF1",
+    "MDM2",
+    "TP53",
+    "ZBTB7A"
+  ],
+  "model": "google/cellgemma-e4b",
+  "negative_control_panel": [
+    "non_targeting_crispr_a_cd34_erythroid_differentiation_baseline",
+    "unperturbed_adult_HBB_vs_fetal_HBG1_HBG2_expression_control",
+    "sickle_beacon_risto_2026_myeloablative_conditioning_and_SAE_safety_boundary",
+    "catalog_27_recorded_vs_27_null_independent_unit_denominator_audit_boundary"
+  ],
+  "notes": "Strictly in_silico_or_synthetic_only CellGemma crispr_a transcriptional triage fixture anchored read-only to audited HBG1/HBG2 promoter study sickle-beacon-risto-2026 in data/studies.json. Contains zero guide RNA sequences and no wet-lab or clinical protocol; preserves reported interim follow-up, myeloablative conditioning, serious-adverse-event, and non-curative limits.",
+  "perturbation_label": "HBG1_HBG2_promoter_crispr_a_in_silico_triage",
+  "perturbation_type": "crispr_a",
+  "request_id": "base-editing-cellgemma-crispr-a-hbg-v1",
+  "schema_version": "cellgemma-perturbation-request/1",
+  "target_repo": "base-editing-evidence"
+}

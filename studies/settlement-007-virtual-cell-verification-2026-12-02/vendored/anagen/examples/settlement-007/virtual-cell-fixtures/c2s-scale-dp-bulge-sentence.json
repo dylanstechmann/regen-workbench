@@ -1,0 +1,44 @@
+{
+  "cell_context": {
+    "cell_type": "dermal_papilla_and_bulge_progenitor_niche",
+    "donor_or_line_id": "Zhao2025-single-elderly-donor-57181-cells-caveat-placeholder",
+    "species": "Homo sapiens",
+    "tissue": "human_scalp_hair_follicle"
+  },
+  "cell_sentence": [
+    "VCAN",
+    "LEF1",
+    "SOX2",
+    "PDGFRA",
+    "AR",
+    "DKK1",
+    "SFRP2",
+    "CD200",
+    "CD34",
+    "KRT15",
+    "LGR5",
+    "MPC1",
+    "MPC2",
+    "ABCC9",
+    "KCNJ8",
+    "SULT1A1",
+    "EDA",
+    "EDAR"
+  ],
+  "max_new_tokens": 128,
+  "model": "c2s-scale",
+  "model_variant": "C2S-Scale-Gemma-2-2B",
+  "negative_control_panel": [
+    "gene_rank_shuffled_cell_sentence_null_prompt_test",
+    "Zhao2025_single_elderly_donor_57181_cells_n_equals_1_cohort_caveat_control",
+    "interfollicular_epidermal_and_cicatricial_fibrosis_specificity_comparator",
+    "non_clinical_boundary_cell_sentence_outputs_are_not_diagnostic_or_therapeutic_claims"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only C2S-Scale dry-run cell-sentence fixture across all 18 hair-follicle dermal-papilla and bulge anchor markers with explicit Zhao 2025 single-elderly-donor (57,181 cells, n=1, PMID 42903992) caveat. Review Apache-2.0 / CC-BY-4.0 / Gemma Terms of Use before any live deployment.",
+  "prompt_template": "Classify whether this rank-ordered human scalp hair-follicle cell sentence reflects inductive anagen dermal papilla (VCAN/LEF1/SOX2/PDGFRA), androgen-stressed miniaturizing niche (AR/DKK1/SFRP2), or quiescent bulge progenitor context (CD200/CD34/KRT15/LGR5/MPC1/MPC2), and state single-donor uncertainty explicitly.",
+  "request_id": "anagen-c2s-scale-dp-bulge-sentence-v1",
+  "schema_version": "c2s-scale-request/1",
+  "target_repo": "anagen",
+  "task": "cell_type_prediction",
+  "top_k_genes": 20
+}

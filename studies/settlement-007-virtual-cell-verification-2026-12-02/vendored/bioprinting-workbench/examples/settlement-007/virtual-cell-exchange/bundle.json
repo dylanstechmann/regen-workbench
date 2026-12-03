@@ -1,0 +1,290 @@
+{
+  "artifacts": [
+    {
+      "bytes": 1702,
+      "filename": "luna-vascularized-construct-3d.json",
+      "id": "art-luna-vascularized-construct-3d",
+      "mediaType": "application/json",
+      "provenance": {
+        "evidenceIds": [
+          "ev-luna-spatial-dry-run"
+        ],
+        "modelRunIds": [
+          "run-luna-vascularized-construct-3d"
+        ],
+        "producer": "bioprinting-workbench settlement-007 (luna-spatial-request/1 dry-run fixture)"
+      },
+      "sha256": "bc9528ea1388e6b82c3cd742684bf6bc43d83fb6b664f288c0d75320cfcbbe04"
+    },
+    {
+      "bytes": 1769,
+      "filename": "cellgemma-scaffold-stress-screen.json",
+      "id": "art-cellgemma-scaffold-stress-screen",
+      "mediaType": "application/json",
+      "provenance": {
+        "evidenceIds": [
+          "ev-cellgemma-stress-dry-run"
+        ],
+        "modelRunIds": [
+          "run-cellgemma-scaffold-stress-screen"
+        ],
+        "producer": "bioprinting-workbench settlement-007 (cellgemma-perturbation-request/1 dry-run fixture)"
+      },
+      "sha256": "eda43a7a36c0223aaaed17245a484c9eec25532f2504aab3ad5604791cbbe900"
+    },
+    {
+      "bytes": 1788,
+      "filename": "arc-state-st-construct-niche.json",
+      "id": "art-arc-state-st-construct-niche",
+      "mediaType": "application/json",
+      "provenance": {
+        "evidenceIds": [
+          "ev-arc-state-st-niche-dry-run"
+        ],
+        "modelRunIds": [
+          "run-arc-state-st-construct-niche"
+        ],
+        "producer": "bioprinting-workbench settlement-007 (arc-state-st-request/1 dry-run fixture)"
+      },
+      "sha256": "63e6cbea8b1f114d336e81b8ded35334381a257cb643a319aec338622e83752b"
+    },
+    {
+      "bytes": 2086,
+      "filename": "arc-stack-construct-context.json",
+      "id": "art-arc-stack-construct-context",
+      "mediaType": "application/json",
+      "provenance": {
+        "evidenceIds": [
+          "ev-arc-stack-context-dry-run"
+        ],
+        "modelRunIds": [
+          "run-arc-stack-construct-context"
+        ],
+        "producer": "bioprinting-workbench settlement-007 (arc-stack-request/1 dry-run fixture)"
+      },
+      "sha256": "a61a6530e4cb9a3606aaea012ce0756ab4d439317cf8c518233616a3dcb46221"
+    }
+  ],
+  "bundleId": "settlement-007-virtual-cell-dry-run",
+  "createdAt": "2026-12-03T00:00:00Z",
+  "evidence": [
+    {
+      "id": "ev-luna-spatial-dry-run",
+      "locator": "examples/settlement-007/virtual-cell-exchange/luna-vascularized-construct-3d.json",
+      "reviewState": "unreviewed",
+      "sourceClass": "synthetic-fixture",
+      "sourceId": null,
+      "statement": "Synthetic offline LUNA 3D spatial-prior request fixture (luna-spatial-request/1) paired with bioprinting-workbench Krogh-cylinder spacing hypotheses; strictly in_silico_or_synthetic_only with claimsTissueViability=false and claimsPrintability=false."
+    },
+    {
+      "id": "ev-cellgemma-stress-dry-run",
+      "locator": "examples/settlement-007/virtual-cell-exchange/cellgemma-scaffold-stress-screen.json",
+      "reviewState": "unreviewed",
+      "sourceClass": "synthetic-fixture",
+      "sourceId": null,
+      "statement": "Synthetic offline CellGemma perturbation request fixture (cellgemma-perturbation-request/1) for scaffold extrusion-shear and oxygen-gradient stress hypotheses; strictly in_silico_or_synthetic_only with claimsTissueViability=false and claimsPrintability=false."
+    },
+    {
+      "id": "ev-arc-state-st-niche-dry-run",
+      "locator": "examples/settlement-007/virtual-cell-exchange/arc-state-st-construct-niche.json",
+      "reviewState": "unreviewed",
+      "sourceClass": "synthetic-fixture",
+      "sourceId": null,
+      "statement": "Synthetic offline Arc State ST state-transition request fixture (arc-state-st-request/1) for construct-niche extrusion and diffusion-limit comparisons; strictly in_silico_or_synthetic_only with claimsTissueViability=false and claimsPrintability=false."
+    },
+    {
+      "id": "ev-arc-stack-context-dry-run",
+      "locator": "examples/settlement-007/virtual-cell-exchange/arc-stack-construct-context.json",
+      "reviewState": "unreviewed",
+      "sourceClass": "synthetic-fixture",
+      "sourceId": null,
+      "statement": "Synthetic offline Arc Stack in-context request fixture (arc-stack-request/1) comparing perfused-channel reference cells against unperfused thick-slab query cells; strictly in_silico_or_synthetic_only with claimsTissueViability=false and claimsPrintability=false."
+    }
+  ],
+  "hypotheses": [
+    {
+      "alternatives": [
+        {
+          "falsifier": "Measured physical MERFISH/Visium vascularized construct sections show spatial stress distributions uncorrelated with radial channel distance.",
+          "id": "transport-geometry-dominant",
+          "prediction": "Channel spacing and radius constraints from Krogh-cylinder geometry dominate spatial stress zoning regardless of generative coordinate priors."
+        },
+        {
+          "falsifier": "Held-out physical bioprinted construct spatial transcriptomics matches LUNA 3D neighborhood recovery above linear and permutation baselines.",
+          "id": "spatial-prior-domain-mismatch",
+          "prediction": "Generative spatial priors trained on native tissues fail permutation or held-out synthetic construct recovery checks when extrapolated to printed hydrogels."
+        }
+      ],
+      "authorship": {
+        "createdBy": "agent",
+        "method": "deterministic settlement-007 Research Exchange dry-run fixture builder",
+        "reviewedBy": null
+      },
+      "claimBoundary": "Strictly in_silico_or_synthetic_only dry-run fixture metadata. claimsTissueViability=false, claimsPrintability=false, publicationReviewStatus=not-approved. No biological calibration, vascular patency, or wet-lab protocol is claimed.",
+      "confounders": [
+        "Native tissue training priors differ structurally and mechanically from extruded hydrogel lattices.",
+        "Dissociated scRNA-seq reference placeholders omit mechanical shear and crosslinking gradients."
+      ],
+      "contradictingEvidenceIds": [],
+      "falsifiers": [
+        "Held-out physical MERFISH or Visium sections of perfused constructs contradict synthetic compartment zoning.",
+        "Foreign model request fixtures fail schema validation or negative-control specification checks."
+      ],
+      "id": "vc-hyp-spatial-vascular-spacing",
+      "mechanism": "Illustrative comparison between diffusive oxygen-supply length scales in src/vascular-supply.js and exploratory spatial/in-context virtual-cell request specifications.",
+      "missingMeasurements": [
+        "Direct spatially resolved oxygen tension and transcriptomics in perfused bioprinted constructs across independent human donors."
+      ],
+      "modelIds": [
+        "vascular-supply",
+        "slab-oxygen",
+        "box-oxygen"
+      ],
+      "parentHypothesisIds": [],
+      "predictions": [
+        "Offline fixture validation succeeds without executing weights or modifying native oxygen-diffusion outputs.",
+        "Any future wet-lab validation must outperform spatial-coordinate permutation and linear baselines."
+      ],
+      "queryPlanIds": [
+        "vc-hyp-spatial-q1"
+      ],
+      "question": "Do offline 3D spatial reconstruction priors (LUNA) and multi-context cell representations (Arc Stack) align with or diverge from the synthetic 100-200 micrometer Krogh oxygen-diffusion spacing band?",
+      "reviewStatus": "unreviewed",
+      "revision": 1,
+      "scope": "Offline dry-run Research Exchange hypothesis framing only; spans synthetic vascularized hydrogel geometry and unexecuted foreign model request specifications.",
+      "status": "draft",
+      "supportingEvidenceIds": [],
+      "system": "Synthetic vascularized bioprinted hydrogel construct (Krogh-cylinder and 3D box reference)",
+      "title": "Synthetic spatial-prior vs Krogh-cylinder spacing comparison for vascularized constructs"
+    },
+    {
+      "alternatives": [
+        {
+          "falsifier": "Matched low-shear static controls and non-senescent inflammatory comparators show complete transcriptional separation from replicative-senescence markers.",
+          "id": "acute-stress-confounds-senescence",
+          "prediction": "Acute extrusion shear and oxygen gradients induce inflammatory/stress genes (IL6, HIF1A) that overlap senescence signatures without true replicative arrest."
+        },
+        {
+          "falsifier": "Donor-held-out primary human fibroblast assays show virtual-cell transition scores outperforming linear PCA/HVG baselines across independent donors.",
+          "id": "cancer-cell-line-shift",
+          "prediction": "Perturbation models pretrained primarily on transformed cell lines fail to rank primary human fibroblast scaffold-stress responses above linear HVG baselines."
+        }
+      ],
+      "authorship": {
+        "createdBy": "agent",
+        "method": "deterministic settlement-007 Research Exchange dry-run fixture builder",
+        "reviewedBy": null
+      },
+      "claimBoundary": "Strictly in_silico_or_synthetic_only dry-run fixture metadata. claimsTissueViability=false, claimsPrintability=false, publicationReviewStatus=not-approved. No biological viability, cell survival, or clinical readiness is claimed.",
+      "confounders": [
+        "Single-donor fibroblast culture passage number and hydrogel stiffness confound shear response.",
+        "Pretraining domain shift between transformed cell lines and primary human scaffold cultures."
+      ],
+      "contradictingEvidenceIds": [],
+      "falsifiers": [
+        "Primary human donor wet-lab extrusion assays contradict predicted stress-vs-senescence marker partitioning."
+      ],
+      "id": "vc-hyp-scaffold-stress-perturbation",
+      "mechanism": "Illustrative separation of wall-shear mechanotransduction (YAP1), hypoxia response (HIF1A/VEGFA), acute inflammation (IL6), and senescence/selection markers (CDKN1A/CDKN2A/TP53).",
+      "missingMeasurements": [
+        "Multi-donor primary human scRNA-seq across calibrated nozzle wall-shear stress bands with matched static controls."
+      ],
+      "modelIds": [
+        "nozzle-shear",
+        "slab-oxygen"
+      ],
+      "parentHypothesisIds": [
+        "vc-hyp-spatial-vascular-spacing"
+      ],
+      "predictions": [
+        "Negative-control panels explicitly require static low-shear controls, inflammatory specificity controls, and donor-held-out splits."
+      ],
+      "queryPlanIds": [
+        "vc-hyp-stress-q1"
+      ],
+      "question": "Can offline perturbation request specifications for CellGemma and Arc State ST separate acute extrusion/hypoxia stress markers from replicative senescence and TP53 culture-selection trajectories?",
+      "reviewStatus": "unreviewed",
+      "revision": 1,
+      "scope": "Offline dry-run Research Exchange hypothesis framing only; links src/nozzle-shear.js and src/cell-evidence.js boundaries to unexecuted virtual-cell request fixtures.",
+      "status": "draft",
+      "supportingEvidenceIds": [],
+      "system": "Synthetic extrusion-printed human dermal fibroblast and endothelial coculture scaffold",
+      "title": "Synthetic nozzle-shear and culture-stress perturbation triage (CellGemma and Arc State ST)"
+    }
+  ],
+  "modelRuns": [
+    {
+      "deskRunId": null,
+      "id": "run-luna-vascularized-construct-3d",
+      "modelId": "luna-epfl",
+      "note": "retained as foreign metadata; offline dry-run fixture luna-spatial-request/1 only; not executed here; claimsTissueViability=false; claimsPrintability=false",
+      "queryPlanId": "vc-hyp-spatial-q1",
+      "status": "unsupported-foreign"
+    },
+    {
+      "deskRunId": null,
+      "id": "run-cellgemma-scaffold-stress-screen",
+      "modelId": "google/cellgemma-e4b",
+      "note": "retained as foreign metadata; offline dry-run fixture cellgemma-perturbation-request/1 only; not executed here; claimsTissueViability=false; claimsPrintability=false",
+      "queryPlanId": "vc-hyp-stress-q1",
+      "status": "unsupported-foreign"
+    },
+    {
+      "deskRunId": null,
+      "id": "run-arc-state-st-construct-niche",
+      "modelId": "arc-state-st",
+      "note": "retained as foreign metadata; offline dry-run fixture arc-state-st-request/1 only; not executed here; claimsTissueViability=false; claimsPrintability=false",
+      "queryPlanId": "vc-hyp-stress-q1",
+      "status": "unsupported-foreign"
+    },
+    {
+      "deskRunId": null,
+      "id": "run-arc-stack-construct-context",
+      "modelId": "arc-stack",
+      "note": "retained as foreign metadata; offline dry-run fixture arc-stack-request/1 only; not executed here; claimsTissueViability=false; claimsPrintability=false",
+      "queryPlanId": "vc-hyp-spatial-q1",
+      "status": "unsupported-foreign"
+    }
+  ],
+  "privacyClassification": "selected-for-exchange",
+  "producer": {
+    "application": "bioprinting-workbench",
+    "executedBy": "agent",
+    "version": "0.25.0-dev"
+  },
+  "publicationReviewStatus": "not-approved",
+  "queries": [
+    {
+      "disclosure": "Local dry-run query plan only; no network search is executed by bioprinting-workbench and all leads remain unreviewed.",
+      "executionStatus": "planned",
+      "hypothesisId": "vc-hyp-spatial-vascular-spacing",
+      "id": "vc-hyp-spatial-q1",
+      "limit": 5,
+      "providerIds": [
+        "pubmed",
+        "europe-pmc"
+      ],
+      "purpose": "Locate published primary spatial-transcriptomics and microvascular diffusion benchmarks that could falsify synthetic construct-zoning priors.",
+      "query": "vascularized bioprinted hydrogel spatial transcriptomics Krogh oxygen diffusion boundary"
+    },
+    {
+      "disclosure": "Local dry-run query plan only; no network search is executed by bioprinting-workbench and all leads remain unreviewed.",
+      "executionStatus": "planned",
+      "hypothesisId": "vc-hyp-scaffold-stress-perturbation",
+      "id": "vc-hyp-stress-q1",
+      "limit": 5,
+      "providerIds": [
+        "pubmed",
+        "europe-pmc"
+      ],
+      "purpose": "Locate published primary fibroblast extrusion-shear and culture-stress datasets to anchor wet-lab negative controls.",
+      "query": "extrusion bioprinting nozzle shear stress primary human dermal fibroblast scRNA-seq senescence"
+    }
+  ],
+  "schema": "bioprinting-workbench/research-exchange/1",
+  "sourceRevision": {
+    "commit": null,
+    "dirty": false,
+    "implementationSha256": null
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "cell_context": {
+    "cell_type": "dermal_papilla_mesenchyme_and_accessory_PDGFRA_stroma",
+    "donor_or_line_id": "Zhao2025-single-elderly-donor-caveat-incontext-holdout-placeholder",
+    "species": "Homo sapiens",
+    "tissue": "human_scalp_hair_follicle_dermal_papilla"
+  },
+  "checkpoint": "arcinstitute/Stack-Large-Aligned",
+  "context_cells_spec": {
+    "cell_count": 256,
+    "cell_type": "inductive_dermal_papilla_SOX2_LEF1_VCAN_PDGFRA",
+    "donor_id": "synthetic_occipital_anagen_dp_reference_donor",
+    "perturbation": "fresh_3D_spheroid_inductive_dp_baseline",
+    "reference_dataset": "synthetic_human_scalp_dp_inductive_reference_counts_placeholder"
+  },
+  "gene_panel": [
+    "ABCC9",
+    "AR",
+    "CD200",
+    "CD34",
+    "DKK1",
+    "EDA",
+    "EDAR",
+    "KCNJ8",
+    "KRT15",
+    "LEF1",
+    "LGR5",
+    "MPC1",
+    "MPC2",
+    "PDGFRA",
+    "SFRP2",
+    "SOX2",
+    "SULT1A1",
+    "VCAN"
+  ],
+  "model": "arc-stack",
+  "negative_control_panel": [
+    "label_shuffled_in_context_prompt_null_test_verifying_genuine_conditioning",
+    "Zhao2025_single_elderly_donor_57181_cells_holdout_caveat_passaged_clones_are_not_independent_donors",
+    "pseudobulk_donor_level_regression_baseline_comparator",
+    "non_clinical_boundary_in_context_predictions_never_prove_human_follicle_germ_reconstitution"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Arc Stack tabular zero-shot in-context dry-run fixture probing dermal-papilla inductive identity loss (SOX2, LEF1, VCAN, PDGFRA vs AR, DKK1, SFRP2, CD200, CD34, KRT15, LGR5, MPC1, MPC2, ABCC9, KCNJ8, SULT1A1, EDA, EDAR) with explicit Zhao 2025 single-elderly-donor caveat. Arc Non-Commercial License review required.",
+  "query_cells_spec": {
+    "cell_count": 128,
+    "cell_type": "passaged_or_miniaturized_dermal_papilla_AR_DKK1_SFRP2",
+    "donor_id": "Zhao2025_single_elderly_donor_caveat_query_holdout",
+    "perturbation": "2D_passaged_or_DHT_miniaturized_dp_loss_of_inductivity_query",
+    "reference_dataset": "synthetic_human_scalp_dp_inductive_reference_counts_placeholder"
+  },
+  "request_id": "anagen-arc-stack-dp-incontext-v1",
+  "schema_version": "arc-stack-request/1",
+  "target_repo": "anagen"
+}

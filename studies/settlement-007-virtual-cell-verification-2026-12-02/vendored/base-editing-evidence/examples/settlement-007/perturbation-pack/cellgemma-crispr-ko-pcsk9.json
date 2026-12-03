@@ -1,0 +1,38 @@
+{
+  "cell_context": {
+    "cell_type": "primary_human_hepatocyte",
+    "donor_or_line_id": "base-editing-evidence-pcsk9-audited-cohort-context",
+    "species": "Homo sapiens",
+    "tissue": "liver_hepatocyte_monogenic_context"
+  },
+  "decoder_dataset": "human_primary_hepatocyte_crispr_ko_decoder_placeholder",
+  "dose_or_condition": "Synthetic in_silico_or_synthetic_only CRISPR-KO transcriptional triage (guide_design_or_protocol_provided=false; no wet-lab protocol)",
+  "genes": [
+    "ALB",
+    "APOB",
+    "BAX",
+    "CDKN1A",
+    "HMGCR",
+    "HNF4A",
+    "LDLR",
+    "LMNA",
+    "MDM2",
+    "MYLIP",
+    "PCSK9",
+    "SREBF2",
+    "TP53"
+  ],
+  "model": "google/cellgemma-e4b",
+  "negative_control_panel": [
+    "non_targeting_control_hepatocyte_unperturbed_baseline",
+    "neutral_safe_locus_crispr_ko_specificity_comparator",
+    "measured_intended_only_vs_bulk_allele_fraction_denominator_separation_guard",
+    "catalog_27_recorded_vs_27_null_independent_unit_denominator_audit_boundary"
+  ],
+  "notes": "Strictly in_silico_or_synthetic_only CellGemma crispr_ko transcriptional triage fixture anchored read-only to audited PCSK9 studies (pcsk9-primates-2021, pcsk9-macaques-2021, pcsk9-vereve102-humans-2026, pcsk9-yolt101-humans-2026) in data/studies.json. Contains zero guide RNA sequences and no wet-lab, delivery, or clinical instructions; transcriptional predictions remain strictly subordinate to measured editing efficiency, spleen/extrahepatic biodistribution, immune re-exposure limits, and off-target assays.",
+  "perturbation_label": "PCSK9_crispr_ko_in_silico_transcriptional_triage",
+  "perturbation_type": "crispr_ko",
+  "request_id": "base-editing-cellgemma-crispr-ko-pcsk9-v1",
+  "schema_version": "cellgemma-perturbation-request/1",
+  "target_repo": "base-editing-evidence"
+}

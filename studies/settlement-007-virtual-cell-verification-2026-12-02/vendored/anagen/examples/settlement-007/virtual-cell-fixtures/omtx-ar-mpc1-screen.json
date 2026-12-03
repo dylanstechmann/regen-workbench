@@ -1,0 +1,48 @@
+{
+  "candidate_ligands": [
+    {
+      "chembl_id": "CHEMBL1201753",
+      "id": "clascoterone_ar_reference",
+      "name": "Clascoterone",
+      "role": "topical_AR_antagonist_reference_SCALP_program",
+      "smiles": "CCC(=O)O[C@]1(C(=O)CO)CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3CC[C@@]21C"
+    },
+    {
+      "chembl_id": "CHEMBL309316",
+      "id": "uk5099_mpc1_tool_comparator",
+      "name": "UK-5099 (preclinical MPC1/MPC2 tool comparator)",
+      "role": "preclinical_MPC1_MPC2_pathway_tool_comparator_not_PP405",
+      "smiles": "O=C(O)C(=Cc1cn(-c2ccccc2)c2ccccc12)C#N"
+    },
+    {
+      "chembl_id": "CHEMBL801",
+      "id": "minoxidil_katp_pathway_comparator",
+      "name": "Minoxidil",
+      "role": "non_AR_KATP_ABCC9_KCNJ8_pathway_comparator",
+      "smiles": "Nc1cc(N2CCCCC2)nc(N)[n+]1[O-]"
+    },
+    {
+      "chembl_id": "CHEMBL25",
+      "id": "aspirin_negative_control",
+      "name": "Aspirin",
+      "role": "known_inactive_non_binder_control",
+      "smiles": "CC(=O)Oc1ccccc1C(=O)O"
+    }
+  ],
+  "hub_model": "lula-2",
+  "model": "omtx-hosted-bio",
+  "negative_control_panel": [
+    "PAINS_and_reactive_aggregator_filter_verification_before_ranking",
+    "known_inactive_non_binder_aspirin_and_cross_target_minoxidil_specificity_controls",
+    "computational_score_non_substitution_rule_predicted_affinity_is_not_measured_IC50_Ki_Kd_or_hair_count",
+    "OMTX_commercial_API_terms_retention_and_cost_review_required_before_live_call"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only OMTX /v2/hub/lula-2/start dry-run screen anchored to hair-follicle AR (CHEMBL1871 / UniProt P10275) and preclinical MPC1/MPC2 tool comparator UK-5099 (explicitly NOT PP405's clinical structure), paired with non-AR minoxidil and inactive aspirin controls. Dry-run placeholder fragment only; fetch full verified sequences via regen uniprot before any live call. HTTPS-only; NOT medical advice.",
+  "poll_timeout_seconds": 120,
+  "protein_sequence": "PIFLNVLEAIEPGVVCAGHDNNQPDSFAALLSSLNELGERQLVHVVKWAKALPGFRNLHVDDQMAVIQYSWMGLMVFAMGWRSFTNVNSRMLYFAPDLVFNEYRMHKSRMYSQCVRMRHLSQEFGWLQITPQEFLCMKALLLFSIIPVDGLKNQKFFDELRMNYIKELDRIIACKRKNPTSCSRRFYQLTKLLDSVQPIARELHQFTFDLLIKSHMVSVDFPEMMAEIISVQVPKILSGKVKPIYFHTQ",
+  "request_id": "anagen-omtx-ar-mpc1-screen-v1",
+  "schema_version": "omtx-screen-request/1",
+  "target_chembl_id": "CHEMBL1871",
+  "target_name": "Human Androgen Receptor LBD reference fragment (AR / UniProt P10275; paired MPC1/MPC2 pathway context)",
+  "target_repo": "anagen"
+}
