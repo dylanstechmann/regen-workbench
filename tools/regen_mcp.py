@@ -675,6 +675,17 @@ def _list_resources() -> list[dict[str, Any]]:
             "mimeType": "application/json",
         },
         {
+            "uri": "regen://config/virtual-cell-adapters.json",
+            "name": "Virtual-cell & hosted provider adapter registry",
+            "description": (
+                "Read-only JSON mapping linking all foundation-models.json entries "
+                "to settlement-007 pure-stdlib request schemas, dry-run fixtures, "
+                "env var names, output confinement directories, and opt-in CLI "
+                "commands (never executes remote models via MCP)."
+            ),
+            "mimeType": "application/json",
+        },
+        {
             "uri": "regen://data/provenance",
             "name": "Provenance receipts",
             "description": (
@@ -712,6 +723,24 @@ def _read_resource(uri: str) -> dict[str, Any]:
                 ]
             }
         with catalog_json.open(encoding="utf-8", errors="replace") as handle:
+            text = handle.read(MAX_OUTPUT_CHARS + 1)
+        if len(text) > MAX_OUTPUT_CHARS:
+            text = text[:MAX_OUTPUT_CHARS] + "\n[truncated]"
+        return {"contents": [{"uri": uri, "text": text, "mimeType": "application/json"}]}
+
+    if uri == "regen://config/virtual-cell-adapters.json":
+        adapters_json = CONFIG_DIR / "virtual-cell-adapters.json"
+        if not adapters_json.is_file():
+            return {
+                "contents": [
+                    {
+                        "uri": uri,
+                        "text": json.dumps({"error": "virtual-cell-adapters.json not found"}),
+                        "mimeType": "application/json",
+                    }
+                ]
+            }
+        with adapters_json.open(encoding="utf-8", errors="replace") as handle:
             text = handle.read(MAX_OUTPUT_CHARS + 1)
         if len(text) > MAX_OUTPUT_CHARS:
             text = text[:MAX_OUTPUT_CHARS] + "\n[truncated]"

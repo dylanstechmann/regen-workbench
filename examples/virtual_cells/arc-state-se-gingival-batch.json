@@ -1,0 +1,28 @@
+{
+  "adata_reference": "GSE164241_GSE173078_gingival_cross_donor_batch_audit_placeholder.h5ad",
+  "batch_covariates": [
+    "donor_code_group",
+    "cellranger_version",
+    "study_accession",
+    "tissue_inflammation_state"
+  ],
+  "cell_context": {
+    "cell_type": "gingival_fibroblast_and_epithelial",
+    "donor_or_line_id": "GSE164241-13-healthy-5-periodontitis-and-GSE173078-healthy-bulk",
+    "species": "Homo sapiens",
+    "tissue": "oral_gingiva"
+  },
+  "checkpoint": "arcinstitute/SE-600M",
+  "donor_column": "donor_code_group",
+  "embed_dim": 1024,
+  "model": "arc-state-se",
+  "negative_control_panel": [
+    "linear_PCA_and_HVG_baseline_on_identical_donor_grouped_splits",
+    "cellranger_and_sequencing_chemistry_batch_confound_separation_audit",
+    "GSE164241_vs_GSE173078_cross_cohort_sign_concordance_and_donor_omission_stability_check"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Arc State SE (state emb / SE-600M) dry-run batch-audit fixture anchored to regen-workbench GSE164241 (13 healthy / 5 periodontitis inferred donor groups) and GSE173078 gingival cohorts. Arc Non-Commercial License review required.",
+  "request_id": "arc-state-se-gingival-batch-v1",
+  "schema_version": "arc-state-se-request/1",
+  "target_repo": "regen-workbench"
+}

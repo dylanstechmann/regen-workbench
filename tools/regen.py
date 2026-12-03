@@ -23,6 +23,11 @@ Examples:
   regen models check
   regen cellgemma validate examples/cellgemma-senescence-gingival-screen.json
   regen cellgemma predict examples/cellgemma-senescence-gingival-screen.json --provider local_sglang --out data/virtual_cells/cellgemma/NEW_DIR
+  regen vc list
+  regen vc status
+  regen vc validate --adapter arc-state-st examples/virtual_cells/arc-state-st-dental-pdl.json
+  regen omtx status
+  regen omtx validate examples/virtual_cells/omtx-mtor-lula-screen.json
   regen biohub resources --out data/provenance/biohub/resources
   regen biohub collection COLLECTION_UUID --out data/provenance/biohub/collection
   regen compare-structures data/structures/reference.cif data/structures/prediction.cif
@@ -1270,6 +1275,22 @@ def cmd_cellgemma(argv: list[str]) -> None:
         raise SystemExit(status)
 
 
+def cmd_vc(argv: list[str]) -> None:
+    from regen_virtual_cells import main_vc
+
+    status = main_vc(argv)
+    if status:
+        raise SystemExit(status)
+
+
+def cmd_omtx(argv: list[str]) -> None:
+    from regen_virtual_cells import main_omtx
+
+    status = main_omtx(argv)
+    if status:
+        raise SystemExit(status)
+
+
 def cmd_biohub(argv: list[str]) -> None:
     from regen_cellxgene import main as biohub_main
 
@@ -1327,6 +1348,8 @@ COMMANDS = {
     "boltz2": cmd_boltz2,
     "models": cmd_models,
     "cellgemma": cmd_cellgemma,
+    "vc": cmd_vc,
+    "omtx": cmd_omtx,
     "compare-structures": cmd_compare_structures,
     "dock-vina": cmd_dock_vina,
     "install-gnina": cmd_install_gnina,

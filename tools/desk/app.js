@@ -118,11 +118,13 @@ async function api(path, data) {
 }
 function current() { return workspace.blueprints.find(b => b.id === selected); }
 let foundationModelState = null;
+let virtualCellAdapterState = null;
 function renderFoundationModels() {
   const container = $('#models-records');
   if (!container) return;
   container.replaceChildren();
   const state = foundationModelState;
+  const adapterState = virtualCellAdapterState;
   const providerStrip = $('#models-provider-status');
   if (!state) {
     if (providerStrip) providerStrip.replaceChildren();
@@ -134,8 +136,16 @@ function renderFoundationModels() {
   }
   if (providerStrip) {
     providerStrip.replaceChildren();
+    const seenEnvVars = new Set();
     for (const info of Object.values(state.provider_readiness || {})) {
+      seenEnvVars.add(info.env_var);
       const label = info.configured ? `${info.env_var}: configured (not verified)` : `${info.env_var}: not set`;
+      providerStrip.append(badge(label, info.configured ? 'partial' : ''));
+    }
+    for (const [envVar, info] of Object.entries(adapterState?.env_readiness || {})) {
+      if (seenEnvVars.has(envVar)) continue;
+      seenEnvVars.add(envVar);
+      const label = info.configured ? `${envVar}: configured (not verified)` : `${envVar}: not set`;
       providerStrip.append(badge(label, info.configured ? 'partial' : ''));
     }
   }
@@ -152,6 +162,7 @@ function renderFoundationModels() {
     container.append(el('p', 'No cataloged models match the current area, repo, or category filters.', 'empty'));
     return;
   }
+  const adapterByModel = adapterState?.by_model_id || {};
   for (const model of models) {
     const card = el('article', null, 'model-bench-card');
     const heading = el('div', null, 'model-bench-card-heading');
@@ -160,12 +171,23 @@ function renderFoundationModels() {
     const tags = el('div', null, 'status-strip');
     tags.append(badge(model.evidence_tier_ceiling, 'unreviewed'), badge(model.category.replaceAll('_', ' ')));
     if (model.license_review_required) tags.append(badge('License review required', 'web'));
+    const adapter = adapterByModel[model.id];
+    if (adapter) tags.append(badge(`adapter: ${adapter.adapter_id}`, 'partial'));
     card.append(heading, tags);
     card.append(el('p', `${model.organization} · ${model.upstream_id} · ${model.modality.replaceAll('_', ' ')}`, 'model-bench-id'));
     card.append(el('p', model.architecture));
     card.append(el('p', model.domain_notes, 'boundary'));
     card.append(el('p', `License: ${model.license}`, 'boundary'));
     card.append(el('p', `16 GB VRAM fit: ${model.local_16gb_vram_fit} · Routes: ${(model.provider_routes || []).join(', ')} · CLI: ${model.cli_entrypoint || 'catalog/route only'}`, 'model-bench-metric'));
+    if (adapter) {
+      card.append(el('p', `Adapter schema: ${adapter.request_schema} · Output dir: ${adapter.output_dir}`, 'model-bench-metric'));
+      if (Array.isArray(adapter.dry_run_fixtures) && adapter.dry_run_fixtures.length) {
+        card.append(el('p', `Dry-run fixture(s): ${adapter.dry_run_fixtures.join(', ')}`, 'boundary'));
+      }
+      if (Array.isArray(adapter.cli_commands) && adapter.cli_commands.length) {
+        card.append(el('p', `Opt-in CLI: ${adapter.cli_commands.join(' | ')}`, 'boundary'));
+      }
+    }
     card.append(el('p', `Research areas: ${(model.research_desk_areas || []).join(', ')} · Repos: ${(model.target_portfolio_repos || []).join(', ')}`, 'boundary'));
     if (Array.isArray(model.required_negative_controls) && model.required_negative_controls.length) {
       card.append(el('h4', 'Required negative controls'));
@@ -185,8 +207,12 @@ async function refreshFoundationModels() {
   const button = $('#refresh-models');
   if (button) button.disabled = true;
   try {
-    const result = await api('/api/foundation-models');
+    const [result, adaptersResult] = await Promise.all([
+      api('/api/foundation-models'),
+      api('/api/virtual-cell-adapters').catch(() => null),
+    ]);
     foundationModelState = result;
+    virtualCellAdapterState = adaptersResult;
     const areaSelect = $('#models-area');
     const repoSelect = $('#models-repo');
     if (areaSelect) {

@@ -174,8 +174,15 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   `evidence_tier_ceiling: in_silico_or_synthetic_only`
   (`confirmatory_claim_allowed: false`,
   `clinical_or_cosmetic_intervention_authorized: false`,
-  `scientific_review: not_established_by_this_tool`). Opt-in CellGemma endpoint
-  requests run strictly from the CLI (`regen cellgemma validate` / `predict`).
+  `scientific_review: not_established_by_this_tool`). Read-only
+  `GET /api/virtual-cell-adapters` (backed by `config/virtual-cell-adapters.json`
+  and also exposed as MCP resource `regen://config/virtual-cell-adapters.json`)
+  attaches each cataloged model's `settlement-007` request schema, dry-run
+  fixture path under `examples/virtual_cells/`, output confinement directory,
+  and opt-in CLI command onto the **Models & tools** cards without enabling
+  remote execution from the Desk or MCP. Opt-in endpoint requests run strictly
+  from the CLI (`regen cellgemma`, `regen vc list|status|validate|predict`, and
+  `regen omtx status|validate|predict`).
 - **Experiments:** discover `experiment.json` records beneath `studies/`, validate
   each against the shared schema and declared local artifact hashes, then display
   its question, model system, independent-unit metadata, assay endpoint/units,

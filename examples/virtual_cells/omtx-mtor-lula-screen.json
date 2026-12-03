@@ -1,0 +1,41 @@
+{
+  "candidate_ligands": [
+    {
+      "chembl_id": "CHEMBL413",
+      "id": "rapamycin_reference",
+      "name": "Rapamycin",
+      "role": "known_active_allosteric_FRB_reference",
+      "smiles": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](O)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+    },
+    {
+      "chembl_id": "CHEMBL575929",
+      "id": "chembl575929_negative_fp_placeholder",
+      "name": "CHEMBL575929 known-inactive calibration trap placeholder",
+      "role": "known_inactive_scaffold_split_control_placeholder",
+      "smiles": "c1ccc(-c2ccncc2)cc1"
+    },
+    {
+      "chembl_id": "CHEMBL25",
+      "id": "aspirin_negative_control",
+      "name": "Aspirin",
+      "role": "known_inactive_non_binder_control",
+      "smiles": "CC(=O)Oc1ccccc1C(=O)O"
+    }
+  ],
+  "hub_model": "lula-2",
+  "model": "omtx-hosted-bio",
+  "negative_control_panel": [
+    "PAINS_and_reactive_aggregator_filter_verification_before_ranking",
+    "Bemis_Murcko_scaffold_split_known_active_vs_known_inactive_controls_including_CHEMBL575929_false_positive_trap",
+    "geroscience_2026_10_04_external_holdout_calibration_guard_scores_are_not_measured_IC50_Ki_or_Kd",
+    "OMTX_commercial_API_terms_retention_and_cost_review_required_before_live_call"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only OMTX /v2/hub/lula-2/start dry-run screen anchored to CHEMBL2842 mTOR FRB reference fragment (UniProt P42345; fetch full verified sequence via regen uniprot P42345 and resolve canonical CHEMBL575929 SMILES via regen chembl before any live submission). HTTPS-only; requires explicit OMTX_ENDPOINT_URL and OMTX_API_KEY in process os.environ.",
+  "poll_timeout_seconds": 120,
+  "protein_sequence": "EMWHEGLEEASRLYFGERNVKGMFEVLEPLHAMMERGPQTLKETSFNQAYGRDLMEAQEWCRKYMKSGNVKDLTQAWDLYYHVFRRISK",
+  "request_id": "omtx-mtor-lula-screen-v1",
+  "schema_version": "omtx-screen-request/1",
+  "target_chembl_id": "CHEMBL2842",
+  "target_name": "Human mTOR FRB reference fragment (CHEMBL2842 / UniProt P42345)",
+  "target_repo": "geroscience-compound-atlas"
+}

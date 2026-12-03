@@ -1,0 +1,37 @@
+{
+  "cell_context": {
+    "cell_type": "ips_derived_periodontal_ligament_like_cell",
+    "donor_or_line_id": "PRJDB39888-HPS0381-single-parental-line-and-GSE306722-native-PDL-reference",
+    "species": "Homo sapiens",
+    "tissue": "periodontal_ligament_and_oral_gingiva"
+  },
+  "decoder_dataset": "GSE306722_native_PDL_and_PRJDB39888_ipspdl_expression_decoder_placeholder",
+  "dose_or_condition": "Exploratory PDL lineage-stabilization hypothesis vs unperturbed HPS0381 iPS-PDL baseline",
+  "genes": [
+    "ALPL",
+    "AMELX",
+    "COL12A1",
+    "COL1A1",
+    "CXCL8",
+    "DSPP",
+    "IL6",
+    "MKX",
+    "POSTN",
+    "RUNX2",
+    "SCX",
+    "TNMD"
+  ],
+  "model": "google/cellgemma-e4b",
+  "negative_control_panel": [
+    "GSE164241_gingival_periodontitis_vs_healthy_IL6_CXCL8_inflammatory_specificity_control",
+    "PRJDB39888_HPS0381_unperturbed_vehicle_and_batch1_dermal_fibroblast_drift_comparator",
+    "GSE306722_native_PDL_sparse_SCX_TNMD_MKX_codetection_reference_floor",
+    "non_dental_enamel_dentin_specificity_check_AMELX_DSPP_must_not_be_conflated_with_PDL_attachment"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only dry-run fixture anchored to regen-workbench dental audits (PRJDB39888 single parental line HPS0381, GSE306722 native PDL maturity screen, GSE164241 gingival inflammation control). Mineralization or marker shifts do not establish oriented cementum-PDL-bone attachment or load-bearing tooth restoration.",
+  "perturbation_label": "synthetic_pdl_lineage_stabilization_candidate_01",
+  "perturbation_type": "cytokine",
+  "request_id": "cellgemma-dental-ipspdl-screen-v1",
+  "schema_version": "cellgemma-perturbation-request/1",
+  "target_repo": "regen-workbench"
+}

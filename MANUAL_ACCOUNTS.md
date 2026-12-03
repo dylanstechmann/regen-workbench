@@ -106,11 +106,23 @@ hosted structural providers, without bundling weights or enabling MCP/browser ex
   Apache-2.0 code / `CC-BY-4.0` weights plus **Gemma Terms of Use**
   (`license_review_required: true`). `Pythia-1b-pt` and `2B` fit 16 GB VRAM;
   `27B` requires cloud GPU.
-- **OMTX (`omtx.ai`):** `OMTX_API_KEY` is tracked as process-env presence only
-  (`configured_not_verified: true`, `provider_key_registered_endpoint_planned`)
-  for sequence-based ligand screening (e.g. LULA) and potential future hosted
-  CellGemma/structural endpoints. Review commercial API terms, retention, and
-  cost before any live call; never paste credentials into chat, repos, or receipts.
+- **OMTX (`omtx.ai`):** `OMTX_ENDPOINT_URL` and `OMTX_API_KEY` are read strictly
+  from process `os.environ` (`configured_not_verified: true`; never reads `.env`)
+  by the HTTPS-only `regen omtx status|validate|predict` / `regen vc --adapter omtx`
+  adapter supporting `/v2/hub/<model>/start` and bounded same-origin async status
+  polling. Review commercial API terms, retention, and cost before any live call;
+  never paste credentials into chat, repos, or receipts.
+- **Unified pure-stdlib virtual-cell & NIM adapters (`config/virtual-cell-adapters.json`,
+  MCP `regen://config/virtual-cell-adapters.json`, Desk `GET /api/virtual-cell-adapters`):**
+  `regen vc list|status|validate|predict` adds bounded offline request validators
+  and opt-in CLI adapters for `arc-state-st`, `arc-state-se`, `arc-stack`,
+  `tahoe-x1`, `luna`, `c2s-scale`, `omtx`, and `bionemo-nim` (plus `--adapter cellgemma`
+  delegation), anchored to 10 offline dry-run fixtures under `examples/virtual_cells/`.
+  Remote endpoints require HTTPS (`http://127.0.0.1` / `localhost` / `[::1]` is
+  permitted only for explicit `local_gpu` / `local_sglang` routes), refuse
+  redirects, block credential echoes, confine outputs to
+  `data/virtual_cells/<adapter>/<run_dir>`, and are never exposed as MCP tools or
+  Desk browser POST routes.
 
 All virtual-cell and structural outputs remain bounded at
 `in_silico_or_synthetic_only` (`confirmatory_claim_allowed: false`,

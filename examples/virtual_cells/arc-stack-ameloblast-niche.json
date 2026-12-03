@@ -1,0 +1,46 @@
+{
+  "cell_context": {
+    "cell_type": "ipsc_derived_ameloblast_organoid",
+    "donor_or_line_id": "GSE307437-WTC11-single-background-WT-vs-DLX3-KO-clones",
+    "species": "Homo sapiens",
+    "tissue": "dental_enamel_organoid"
+  },
+  "checkpoint": "arcinstitute/Stack-Large-Aligned",
+  "context_cells_spec": {
+    "cell_count": 256,
+    "cell_type": "WT_C3DLL4_isAM_organoid",
+    "donor_id": "WTC11_WT_parental_background",
+    "perturbation": "C3_DLL4_Notch_maturation_reference",
+    "reference_dataset": "GSE307437_ameloblast_organoid_counts_placeholder"
+  },
+  "gene_panel": [
+    "ALPL",
+    "AMBN",
+    "AMELX",
+    "DLX3",
+    "ENAM",
+    "KLK4",
+    "KRT14",
+    "KRT19",
+    "MMP20",
+    "SOX2",
+    "SP6"
+  ],
+  "model": "arc-stack",
+  "negative_control_panel": [
+    "label_shuffled_in_context_prompt_null_test_verifying_genuine_conditioning",
+    "WTC11_clone_vs_independent_donor_holdout_warning_KO10_KO13_are_single_background_clones",
+    "pseudobulk_donor_level_regression_baseline_comparator"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Arc Stack tabular zero-shot in-context fixture anchored to regen-workbench GSE307437 WTC-11 DLX3-KO ameloblast organoid audit (exact 11-gene inspection panel from AMELOBLAST_EXPRESSION.md). Ectopic mineral-bearing organoids do not establish mature human enamel bonding, load transfer, or whole-tooth replacement. Arc Non-Commercial License review required.",
+  "query_cells_spec": {
+    "cell_count": 128,
+    "cell_type": "DLX3KO_C3DLL4_isAM_organoid",
+    "donor_id": "WTC11_DLX3_KO_clones_KO10_KO13",
+    "perturbation": "DLX3_knockout_plus_C3_DLL4",
+    "reference_dataset": "GSE307437_ameloblast_organoid_counts_placeholder"
+  },
+  "request_id": "arc-stack-ameloblast-niche-v1",
+  "schema_version": "arc-stack-request/1",
+  "target_repo": "regen-workbench"
+}

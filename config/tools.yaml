@@ -59,11 +59,13 @@ capabilities:
     remote: [regen ensembl; ClinVar, gnomAD via their REST APIs from notebooks]
   virtual_cell_foundation_models:
     registry: config/foundation-models.json
+    adapter_registry: config/virtual-cell-adapters.json
     cli_catalog_and_routing: [regen models catalog, regen models route, regen models check]
-    opt_in_endpoint_cli: [regen cellgemma validate, regen cellgemma predict]
+    opt_in_endpoint_cli: [regen cellgemma validate, regen cellgemma predict, regen vc list, regen vc status, regen vc validate, regen vc predict, regen omtx status, regen omtx validate, regen omtx predict]
+    dry_run_fixtures_dir: examples/virtual_cells/
     cataloged_models: [google/cellgemma-e4b, ArcInstitute/state ST-Tahoe, ArcInstitute/state SE-600M, ArcInstitute/stack Stack-Large-Aligned, tahoebio/Tahoe-x1, mlbio-epfl/LUNA, vandijklab/cell2sentence C2S-Scale]
     unified_hosted_providers: [NVIDIA BioNeMo NIM OpenFold3, NVIDIA BioNeMo NIM Boltz-2, JapanFold OpenFold3, OMTX hosted bio API watch]
-    remote_execution: Opt-in CLI only (reads already-injected process env vars CELLGEMMA_ENDPOINT_URL, NVIDIA_API_KEY, OMTX_API_KEY, JAPANFOLD_API_KEY; never opens .env; never executed via MCP or Research Desk browser POST).
+    remote_execution: Opt-in CLI only (reads already-injected process env vars CELLGEMMA_ENDPOINT_URL, ARC_STATE_ENDPOINT_URL, ARC_STACK_ENDPOINT_URL, TAHOE_X1_ENDPOINT_URL, LUNA_ENDPOINT_URL, C2S_SCALE_ENDPOINT_URL, OMTX_ENDPOINT_URL, OMTX_API_KEY, BIONEMO_NIM_ENDPOINT_URL, NVIDIA_API_KEY, JAPANFOLD_API_KEY; never opens .env; never executed via MCP or Research Desk browser POST).
     evidence_tier_ceiling: in_silico_or_synthetic_only
 
 fold_routing:
@@ -109,6 +111,8 @@ mcp:
       description: This capability map (read-only)
     - uri: regen://config/foundation-models.json
       description: Read-only virtual-cell and structural foundation-model registry (no remote model execution)
+    - uri: regen://config/virtual-cell-adapters.json
+      description: Read-only settlement-007 virtual-cell and hosted provider adapter registry (schemas, dry-run fixtures, CLI commands; no remote model execution)
     - uri: regen://data/provenance
       description: Listing of provenance receipt files; append filename to read individual receipts
   security:
