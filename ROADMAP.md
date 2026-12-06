@@ -264,7 +264,7 @@ qualified engineering review.
 `tools/cross_project_receipts.py` adds a standard-library-only verifier and
 SHA-256 bundler (`regen-workbench/cross-project-intake/1`) for five sibling
 receipt families: `base-editing-evidence` (`baseevidence-desk-receipt/1`),
-`iris-color-without-contacts` (`iris-color-without-contacts/desk-receipt/1`),
+`reversible-iris-color-change` (`reversible-iris-color-change/desk-receipt/2`, legacy `iris-color-without-contacts/desk-receipt/1`),
 `organoid-oxygen-lab` (`mesh-sensitivity/1` and
 `phenotyping-size-sensitivity/1`, including the live `organoid-phenotyping`
 size-interval chain), `bioprinting-workbench` (`inert-custody-receipt/1`), and
