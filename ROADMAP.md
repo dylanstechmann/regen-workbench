@@ -292,24 +292,28 @@ previously recorded intake. The additive snapshot
 (the new iris desk receipt with `strata_reporting_audit.status_carriage` and a
 farm missing-day receipt); the wave 4 bundle still re-verifies unchanged.
 
-**Reversible Iris Color Change Waves 1–5 sync (2026-12-06, agent-run):**
+**Reversible Iris Color Change Waves 1–6 sync (2026-12-07, agent-run):**
 The companion personal hobby and learning repository
 [`reversible-iris-color-change`](https://github.com/dylanstechmann/reversible-iris-color-change)
 (AI-assisted synthesis, modeling, and verification; external credits to
 `GSE199013`, RCSB PDB, AlphaFold DB `AF-P14679-F1` hypothesis-only, Sarna &
 Swartz 1988, CIE 1931, `RDKit`, `SciPy`, `NumPy`, `AnnData`, and `Matplotlib`)
-has merged Waves 1–4 onto `main` (`dc19424`): 9-state prodrug ocular-PK ODE and
-coupled Sarna & Swartz (1988) optics (`OpticsV1Model` / CIEDE2000),
-`GSE199013` and `HERC2 rs12913832` audits, RDKit prodrug library & additive
-Gate G0b (`analysis/g0b_gate_criteria.json`, 19 `PROPOSED` criteria), and the
-SHA-256 verifier `analysis/verify_wave_receipts.py --check-explorer`. Pending
-its owner-reviewable Wave 5 PR merge and Pages activation, Wave 5 adds seeded
-LHS/PRCC parameter uncertainty sweeps (`analysis/simulate_pk_optics_uncertainty.py`),
-a Waves 1–4 adversarial audit, an owner-reviewable CRO pre-review package (`$0`
-committed spend, `0` quotes sent), and the standalone offline explorer
-`docs/iris-research-explorer.html` targeting
-<https://dylanstechmann.github.io/reversible-iris-color-change/>. Existing
-`studies/cross-portfolio-*` SHA-256 snapshots and
+has merged Waves 1–5 onto `main` (`5a6012b`, PR #10) with the standalone offline
+explorer `docs/iris-research-explorer.html` **live on GitHub Pages** at
+<https://dylanstechmann.github.io/reversible-iris-color-change/>: 9-state
+prodrug ocular-PK ODE and coupled Sarna & Swartz (1988) optics (`OpticsV1Model`
+/ CIEDE2000), seeded LHS/PRCC parameter uncertainty sweeps
+(`analysis/simulate_pk_optics_uncertainty.py`), `GSE199013` and
+`HERC2 rs12913832` audits, RDKit prodrug library & additive Gate G0b
+(`analysis/g0b_gate_criteria.json`, 19 `PROPOSED` criteria), a Waves 1–4
+adversarial audit, an owner-reviewable CRO pre-review package (`$0` committed
+spend, `0` quotes sent), and the SHA-256 verifier
+`analysis/verify_wave_receipts.py --check-explorer`. Wave 6
+(`agy/settlement-007` and open Wave 6 PR) adds pulsed-dosing, carried-drug
+recycling `q`, and decoupled eumelanin/pheomelanin + IPE optical stress tests
+(`analysis/simulate_structural_regimen_stress.py`), strict duplicate-key /
+non-finite JSON receipt verification across 11 runs, and inline SVG favicon
+polish. Existing `studies/cross-portfolio-*` SHA-256 snapshots and
 `tools/data/research-progress.json` pins in `regen-workbench` remain unchanged.
 
 ## Development sequence
