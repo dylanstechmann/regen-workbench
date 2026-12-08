@@ -167,20 +167,25 @@ missing evidence reports `unavailable`; per-artifact reasons stay in
 `artifact_failures`, and `byte_verification` remains a separate state that a
 pin-mismatched card never satisfies.
 
-## Sibling Explorer & Cross-Portfolio Sync Note (2026-12-06)
+## Sibling Explorer & Cross-Portfolio Sync Note (2026-12-07)
 
 The companion personal hobby and learning repository
 [`reversible-iris-color-change`](https://github.com/dylanstechmann/reversible-iris-color-change)
 (developed with AI-assisted modeling and audit tooling; crediting `GSE199013`,
 RCSB PDB, AlphaFold DB, Sarna & Swartz 1988, CIE 1931, `RDKit`, `SciPy`,
-`NumPy`, `AnnData`, and `Matplotlib`) records Waves 1–4 on `main` (9-state
-PK-optics, `analysis/g0b_gate_criteria.json`, and
-`analysis/verify_wave_receipts.py --check-explorer`) and a pending Wave 5 PR
-adding LHS/PRCC parameter uncertainty sweeps, a Waves 1–4 adversarial audit,
-owner-reviewable CRO pre-review drafts (`$0` committed spend, `0` quotes sent),
-and the standalone offline explorer `docs/iris-research-explorer.html` targeting
-<https://dylanstechmann.github.io/reversible-iris-color-change/> (pending Wave 5
-PR merge and GitHub Pages activation). In `regen-workbench`, all
+`NumPy`, `AnnData`, and `Matplotlib`) has merged Waves 1–5 onto `main`
+(`5a6012b`, PR #10) — including the 9-state PK-optics model, seeded LHS/PRCC
+parameter uncertainty sweeps, `analysis/g0b_gate_criteria.json`, Waves 1–4
+adversarial audit, owner-reviewable CRO pre-review drafts (`$0` committed spend,
+`0` quotes sent), and the standalone offline explorer
+`docs/iris-research-explorer.html` now **live on GitHub Pages** at
+<https://dylanstechmann.github.io/reversible-iris-color-change/>. Wave 6
+(`agy/settlement-007` and open Wave 6 PR) adds piecewise-Radau pulsed-dosing,
+carried-drug recycling `q`, and decoupled eumelanin/pheomelanin + IPE optical
+stress tests (`analysis/simulate_structural_regimen_stress.py`), inline SVG
+favicon polish eliminating `/favicon.ico` 404s, and strict duplicate-key /
+non-finite JSON verification across 11 runs in
+`analysis/verify_wave_receipts.py --check-explorer`. In `regen-workbench`, all
 `tools/data/research-progress.json` and `studies/cross-portfolio-*` SHA-256
 pins remain unchanged, and all sibling outputs keep
 `scientific_review: not_established_by_this_tool`.
