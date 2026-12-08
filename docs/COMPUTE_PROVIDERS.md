@@ -1,0 +1,152 @@
+# Compute providers and overflow routes
+
+This page is the single honest map of where a fold or notebook can run. The
+local workbench is the default; hosted and cloud routes are deliberate,
+per-run choices. **Neither the MCP server nor the Research Desk invokes any
+remote model automatically.** The only in-code remote structural adapters are
+opt-in CLI commands, and the new Colab MCP bridge is disabled in `.mcp.json`
+until a Colab tab and `uv` are ready.
+
+Baseline: 64 GB host RAM and a 16 GB laptop GPU. That is enough for monomers,
+small complexes, ESM embeddings, and modest single-cell work. It is below
+OpenFold3's upstream 32 GB memory prerequisite and far below the 40 GB A100s
+used for most upstream testing. Do not treat a successful GPU passthrough as
+proof that inference fits.
+
+## Route matrix
+
+| Route | Runs where | Wired in this repo? | Credential / setup | Cost and quota | Use it for | Main limits |
+|---|---|---|---|---|---|---|
+| Local workbench image | This Docker host | **Wired** (`regen`, MCP, local tools) | None | Hardware you own | Fetching, docking, RDKit, MSA, ESMFold, figures | 16 GB VRAM; CPU-only MCP service |
+| Local OpenFold3 profile | This host, opt-in Compose profile | **Wired, optional** (`docker compose --profile openfold3`) | Multi-GB pinned image; parameters on first use | Disk, time, electricity | Public exploratory complex folds if memory allows | Preview model; upstream lists 32 GB memory; GPU may OOM here |
+| NVIDIA BioNeMo NIM OpenFold3 | NVIDIA hosted API Catalog | **Wired, opt-in CLI** (`regen fold-nvidia`) | `NVIDIA_API_KEY` (`nvapi-...`) | Developer-program trial access; no published per-job price, quota, or production rate | Public protein/RNA/DNA/ligand prototypes | Trial terms; trial inputs/outputs may be recorded; explicit MSA required; fixed endpoint, one POST, no auto-retry |
+| NVIDIA BioNeMo NIM Boltz-2 | NVIDIA hosted API Catalog | **Wired, opt-in CLI** (`regen boltz2`) | `NVIDIA_API_KEY` (`nvapi-...`) | Same trial uncertainty | One protein plus zero/one ligand; optional affinity surrogate | Strict subset; predicted affinity is not measured IC50/Ki/Kd; one POST, no auto-retry |
+| JapanFold / OMTX | Vendor hosted APIs | **Wired, opt-in CLI** (`regen fold-japanfold`; `regen omtx` for virtual cells) | `JAPANFOLD_API_KEY` (`jf_live_`/`jf_test_`) or `OMTX_API_KEY` (`omtx_...`) | JapanFold: $100 starter credit, $0.26/processor-hour. OMTX: dated $1.50/OpenFold3-job snapshot | JapanFold for protein/RNA/DNA (no ligands); OMTX as priced alternative/watch | JapanFold 1664-residue live limit and 30-day job retention; OMTX price is account-specific and must be rechecked; external MSA data flow |
+| Google Colab | Browser Colab VM, driven through Colab MCP or by hand | **Documented only**; MCP entry added but `disabled` | Google account, browser, `uv`; no repo secret | Reported 2,000 compute units/month on the owner's plan; premium GPU access is plan-dependent | Interactive A100-class notebook overflow and one showcase fold | Kernel-local storage; idle and VM lifetime limits; no Docker; kernel dies = files lost unless exported; MCP needs a client that supports `notifications/tools/list_changed` and runs locally |
+| Modal | Serverless GPU/CPU containers | **Documented only** | Modal account and token ID/secret (`ak-...` / `as-...`); deploy an app | Starter includes $30/month free credits, then pay-per-second | Self-hosted NIM/OpenFold3, reproducible batch jobs, provider independence | You own image, startup time, model download, storage, and NIM licensing; billed application load and default 60 s retention; no repo integration |
+| Tamarind Bio | Vendor hosted web/API | **Documented only** | Account | Free tier advertises 10 jobs/month; API on non-public Premium plan | Manual large Boltz/AF3-class trials | Not a priced automated route in this checkout |
+
+"Wired, opt-in CLI" means the code exists and is tested offline/mocked, but a
+human must supply a new output directory and set the process environment.
+There is no MCP tool, Research Desk POST, daemon, or queue for remote folds.
+
+## Choosing a route
+
+1. Fetch an experimental PDB or AlphaFold DB entry before predicting anything.
+2. Try local ESMFold, local Boltz if installed, or the local OpenFold3 profile
+   only after checking memory. Keep the ligand route separate from docking.
+3. For a public, non-sensitive protein/RNA/DNA complex that will not fit,
+   prefer JapanFold's posted rate or the NVIDIA trial, in that order. Both send
+   protein sequences to an external MSA step by default.
+4. Use NVIDIA Boltz-2 only when a one-protein/one-ligand hypothesis justifies
+   the trial terms. Use Colab when interactive GPU work or a notebook artifact
+   is the actual goal, not as an unattended service.
+5. Use Modal only when you need control or reproducibility enough to own the
+   container and its licensing. Budget alerts and a hard stop belong on every
+   cloud route.
+
+## NVIDIA hosted adapters
+
+Both adapters POST once to a fixed HTTPS endpoint, refuse redirects, bound the
+request (8 MiB) and response (100 MiB; structure 32 MiB), hash local artifacts,
+and write under ignored `data/structures/`. A timeout or 408/429/5xx is reported
+as `submission_unknown` and is never retried automatically because the server
+may already have run it.
+
+- `regen fold-nvidia predict REQUEST.json --out data/structures/openfold3/NEW_DIR`
+- `regen boltz2 predict REQUEST.json --out data/structures/boltz2/NEW_DIR`
+
+The key is read from the process environment (`NVIDIA_API_KEY`) by `regen
+boltz2`; `regen fold-nvidia` falls back to the ignored host `.env` only for
+convenience. The one-off `remote-fold` Compose profile can inject it without
+putting it in command arguments. An NGC container key is not a hosted API key.
+
+Before live use, rotate the previously exposed key privately, review the
+NVIDIA API Trial Service Terms, Community Model License, upstream licenses,
+retention, quota/cost, and input sensitivity. Do not paste keys into chat,
+fixtures, notebooks, manifests, or receipts. No live NVIDIA inference has been
+run from this checkout; current adapters are offline/mocked, with loopback-only
+redirect tests.
+
+## Colab (documented, not auto-invoked)
+
+Colab is a browser product, not a server you can call headlessly from this
+container. Two supported ways to use it:
+
+1. **By hand:** open `notebooks/openfold3-colab.ipynb` in Colab, choose a GPU
+   runtime, run the cells, and download the result archive. The pinned install
+   and parameter source are inside the notebook.
+2. **Through the Colab MCP server:** install `uv`, enable the `colab` entry in
+   `.mcp.json`, start the client locally, and open a Colab notebook in the
+   browser. The server opens a scratch notebook with a one-time proxy token and
+   lets the agent add and execute cells in that live kernel.
+
+The Colab VM is **kernel-local**. It does not see `data/`, `.env`, this repo, or
+any host credential. Clone or upload inputs explicitly, and export structures,
+manifests, and hashes before the kernel dies. Never print a key into a cell or
+commit a notebook with an output containing one.
+
+Compute units are metered and accelerate availability is plan-dependent. The
+Google One plan table currently lists 200 units/month on AI Pro, 1,000 on Ultra
+5x, and 2,000 on Ultra 20x, so the owner's reported 2,000-unit allowance is the
+highest plan tier, not a promise of unlimited A100 time. Free Colab can stop on
+idle; paid tiers extend runtimes but do not make jobs durable.
+
+## Modal (documented, not auto-invoked)
+
+Modal runs an OCI image on serverless GPUs. The realistic workbench use is a
+self-hosted OpenFold3 NIM on an L40S-class card, not a remote MCP tool. The
+published L40S, CPU, and memory rates give a rough **$2.84 per billable hour**
+(about $0.047/minute) before startup, parameter download, storage, or region
+premium. At $30/month of Starter credit that is roughly ten GPU-hours if
+nothing else consumes the allowance, not a measured cost per prediction.
+
+Operational rules:
+
+- Put `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` in Modal secrets or the local
+  Modal profile, never in this repo. API tokens use `ak-` and `as-` prefixes;
+  proxy tokens use `wk-`/`ws-` and are not interchangeable.
+- `scan_secrets.py` already recognizes the `ak-`/`as-` pair, plus NVIDIA,
+  JapanFold, and OMTX prefixes, so a pasted token should fail a staged scan.
+- Set a workspace budget, keep the container warm only for a campaign, and
+  scale to zero. Modal bills application load and the default 60-second
+  post-request retention.
+- NIM developer-program licensing covers research/development/testing;
+  production use is a separate NVIDIA AI Enterprise discussion.
+
+## JapanFold and OMTX
+
+JapanFold is the clearest public low-cost API: async job IDs, $0.26 per
+processor-hour with no queue charge, a $100 starter credit, and 30-day file
+retention. Its current `openfold3` route rejects small-molecule ligands;
+`openbind` is the separate ligand-capable checkpoint. It publishes a
+1664-residue live limit. Use `regen fold-japanfold submit|wait|collect` with a
+new output directory; `--no-msa` avoids the external MSA server for a
+single-sequence fold.
+
+OMTX's public route list includes asynchronous OpenFold3 jobs; the configured
+account's authenticated pricing manifest returned $1.50 per job on 2026-10-03.
+Treat that as a dated snapshot. The OMTX virtual-cell adapter (`regen omtx`)
+requires HTTPS, refuses redirects, polls only the same origin, and reads
+`OMTX_API_KEY` from the process environment.
+
+## Secrets and verification
+
+| Secret | Accepted by | Prefix | Where it belongs |
+|---|---|---|---|
+| NVIDIA API Catalog key | `regen fold-nvidia`, `regen boltz2`, NVIDIA NIM routes | `nvapi-` | host `.env` or injected process env |
+| JapanFold key | `regen fold-japanfold` | `jf_live_` / `jf_test_` | host `.env` |
+| OMTX key | `regen omtx`, OMTX virtual-cell adapter | `omtx_` | process env |
+| Modal token ID/secret | Modal CLI/SDK | `ak-` / `as-` | Modal profile or secret |
+| NGC container key | Local NIM image pulls only | — | host `.env` |
+
+No key belongs in a notebook, request JSON, fixture, manifest, receipt, or git.
+`.env` stays ignored. Any hosted result remains an in-silico hypothesis; none of
+these routes establishes binding, efficacy, safety, or rejuvenation.
+
+## Related pages
+
+- [DOCKING.md](../DOCKING.md) — docking, OpenFold3, hosted folding, benchmarks
+- [MANUAL_ACCOUNTS.md](../MANUAL_ACCOUNTS.md) — account setup and paid limits
+- [notebooks/README.md](../notebooks/README.md) — Colab-on-demand pattern
+- [MCP_SETUP.md](../MCP_SETUP.md) — local MCP client wiring

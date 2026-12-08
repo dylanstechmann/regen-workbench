@@ -33,8 +33,12 @@ receipt for a future phantom study. The independent
 [in-situ trauma-repair blueprint](studies/periodontal-attachment-restoration-2026-10-11/IN_SITU_TRAUMA_REPAIR_BLUEPRINT.md)
 separates tooth-position restoration from attachment regeneration and records
 the remaining post-support durability gap. The independent
-[base-editing-evidence](https://github.com/dylanstechmann/base-editing-evidence)
-repo audits genome-editing source scope and cell-count denominators.
+[base-editing-hub](https://github.com/dylanstechmann/base-editing-hub)
+repo (successor to `base-editing-evidence`, keeping legacy receipt slugs for
+pinned checks) provides general CRISPR/base-editing modality guides
+([regenerative medicine & aging](https://github.com/dylanstechmann/base-editing-hub/blob/main/applications/regenerative-medicine-and-aging.md)),
+in-silico PAM/window/bystander analysis, and genome-editing evidence-scope and
+cell-count denominator audits.
 
 The [native PDL matrix audit](studies/dental-regeneration-2026-10-09/PDLSC_MATURITY_MATRIX_AUDIT.md)
 and [fixed-marker screen](studies/dental-regeneration-2026-10-09/PDLSC_NATIVE_MARKER_SCREEN.md)
@@ -404,7 +408,9 @@ native NVIDIA requests, followed by `regen compare-structures` for a reference
 check. The profile reads only the two provider keys from the ignored host
 `.env`, saves outputs under ignored `data/structures/`, and exits after each
 command. It does not expose inference through MCP or the research desk. See
-[DOCKING.md](DOCKING.md) for commands, provider limits, and public benchmarks.
+[DOCKING.md](DOCKING.md) for commands, provider limits, and public benchmarks,
+and [docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md) for the full route
+matrix. Colab and Modal are documented-only overflow and are not auto-invoked.
 
 Saved desk-run integrity can be checked without changing data or making
 network calls:

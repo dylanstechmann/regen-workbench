@@ -20,7 +20,7 @@ fit on 16 GB VRAM. Do these once, then point agents at the resulting keys via
 | Service | What it replaces | Cost if you stay on the free/academic tier | When to actually use it |
 |---|---|---|---|
 | Tamarind Bio | Large Boltz / AF3-class folds, design campaigns | Free tier + academic bump (job caps) | 16 GB VRAM OOM, multimers, ligands + affinity at size |
-| Colab (Google account you already have) | Occasional A100-class fold | AI Pro already paid; Colab compute is separate and metered | One showcase complex |
+| Colab (Google account you already have) | Occasional A100-class fold | Paid compute is metered; see [compute routes](docs/COMPUTE_PROVIDERS.md) | One showcase complex; use [the notebook](notebooks/openfold3-colab.ipynb) |
 | RCSB / AFDB / UniProt / STRING / ChEMBL / PubChem / EuropePMC | Plugin databases | Free | Already wired in `regen` |
 | ColabFold public MSA server | Local MMseqs2 1 TB+ DBs | Free, rate-limited | Default for ColabFold sibling jobs |
 | OpenFold3 preview | Complex-structure prediction based on AlphaFold 3 | Open source; optional Docker image and model-parameter download | Use `docker compose --profile openfold3 run --rm openfold3 predict ...`; see [DOCKING.md](DOCKING.md) for caveats and data flow |
@@ -39,6 +39,7 @@ fit on 16 GB VRAM. Do these once, then point agents at the resulting keys via
 | GNINA | Optional CNN-scoring dock engine | Install the checksum-pinned v1.3.3 binary into shared cache with `regen install-gnina`; runner is CPU-only |
 | DiffDock | Separate deep-learning docking environment and model weights | Not installed; evaluate as an independent local backend before adding it |
 | Rowan / DFT vendors | Quantum chemistry credits | One calculation for a paper figure, not a subscription |
+| Modal | Self-hosted GPU/NIM overflow without owning a machine | $30/month Starter credit then per-second billing; see [compute routes](docs/COMPUTE_PROVIDERS.md) | A controlled NIM deployment, not a one-off fold |
 | Adaptyv Bio | Wet-lab protein orders | Hundreds of $ per protein; only after computational triage |
 | Inductive / commercial ADMET | Sales-gated | Use RDKit + public Chemprop weights first |
 | Full AF2 genetic DBs (~2 TB+) | Disk + days of download | Use ColabFold MSA server instead |
@@ -128,6 +129,13 @@ All virtual-cell and structural outputs remain bounded at
 `in_silico_or_synthetic_only` (`confirmatory_claim_allowed: false`,
 `clinical_or_cosmetic_intervention_authorized: false`,
 `scientific_review: not_established_by_this_tool`).
+
+## Compute overflow routes
+
+Local hardware is the default. Hosted NVIDIA, JapanFold, OMTX, Colab, and Modal
+are deliberate per-run choices; none is auto-invoked by MCP or the research
+desk. The status, cost, credential, and limit matrix is
+[docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md).
 
 ## Google Cloud, on purpose
 

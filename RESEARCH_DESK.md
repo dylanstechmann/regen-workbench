@@ -169,7 +169,9 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   OpenFold3 and Boltz-2, JapanFold OpenFold3, and OMTX bio API watch). The UI
   shows boolean process-environment readiness (`configured_not_verified: true`)
   without ever reading `.env`, exposing credential values, or allowing browser
-  POST model execution. Every entry carries `license_review_required: true`,
+  POST model execution. Route status, cost, and credential ownership live in
+  [docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md); nothing here invokes a model.
+  Every entry carries `license_review_required: true`,
   explicit required negative controls, 16 GB VRAM vs hosted routing notes, and
   `evidence_tier_ceiling: in_silico_or_synthetic_only`
   (`confirmatory_claim_allowed: false`,
@@ -479,8 +481,10 @@ and no recurring campaign runs automatically.
 
 Jina, Firecrawl, ORCID and Modal credentials in the private configuration are
 not used by this interface. They have different jobs (page extraction,
-identity, remote compute), and are not needed for the current run. The full
-workbench's existing UniProt/ChEMBL/structure tools remain available separately.
+identity, remote compute), and are not needed for the current run. Colab and
+Modal are manual overflow only; see
+[docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md). The full workbench's
+existing UniProt/ChEMBL/structure tools remain available separately.
 
 No credentials are copied into source, generated images, browser state or
 the Docker build context. Raw request URLs/headers and upstream exception
