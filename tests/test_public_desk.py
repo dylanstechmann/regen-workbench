@@ -3,6 +3,7 @@ import hashlib
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,6 +12,7 @@ from urllib.parse import urlsplit, unquote
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_public_desk as public
+from compare_progress import compare
 
 REVISION = "a" * 40
 
@@ -82,6 +84,38 @@ class PublicDeskTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             public.build(self.output, repo_root=self.repo, revision=REVISION)
         self.assertFalse(self.output.exists())
+
+    def test_metadata_change_and_unmodified_pin_with_different_bytes(self):
+        previous = self.root / "previous.json"
+        previous.write_bytes(self.index.read_bytes())
+        self.document["updates"][0]["boundary"] = "Revised scope for the synthetic fixture."
+        self.save()
+        valid = compare(previous, self.index, verify_after_root=self.repo)
+        self.assertEqual(valid["after_artifact_check"], {"checked": 1, "unavailable": []})
+        self.assertIn("boundary", valid["changed_entries"][0]["changed_fields"])
+        self.report.write_bytes(self.report.read_bytes().replace(b"Example", b"example", 1))
+        stale = compare(previous, self.index, verify_after_root=self.repo)
+        self.assertEqual(stale["changed_entries"], valid["changed_entries"])
+        self.assertEqual(stale["after_artifact_check"]["unavailable"],
+                         [{"entry_id": "example-entry", "artifact_id": "report"}])
+        with self.assertRaisesRegex(ValueError, "differs"):
+            public.build(self.output, repo_root=self.repo, revision=REVISION)
+        self.assertFalse(self.output.exists())
+
+    def test_compare_cli_flags_missing_artifact_only_when_verification_requested(self):
+        self.report.unlink()
+        command = [sys.executable, str(ROOT / "tools/compare_progress.py"),
+                   str(self.index), str(self.index)]
+        normal = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(normal.returncode, 0)
+        self.assertNotIn("after_artifact_check", json.loads(normal.stdout))
+        verified = subprocess.run(command + ["--verify-after-root", str(self.repo)],
+                                  capture_output=True, text=True, check=False)
+        self.assertEqual(verified.returncode, 1)
+        self.assertEqual(json.loads(verified.stdout)["after_artifact_check"], {
+            "checked": 1,
+            "unavailable": [{"entry_id": "example-entry", "artifact_id": "report"}],
+        })
 
     def test_existing_output_is_never_overwritten_and_source_sha_is_required(self):
         self.output.mkdir()

@@ -156,7 +156,13 @@ python3 -B tools/compare_progress.py "$previous_catalog" tools/data/research-pro
 The command matches stable entry and artifact IDs and reports old and new values.
 Reordering entries or files has no effect. A changed SHA-256 identifies a new
 text pin even when the summary still reads the same. By default the comparison reads only
-the two supplied catalogs.
+the two supplied catalogs. Add `--verify-after-root .` to check every declared
+artifact in the newer catalog against the chosen checkout using the public
+builder’s canonical UTF-8/LF rules. The JSON includes the number checked and
+identifies stale or unavailable files by entry and artifact ID. Either issue
+gives exit status 1 alongside the metadata comparison. Matching files establish
+local file integrity. Scientific review is recorded separately. The public site
+builder separately verifies the linked files when creating a snapshot.
 
 Availability-state note (2026-12-01): the local Desk cards now label
 `availability.state` as `available`, `pin_mismatch` when every failing declared
