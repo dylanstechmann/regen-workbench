@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import http.client
 import io
 import json
 import sys
@@ -134,6 +135,16 @@ class NvidiaFoldTests(unittest.TestCase):
             nvidia.predict(self.request, self.root / "uncertain", "test-only-secret")
         self.assertTrue(caught.exception.submission_unknown)
         status = json.loads((self.root / "uncertain" / "status.json").read_text())
+        self.assertEqual(status["status"], "unknown")
+        receipt = json.loads(next((self.root / "data" / "provenance").glob("*_fold-nvidia.json")).read_text())
+        self.assertEqual(receipt["payload"]["status"], "unknown")
+
+    def test_http_exception_records_unknown_submission_state(self) -> None:
+        with patch.object(nvidia, "build_opener") as opener, self.assertRaises(nvidia.NvidiaError) as caught:
+            opener.return_value.open.side_effect = http.client.RemoteDisconnected("closed")
+            nvidia.predict(self.request, self.root / "http-exc", "test-only-secret")
+        self.assertTrue(caught.exception.submission_unknown)
+        status = json.loads((self.root / "http-exc" / "status.json").read_text())
         self.assertEqual(status["status"], "unknown")
         receipt = json.loads(next((self.root / "data" / "provenance").glob("*_fold-nvidia.json")).read_text())
         self.assertEqual(receipt["payload"]["status"], "unknown")

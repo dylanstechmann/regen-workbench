@@ -3,12 +3,14 @@ from __future__ import annotations
 
 from contextlib import redirect_stderr, redirect_stdout
 import copy
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -98,12 +100,19 @@ class CellGemmaTests(unittest.TestCase):
             {"cell_context": {"species": "Homo sapiens"}},
             {"unexpected_field": True},
             {"notes": "contains /" + "workspace/path"},
+            {"notes": "contains /" + "home/alice/file.h5ad"},
+            {"notes": "contains /" + "Users/bob/Desktop/file.h5ad"},
+            {"notes": "contains C:\\Users\\bob\\data.h5ad"},
         ]
         for mutation in bad_cases:
             bad = copy.deepcopy(self.example)
             bad.update(mutation)
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 cg.validate_request(bad)
+
+        nested = b"[" * 70 + b"1" + b"]" * 70
+        with self.assertRaisesRegex(ValueError, "nesting depth"):
+            cg._decode_json(nested)
 
     def test_endpoint_url_enforces_https_except_local_sglang_loopback(self) -> None:
         self.assertEqual(
@@ -200,6 +209,8 @@ class CellGemmaTests(unittest.TestCase):
                 self.assertEqual(summary["prediction_count"], 3)
                 self.assertEqual(summary["evidence_tier"], "in_silico_or_synthetic_only")
                 self.assertFalse(summary["confirmatory_claim_allowed"])
+                self.assertFalse(summary["clinical_or_cosmetic_intervention_authorized"])
+                self.assertEqual(summary["scientific_review"], "not_established_by_this_tool")
 
                 req, _timeout = opener.requests[0]
                 self.assertEqual(req.get_header("Authorization"), expected_auth)
@@ -298,6 +309,96 @@ class CellGemmaTests(unittest.TestCase):
                     environ={"CELLGEMMA_ENDPOINT_URL": "http://127.0.0.1:30000/predict"},
                     opener_factory=lambda: _RecordingOpener(AssertionError("should fail before send")),
                 )
+
+            sym_target = self.tmp / "sym-real"
+            sym_target.mkdir()
+            parent_link = self.data_root / "virtual_cells" / "cellgemma" / "parent-link"
+            parent_link.symlink_to(sym_target, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                cg.predict(
+                    self.example,
+                    parent_link / "nested" / "run-1",
+                    provider="local_sglang",
+                    environ={"CELLGEMMA_ENDPOINT_URL": "http://127.0.0.1:30000/predict"},
+                    opener_factory=lambda: _RecordingOpener(AssertionError("should fail before send")),
+                )
+            self.assertFalse((sym_target / "nested").exists())
+
+    def test_nested_out_succeeds_and_send_refuses_302_redirect(self) -> None:
+        fake_response_obj = {
+            "request_id": self.example["request_id"],
+            "model": "google/cellgemma-e4b",
+            "decoder_dataset": self.example["decoder_dataset"],
+            "predictions": {"CDKN1A": 0.42},
+        }
+        raw_resp = json.dumps(fake_response_obj, sort_keys=True).encode("utf-8")
+        opener = _RecordingOpener(_FakeHTTPResponse(raw_resp, status=200))
+        nested_out = self.data_root / "virtual_cells" / "cellgemma" / "cohort-a" / "run-nested"
+        with patch.dict(os.environ, {"REGEN_DATA": str(self.data_root)}, clear=False):
+            summary = cg.predict(
+                self.example,
+                nested_out,
+                provider="local_sglang",
+                environ={"CELLGEMMA_ENDPOINT_URL": "http://127.0.0.1:30000/predict"},
+                opener_factory=lambda: opener,
+            )
+        self.assertEqual(summary["status"], "complete")
+        self.assertFalse(summary["clinical_or_cosmetic_intervention_authorized"])
+        self.assertEqual(summary["scientific_review"], "not_established_by_this_tool")
+        self.assertTrue((nested_out / "manifest.json").is_file())
+        self.assertFalse(list(nested_out.parent.glob(".cellgemma-staging-*")))
+
+        # Loopback 302 redirect refusal for cg._send()
+        probe_header = "cg-redirect-check-222"
+        received = {"origin": 0, "origin_has_bearer": False, "destination": 0}
+
+        class DestHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received["destination"] += 1
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        destination = ThreadingHTTPServer(("127.0.0.1", 0), DestHandler)
+
+        class OriginHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received["origin"] += 1
+                received["origin_has_bearer"] = self.headers.get("Authorization") == f"Bearer {probe_header}"
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{destination.server_port}/capture")
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        origin = ThreadingHTTPServer(("127.0.0.1", 0), OriginHandler)
+        threads = [
+            threading.Thread(target=srv.serve_forever, daemon=True)
+            for srv in (origin, destination)
+        ]
+        for t in threads:
+            t.start()
+        try:
+            with self.assertRaises(cg.CellGemmaError) as caught:
+                cg._send(
+                    f"http://127.0.0.1:{origin.server_port}/predict",
+                    b"{}",
+                    probe_header,
+                    5,
+                    provider="local_sglang",
+                )
+            self.assertEqual(caught.exception.http_status, 302)
+            self.assertFalse(caught.exception.submission_unknown)
+            self.assertEqual(received, {"origin": 1, "origin_has_bearer": True, "destination": 0})
+        finally:
+            for srv in (origin, destination):
+                srv.shutdown()
+                srv.server_close()
+            for t in threads:
+                t.join(timeout=2)
 
 
 if __name__ == "__main__":

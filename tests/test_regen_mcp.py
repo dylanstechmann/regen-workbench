@@ -63,6 +63,16 @@ class McpProtocolTests(unittest.TestCase):
         self.assertNotIn("run_shell", names)
         self.assertGreaterEqual(len(names), 10)
 
+    def test_tools_yaml_exposed_tools_matches_mcp_registry(self) -> None:
+        import yaml
+
+        tools_yaml = Path(__file__).resolve().parents[1] / "config" / "tools.yaml"
+        doc = yaml.safe_load(tools_yaml.read_text(encoding="utf-8"))
+        exposed = doc["mcp"]["exposed_tools"]
+        registry = [tool["name"] for tool in regen_mcp.TOOLS]
+        self.assertEqual(len(registry), 23)
+        self.assertEqual(exposed, registry)
+
     def test_initialize_negotiates_supported_fallback(self) -> None:
         result = regen_mcp.handle_message(
             {

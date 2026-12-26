@@ -28,7 +28,7 @@ capabilities:
   structures:
     fetch: [regen afdb, regen pdb]
     predict_local: [esmfold via fair-esm, boltz if installed, colabfold sibling image, OpenFold3 preview optional profile]
-    predict_remote_opt_in: [regen fold-japanfold for protein/RNA/DNA, regen fold-nvidia for protein/RNA/DNA/ligand]
+    predict_remote_opt_in: [regen fold-japanfold for protein/RNA/DNA, regen fold-nvidia for protein/RNA/DNA/ligand, regen boltz2 for one protein plus zero/one ligand]
     predict_overflow_manual: [Tamarind, Colab paid GPU, Modal; see docs/COMPUTE_PROVIDERS.md]
     compare: [regen compare-structures for chain RMSD and complex contact recovery]
     remote_execution: One-off remote-fold Compose profile only; no model inference through MCP or the research desk.
@@ -59,7 +59,7 @@ capabilities:
       Hosted tools are not called automatically and may require uploading
       structures/sequences.
   expression_exploration:
-    local: [regen expression-contrast]
+    local: [regen expression-contrast, regen pipeline]
     notes: Linear normalized input only; effect sizes and leave-one-out sensitivity, no significance testing.
   ngs:
     local: [fastqc, multiqc, samtools, minimap2, seqkit, scanpy]
@@ -94,26 +94,28 @@ mcp:
   server: tools/regen_mcp.py
   transport: stdio
   exposed_tools:
+    - regen_expression_contrast
+    - regen_pipeline
+    - regen_compound_screen
     - regen_pubmed
     - regen_openalex
     - regen_europepmc
     - regen_uniprot
+    - regen_afdb
     - regen_interpro
     - regen_ensembl
-    - regen_afdb
     - regen_pdb
     - regen_string
     - regen_chembl
     - regen_pubchem
     - regen_msa
     - regen_rdkit
+    - regen_pymol_png
+    - regen_fold_route
     - regen_dock_vina
     - regen_dock_gnina
     - regen_docking_benchmark
-    - regen_compound_screen
-    - regen_expression_contrast
-    - regen_pymol_png
-    - regen_fold_route
+    - regen_verify_dossier
     - regen_doctor
   resources:
     - uri: regen://config/tools.yaml
@@ -136,6 +138,10 @@ http_resilience:
   backoff_base_seconds: 1
   retryable_codes: [429, 500, 502, 503, 504]
   notes: >
-    All regen CLI HTTP calls retry on transient server errors and
+    Read-only regen CLI HTTP GET calls retry on transient server errors and
     connection failures with exponential backoff (1s, 2s, 4s).
     Client errors (404, 400) are raised immediately.
+    Hosted inference POST submissions (such as regen fold-nvidia, regen boltz2,
+    regen fold-japanfold submit, regen cellgemma, regen vc, and regen omtx /start)
+    never auto-retry and report 408/429/5xx or transport/timeout failures as
+    submission_unknown.

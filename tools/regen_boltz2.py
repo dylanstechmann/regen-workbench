@@ -479,11 +479,34 @@ def _destination(output_dir: object) -> tuple[Path, Path]:
     raw = Path(output_dir)
     if raw.is_symlink():
         raise ValueError("--out must be a new nonsymlink directory under data/structures/boltz2")
-    destination = raw.resolve()
     data_root = Path(os.environ.get("REGEN_DATA", Path(__file__).resolve().parents[1] / "data"))
-    allowed = (data_root / "structures" / "boltz2").resolve()
+    structures_root = data_root / "structures"
+    if structures_root.is_symlink():
+        raise ValueError("data/structures must not be a symlink")
+    allowed_raw = structures_root / "boltz2"
+    if allowed_raw.is_symlink():
+        raise ValueError("data/structures/boltz2 must not be a symlink")
+    allowed_abs = Path(os.path.abspath(allowed_raw))
+    raw_abs = Path(os.path.abspath(raw))
+    try:
+        unresolved_rel = raw_abs.relative_to(allowed_abs)
+    except ValueError:
+        raise ValueError(
+            f"--out must be a new directory under {allowed_raw.resolve().as_posix()}"
+        ) from None
+    if not unresolved_rel.parts:
+        raise ValueError(
+            f"--out must be a new directory under {allowed_raw.resolve().as_posix()}"
+        )
+    probe = allowed_abs
+    for part in unresolved_rel.parts:
+        probe = probe / part
+        if probe.is_symlink():
+            raise ValueError("--out must not traverse a symlink under structures/boltz2")
+    allowed = allowed_raw.resolve()
+    destination = raw.resolve()
     if destination == allowed or allowed not in destination.parents:
-        raise ValueError("--out must be a new directory under data/structures/boltz2")
+        raise ValueError(f"--out must be a new directory under {allowed.as_posix()}")
     if destination.exists() or destination.is_symlink():
         raise ValueError("--out must not already exist")
     return allowed, destination
@@ -497,8 +520,8 @@ def predict(request, output_dir, api_key, *, timeout: float = 600, send=None) ->
     if key.encode("utf-8") in encoded:
         raise ValueError("request contains credential material")
     allowed, destination = _destination(output_dir)
-    allowed.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".boltz2-staging-", dir=allowed))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".boltz2-staging-", dir=destination.parent))
     request_path = staging / "request.json"
     request_path.write_bytes(encoded)
     started = time.monotonic()

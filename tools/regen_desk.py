@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import hashlib
+import http.client
 import importlib.util
 import io
 import json
@@ -12,6 +14,8 @@ import mimetypes
 import os
 import re
 import shutil
+import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -36,7 +40,7 @@ def _download_failure(kind):
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 import archive_collector as ac
 import frozen_evaluation as fe
@@ -49,7 +53,16 @@ from regen_compute import compound_screen, manifest, write_json
 
 HOME = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).with_name("desk")
-ECTOGENESIS_MODEL_ROOT = Path("/lab/ectogenesis-models")
+ECTOGENESIS_MODEL_ROOT = Path(os.environ.get("REGEN_ECTOGENESIS_MODELS", "/lab/ectogenesis-models"))
+_DEFAULT_URLOPEN = urlopen
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_NO_REDIRECT_OPENER = build_opener(_NoRedirect())
 ECTOGENESIS_BUNDLE_KINDS = {
     "reviewed_evidence_map": "Evidence map",
     "developmental_observation_intake": "Developmental observation intake",
@@ -371,32 +384,39 @@ def campaign_structure_path(value, label):
 
 def evaluation_receipt_path(value):
     """Resolve a receipt to a regular .json file under an allowed root, never through a symlink."""
-    raw = Path(value)
-    if not raw.is_absolute():
-        raw = regen.ROOT / raw
-    raw = Path(os.path.abspath(raw))
-    for root in (regen.DATA, HOME / "studies", regen.ROOT / "projects"):
-        root = Path(os.path.abspath(root))
-        try:
-            relative = raw.relative_to(root)
-        except ValueError:
-            continue
-        if not relative.parts or ".." in relative.parts:
-            continue
-        current = root
-        for part in relative.parts:
-            current = current / part
-            if current.is_symlink():
-                raise ValueError("A receipt path must not pass through a symbolic link")
-        try:
-            resolved, resolved_root = current.resolve(strict=True), root.resolve(strict=True)
-        except OSError:
-            raise ValueError("The receipt does not exist") from None
-        if resolved_root not in resolved.parents or not resolved.is_file():
-            raise ValueError("The receipt must be a regular file inside an allowed directory")
-        if resolved.suffix.lower() != ".json":
-            raise ValueError("The receipt must be a .json file")
-        return resolved
+    raw_input = Path(value)
+    candidates = []
+    if raw_input.is_absolute():
+        candidates.append(raw_input)
+    else:
+        if raw_input.parts and raw_input.parts[0] == "studies":
+            candidates.append(HOME / raw_input)
+        candidates.append(regen.ROOT / raw_input)
+    allowed_roots = (regen.DATA, HOME / "studies", regen.ROOT / "projects")
+    for candidate in candidates:
+        raw = Path(os.path.abspath(candidate))
+        for root in allowed_roots:
+            root = Path(os.path.abspath(root))
+            try:
+                relative = raw.relative_to(root)
+            except ValueError:
+                continue
+            if not relative.parts or ".." in relative.parts:
+                continue
+            current = root
+            for part in relative.parts:
+                current = current / part
+                if current.is_symlink():
+                    raise ValueError("A receipt path must not pass through a symbolic link")
+            try:
+                resolved, resolved_root = current.resolve(strict=True), root.resolve(strict=True)
+            except OSError:
+                raise ValueError("The receipt does not exist") from None
+            if resolved_root not in resolved.parents or not resolved.is_file():
+                raise ValueError("The receipt must be a regular file inside an allowed directory")
+            if resolved.suffix.lower() != ".json":
+                raise ValueError("The receipt must be a .json file")
+            return resolved
     raise ValueError("A receipt must be a .json file under data/, studies/ or projects/")
 
 
@@ -427,6 +447,34 @@ def redact(value):
                 encoded = encoded.replace(json.dumps(secret)[1:-1], "[redacted]")
                 encoded = encoded.replace(quote(secret, safe=""), "[redacted]")
     return json.loads(encoded)
+
+
+def _log_event(event, **fields):
+    entry = {"ts": regen.now(), "event": event}
+    for key, value in fields.items():
+        if value is not None:
+            entry[key] = value
+    try:
+        safe = redact(entry)
+    except Exception:
+        safe = {"ts": regen.now(), "event": event, "detail": "log serialization failed"}
+    try:
+        sys.stderr.write(json.dumps(safe, ensure_ascii=True, separators=(",", ":"), allow_nan=False) + "\n")
+        sys.stderr.flush()
+    except OSError:
+        pass
+
+
+def _safe_read_run_json(runs_root, run_dir_name):
+    try:
+        raw = ac.read_regular_file(runs_root, f"{run_dir_name}/run.json", limit=16 * 1024 * 1024)
+        record = json.loads(raw.decode("utf-8"))
+        if not isinstance(record, dict):
+            raise ValueError("run.json must contain a JSON object")
+        return record
+    except (ac.SourceRefused, OSError, UnicodeDecodeError, ValueError, json.JSONDecodeError) as exc:
+        _log_event("run_json_skipped", run_id=run_dir_name, error_type=type(exc).__name__)
+        return None
 
 
 def workbench_revision():
@@ -1472,9 +1520,9 @@ def ectogenesis_design_sweep_comparison(bundle_a, bundle_b, metric):
     }
 
 
-def ectogenesis_artifacts(root=ECTOGENESIS_MODEL_ROOT):
+def ectogenesis_artifacts(root=None):
     """Read a capped inventory from the dedicated read-only sibling mount."""
-    root = Path(root)
+    root = Path(ECTOGENESIS_MODEL_ROOT if root is None else root)
     if root.is_symlink() or not root.is_dir():
         return {"available": False, "read_only": True, "bundles": [],
                 "message": "Mount artificial-womb-models/artifacts at /lab/ectogenesis-models to display its local reports."}
@@ -1534,25 +1582,30 @@ def fetch_json(url, headers=None, body=None):
     if body is not None:
         headers["Content-Type"] = "application/json"
         payload = json.dumps(body).encode()
+    opener = urlopen if urlopen is not _DEFAULT_URLOPEN else _NO_REDIRECT_OPENER.open
+    host = urlsplit(url).netloc
     for attempt in range(2):
         try:
-            with urlopen(Request(url, headers=headers, data=payload), timeout=25) as response:
+            with opener(Request(url, headers=headers, data=payload), timeout=25) as response:
                 raw = response.read(8 * 1024 * 1024 + 1)
             if len(raw) > 8 * 1024 * 1024:
                 raise ProviderError("Provider response exceeded 8 MiB")
             result = redact(json.loads(raw))
             if isinstance(result, dict) and (result.get("error") or result.get("errors")):
+                _log_event("fetch_json_error_object", host=host)
                 raise ProviderError("Provider returned an error object")
             return result
         except HTTPError as exc:
             code = exc.code
             exc.close()
             if attempt == 0 and code in {429, 500, 502, 503, 504}:
+                _log_event("fetch_json_retry", host=host, status=code, attempt=attempt + 1)
                 time.sleep(1)
                 continue
             raise ProviderError(f"HTTP {code}; provider did not return usable data") from None
-        except (URLError, OSError, TimeoutError):
+        except (URLError, OSError, TimeoutError, http.client.HTTPException) as exc:
             if attempt == 0:
+                _log_event("fetch_json_retry", host=host, error_type=type(exc).__name__, attempt=attempt + 1)
                 continue
             raise ProviderError("Network timeout or connection failure") from None
         except (ValueError, UnicodeError):
@@ -1720,11 +1773,23 @@ class Desk:
         if added or ordered != self.store["blueprints"]:
             self.store["blueprints"] = ordered
             self.save_store()
-        for path in self.runs.glob("*/run.json") if recover_pending else []:
-            run = json.loads(path.read_text())
-            if run["status"] in {"queued", "running"}:
-                run.update(status="interrupted", error="Server restarted before completion; submit a new run")
-                self.save_run(path.parent, run)
+        if recover_pending:
+            for entry in sorted(self.runs.iterdir(), key=lambda p: p.name):
+                if entry.is_symlink() or not entry.is_dir():
+                    continue
+                if not (entry / "run.json").exists() and not (entry / "run.json").is_symlink():
+                    continue
+                run = _safe_read_run_json(self.runs, entry.name)
+                if run is None:
+                    continue
+                if run.get("status") in {"queued", "running"}:
+                    run.update(
+                        status="interrupted",
+                        error="Server restarted before completion; submit a new run",
+                        finished_utc=regen.now(),
+                    )
+                    self.save_run(entry, run)
+                    _log_event("startup_run_interrupted", run_id=entry.name)
 
     def _bioprint_state(self):
         self.store.setdefault("bioprint_state", bioprint_exchange.empty_state())
@@ -1909,7 +1974,7 @@ class Desk:
             else:
                 self.store["blueprints"].append(item)
             self.save_store()
-        return item
+            return copy.deepcopy(item)
 
     def campaign(self, data):
         item = {key: text_field(data, key, maximum=4000) for key in CAMPAIGN_FIELDS}
@@ -1917,7 +1982,8 @@ class Desk:
         supplied_id = text_field(data, "id", maximum=64)
         if not item["title"] or not item["target"] or not item["hypothesis"]:
             raise ValueError("Campaign title, target and hypothesis are required")
-        blueprint = next((b for b in self.store["blueprints"] if b["id"] == item["blueprint_id"]), None)
+        with self.lock:
+            blueprint = next((b for b in self.store["blueprints"] if b["id"] == item["blueprint_id"]), None)
         if blueprint is None:
             raise ValueError("Unknown blueprint")
         if item["reference_url"] and not public_url(item["reference_url"]):
@@ -1951,6 +2017,8 @@ class Desk:
         center = [bounded_number(data.get(f"center_{axis}", 0), -10000, 10000, f"Box center {axis}") for axis in "xyz"]
         size = [bounded_number(data.get(f"size_{axis}", 20), 1, 80, f"Box size {axis}") for axis in "xyz"]
         with self.lock:
+            if not any(b["id"] == item["blueprint_id"] for b in self.store["blueprints"]):
+                raise ValueError("Unknown blueprint")
             old = next((x for x in self.store["campaigns"] if x["id"] == supplied_id), None)
             if old and old["blueprint_id"] != item["blueprint_id"]:
                 raise ValueError("A campaign cannot be moved to another blueprint")
@@ -2032,7 +2100,7 @@ class Desk:
             else:
                 self.store["campaigns"].append(item)
             self.save_store()
-        return item
+            return copy.deepcopy(item)
 
     def note(self, data):
         item = {k: text_field(data, k) for k in ("blueprint_id", "title", "url", "claim", "species", "confounders")}
@@ -2044,13 +2112,13 @@ class Desk:
             raise ValueError("Unknown claim direction")
         if not item["claim"] or (item["url"] and not public_url(item["url"])):
             raise ValueError("Supply a claim and a valid http(s) source URL, when known")
-        if not any(b["id"] == item["blueprint_id"] for b in self.store["blueprints"]):
-            raise ValueError("Unknown blueprint")
         item.update(id=uuid.uuid4().hex, kind=kind, direction=direction, review_status="unreviewed", recorded_utc=regen.now(), origin="manually entered; URL not fetched")
         with self.lock:
+            if not any(b["id"] == item["blueprint_id"] for b in self.store["blueprints"]):
+                raise ValueError("Unknown blueprint")
             self.store["notes"].append(item)
             self.save_store()
-        return item
+            return copy.deepcopy(item)
 
     def research_record(self, data):
         """Append an immutable question, dataset-card, or analysis-plan revision."""
@@ -2139,7 +2207,7 @@ class Desk:
                 self.store["research_records"].pop()
                 raise ValueError("This workspace has reached the 1000 research-revision limit")
             self.save_store()
-            return dict(record)
+            return copy.deepcopy(record)
 
     def _frozen_record(self, record_type, data):
         """Append a freeze, ledger event or receipt binding.
@@ -2217,7 +2285,7 @@ class Desk:
 
     def research_record_state(self, blueprint_id):
         with self.lock:
-            records = [dict(item) for item in self.store["research_records"]
+            records = [copy.deepcopy(item) for item in self.store["research_records"]
                        if item["blueprint_id"] == blueprint_id]
         for item in records:
             try:
@@ -2299,47 +2367,77 @@ class Desk:
                     "claim_limits": list(fe.CLAIM_LIMITS)}
 
     def research_record_page(self, blueprint_id, offset=0, limit=20):
-        if not any(item["id"] == blueprint_id for item in self.store["blueprints"]):
-            raise ValueError("Unknown research area")
+        with self.lock:
+            if not any(item["id"] == blueprint_id for item in self.store["blueprints"]):
+                raise ValueError("Unknown research area")
         rows = self.research_record_state(blueprint_id)
         return {"records": rows[offset:offset + limit], "offset": offset, "limit": limit, "total": len(rows)}
 
     def state(self):
+        tools = self.docking_tool_status()
         with self.lock:
-            runs = [json.loads(p.read_text()) for p in self.runs.glob("*/run.json")]
-            runs.sort(key=lambda r: r["created_utc"], reverse=True)
-            tools = self.docking_tool_status()
+            runs = []
+            for entry in self.runs.iterdir():
+                if entry.is_symlink() or not entry.is_dir():
+                    continue
+                if not (entry / "run.json").exists() and not (entry / "run.json").is_symlink():
+                    continue
+                run = _safe_read_run_json(self.runs, entry.name)
+                if run is not None:
+                    runs.append(run)
+            runs.sort(key=lambda r: str(r.get("created_utc") or ""), reverse=True)
             record_counts = {blueprint["id"]: sum(1 for item in self.store["research_records"]
                                                   if item["blueprint_id"] == blueprint["id"])
                              for blueprint in self.store["blueprints"]}
-            return {**self.store, "research_records": [], "research_record_counts": record_counts,
-                    "findings": self.seed_findings, "runs": [{k: r.get(k) for k in ("id", "kind", "blueprint_id", "campaign_id", "created_utc", "status", "error", "summary")} for r in runs[:100]],
-                    "providers": [{"id": k, "name": v[0], "key_configured": bool(os.environ.get(v[1], "")) if v[1] else None, "key_required": v[2]} for k, v in PROVIDERS.items()],
-                    "campaign_frameworks": self.campaign_frameworks,
-                    "campaign_starters": self.campaign_starters,
-                    "rdkit_available": importlib.util.find_spec("rdkit") is not None,
-                    "docking_tools": {"vina": tools["vina"]["available"], "gnina": tools["gnina"]["available"], "details": tools}}
+            store_copy = {key: copy.deepcopy(val) for key, val in self.store.items() if key != "research_records"}
+            return {
+                **store_copy,
+                "research_records": [],
+                "research_record_counts": record_counts,
+                "findings": copy.deepcopy(self.seed_findings),
+                "runs": [{k: r.get(k) for k in ("id", "kind", "blueprint_id", "campaign_id", "created_utc", "status", "error", "summary")} for r in runs[:100]],
+                "providers": [{"id": k, "name": v[0], "key_configured": bool(os.environ.get(v[1], "")) if v[1] else None, "key_required": v[2]} for k, v in PROVIDERS.items()],
+                "campaign_frameworks": copy.deepcopy(self.campaign_frameworks),
+                "campaign_starters": copy.deepcopy(self.campaign_starters),
+                "rdkit_available": importlib.util.find_spec("rdkit") is not None,
+                "docking_tools": {"vina": tools["vina"]["available"], "gnina": tools["gnina"]["available"], "details": tools},
+            }
 
     def docking_tool_status(self, force=False):
         vina_path = shutil.which("vina")
         gnina_path = regen.CACHE / "gnina" / "gnina"
-        fingerprint = (vina_path, (gnina_path.stat().st_size, gnina_path.stat().st_mtime_ns) if gnina_path.is_file() else None)
-        cached = self._docking_status_cache
-        if not force and cached and cached[0] == fingerprint and time.monotonic() - cached[1] < 30:
-            return cached[2]
+        try:
+            st = gnina_path.stat()
+            gnina_fp = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns) if stat.S_ISREG(st.st_mode) else None
+        except OSError:
+            gnina_fp = None
+        fingerprint = (vina_path, gnina_fp)
+        with self.lock:
+            cached = self._docking_status_cache
+            if not force and cached and cached[0] == fingerprint:
+                return copy.deepcopy(cached[1])
         current = {
             "vina": regen.probe_executable(vina_path),
-            "gnina": regen.probe_executable(gnina_path if gnina_path.is_file() else None, regen.GNINA_ASSET_SHA256),
+            "gnina": regen.probe_executable(gnina_path if gnina_fp is not None else None, regen.GNINA_ASSET_SHA256),
         }
-        if not gnina_path.is_file():
+        if gnina_fp is None:
             current["gnina"]["error"] = "not installed in the research runtime"
-        self._docking_status_cache = (fingerprint, time.monotonic(), current)
-        return current
+        with self.lock:
+            self._docking_status_cache = (fingerprint, current)
+            return copy.deepcopy(current)
 
     def run_page(self, blueprint_id, offset=0, limit=50):
         with self.lock:
-            rows = [json.loads(p.read_text()) for p in self.runs.glob("*/run.json")]
-        rows = sorted((r for r in rows if r.get("blueprint_id") == blueprint_id), key=lambda r: r["created_utc"], reverse=True)
+            rows = []
+            for entry in self.runs.iterdir():
+                if entry.is_symlink() or not entry.is_dir():
+                    continue
+                if not (entry / "run.json").exists() and not (entry / "run.json").is_symlink():
+                    continue
+                run = _safe_read_run_json(self.runs, entry.name)
+                if run is not None:
+                    rows.append(run)
+        rows = sorted((r for r in rows if r.get("blueprint_id") == blueprint_id), key=lambda r: str(r.get("created_utc") or ""), reverse=True)
         summaries = [{k: r.get(k) for k in ("id", "kind", "blueprint_id", "campaign_id", "created_utc", "status", "error", "summary")} for r in rows[offset:offset + limit]]
         return {"runs": summaries, "offset": offset, "limit": limit, "total": len(rows)}
 
@@ -2579,29 +2677,32 @@ class Desk:
             raise ValueError("Invalid run ID")
         with self.lock:
             path = self.runs / run_id
-            result = json.loads((path / "run.json").read_text())
+            result = _safe_read_run_json(self.runs, run_id)
+            if result is None:
+                raise FileNotFoundError(run_id)
             result["artifacts"] = {name: (path / name).is_file() for name in ("submission.json", "manifest.json", "result.json")}
-            return result
+            return copy.deepcopy(result)
 
     def submit(self, data):
         kind = data.get("kind")
         if kind not in KINDS:
             raise ValueError("Unknown job type")
         blueprint_id = text_field(data, "blueprint_id", maximum=64)
-        if not any(b["id"] == blueprint_id for b in self.store["blueprints"]):
-            raise ValueError("Unknown blueprint")
-        params = {"kind": kind, "blueprint_id": blueprint_id}
         campaign_id = text_field(data, "campaign_id", maximum=64)
-        campaign = next((c for c in self.store["campaigns"] if c["id"] == campaign_id and c["blueprint_id"] == blueprint_id), None) if campaign_id else None
+        with self.lock:
+            if not any(b["id"] == blueprint_id for b in self.store["blueprints"]):
+                raise ValueError("Unknown blueprint")
+            campaign = copy.deepcopy(next((c for c in self.store["campaigns"] if c["id"] == campaign_id and c["blueprint_id"] == blueprint_id), None)) if campaign_id else None
         if campaign_id and campaign is None:
             raise ValueError("Unknown campaign for this blueprint")
+        params = {"kind": kind, "blueprint_id": blueprint_id}
         if kind == "docking":
             if campaign is None:
                 raise ValueError("Save or select a campaign before docking")
             engine = text_field(data, "engine", maximum=16)
             if engine not in {"vina", "gnina"}:
                 raise ValueError("Docking engine must be Vina or GNINA")
-            tool_status = self.docking_tool_status(force=True)[engine]
+            tool_status = self.docking_tool_status(force=False)[engine]
             if not tool_status["available"]:
                 raise ValueError(f"{engine.upper()} is unavailable: {tool_status['error']}")
             receptor = campaign_structure_path(campaign["receptor"], "Receptor") if campaign["receptor"] else None
@@ -2653,19 +2754,28 @@ class Desk:
         with self.lock:
             if self.pending >= 8:
                 raise ValueError("Queue is full; wait for current runs")
+            blueprint = copy.deepcopy(next((b for b in self.store["blueprints"] if b["id"] == blueprint_id), None))
+            if blueprint is None:
+                raise ValueError("Unknown blueprint")
+            campaign = copy.deepcopy(next((c for c in self.store["campaigns"] if c["id"] == campaign_id and c["blueprint_id"] == blueprint_id), None)) if campaign_id else None
+            if campaign_id and campaign is None:
+                raise ValueError("Unknown campaign for this blueprint")
             self.pending += 1
-            run_id = uuid.uuid4().hex
-            path = self.runs / run_id
-            path.mkdir()
-            created = regen.now()
-            blueprint = next(b for b in self.store["blueprints"] if b["id"] == blueprint_id)
-            context = {"schema_version": 1, "submitted_utc": created, "blueprint": blueprint, "campaign": campaign, "parameters": params}
-            snapshot_bytes = json.dumps(redact(context), ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8") + b"\n"
-            (path / "submission.json").write_bytes(snapshot_bytes)
-            run = {"id": run_id, "kind": kind, "blueprint_id": blueprint_id, "campaign_id": campaign_id or None, "created_utc": created, "status": "queued", "parameters": params, "submission_sha256": hashlib.sha256(snapshot_bytes).hexdigest()}
-            self.save_run(path, run)
-            self.executor.submit(self.execute, path, run)
-        return run
+            try:
+                run_id = uuid.uuid4().hex
+                path = self.runs / run_id
+                path.mkdir()
+                created = regen.now()
+                context = {"schema_version": 1, "submitted_utc": created, "blueprint": blueprint, "campaign": campaign, "parameters": params}
+                snapshot_bytes = json.dumps(redact(context), ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8") + b"\n"
+                (path / "submission.json").write_bytes(snapshot_bytes)
+                run = {"id": run_id, "kind": kind, "blueprint_id": blueprint_id, "campaign_id": campaign_id or None, "created_utc": created, "status": "queued", "parameters": params, "submission_sha256": hashlib.sha256(snapshot_bytes).hexdigest()}
+                self.save_run(path, run)
+                self.executor.submit(self.execute, path, copy.deepcopy(run))
+            except Exception:
+                self.pending -= 1
+                raise
+            return copy.deepcopy(run)
 
     def snapshot(self, path, provider, raw):
         file = path / f"{provider}.json"
@@ -2755,8 +2865,6 @@ class Desk:
                 "interpretation": "PubChem identity and structural neighbors, not shared biological effects. PubChem similarity and local Morgan similarity use different fingerprints"}
 
     def docking(self, path, params):
-        import contextlib
-
         receptor = campaign_structure_path(params["receptor"], "Receptor")
         ligand = campaign_structure_path(params["ligand"], "Ligand")
         receptor_copy = path / "receptor-input.pdbqt"
@@ -2773,15 +2881,21 @@ class Desk:
             "num_modes": params["num_modes"],
             "cpu": params["cpu"],
             "seed": params["seed"],
+            "raise_on_error": True,
+            "emit_stdout": False,
         }
         if params["engine"] == "gnina":
             options["cnn_scoring"] = "rescore"
+            gnina_status = self.docking_tool_status(force=False)["gnina"]
+            if gnina_status.get("available") and gnina_status.get("sha256"):
+                options["executable_sha256"] = gnina_status["sha256"]
         try:
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                receipt = runner(str(receptor_copy), str(ligand_copy), str(output), **options)
+            receipt = runner(str(receptor_copy), str(ligand_copy), str(output), **options)
+        except regen.DockingError as exc:
+            raise ValueError(redact(str(exc))[:4000]) from None
         except SystemExit as exc:
             detail = str(exc.code) if exc.code not in (None, 0) else "Docking engine stopped without a result"
-            raise ValueError(detail[:4000]) from None
+            raise ValueError(redact(detail)[:4000]) from None
         metrics = {}
         if params["engine"] == "vina":
             try:
@@ -2822,74 +2936,84 @@ class Desk:
         return receipt
 
     def execute(self, path, run):
-        run["status"] = "running"
-        self.save_run(path, run)
         try:
-            params = run["parameters"]
-            if run["kind"] == "search":
-                result = {"hits": [], "providers": []}
-                for provider in params["providers"]:
-                    try:
-                        raw, hits = search_provider(provider, params["query"], params["limit"])
-                        snapshot = self.snapshot(path, provider, raw)
-                        result["providers"].append({"provider": provider, "status": "ok", "count": len(hits), **snapshot})
-                        for row in hits:
-                            doi = (row.get("doi") or "").lower().replace("https://doi.org/", "")
-                            row["duplicate_key"] = doi or row.get("pmid") or re.sub(r"\W", "", row["title"].lower())
-                            row["retrieved_utc"] = regen.now()
-                        result["hits"].extend(hits)
-                    except (ProviderError, ValueError, KeyError, TypeError) as exc:
-                        result["providers"].append({"provider": provider, "status": "error", "error": str(exc) if isinstance(exc, ProviderError) else "Unexpected provider response schema"})
-                    run["result"] = result
-                    self.save_run(path, run)
-                successes = sum(p["status"] == "ok" for p in result["providers"])
-                run["status"] = "complete" if successes == len(result["providers"]) else "partial" if successes else "failed"
-                run["summary"] = f"{len(result['hits'])} source records; {successes}/{len(result['providers'])} providers succeeded"
-            elif run["kind"] in {"compound", "neighbors"}:
-                result = self.compounds(path, params)
-                run.update(status="complete", summary=f"{len(result['molecules'])} database structures")
-            elif run["kind"] == "docking":
-                result = self.docking(path, params)
-                label = result.get("label") or "Ligand"
-                summary_score = next((f"{key} {value}" for key, value in result.get("metrics", {}).items() if isinstance(value, (int, float))), "score unavailable")
-                run.update(status="complete", summary=f"{label} · {params['engine'].upper()} · {params['role'].replace('_', ' ')} · {summary_score}")
-            else:
-                result = self.compute(path, params)
-                run.update(status="complete", summary=f"{len(result.get('molecules', []))} computed structures")
-            run["result"] = result
-        except (ProviderError, ValueError) as exc:
-            run.update(status="failed", error=str(exc))
-        except Exception as exc:
-            run.update(status="failed", error=f"{type(exc).__name__}: run failed; raw exception suppressed to protect credentials")
-        finally:
-            run["finished_utc"] = regen.now()
-            try:
-                params = run.get("parameters", {})
-                result = redact(run.get("result", {}))
-                write_json(path / "result.json", result)
-                write_json(path / "parameters.json", params)
-                write_json(path / "completion.json", {k: run.get(k) for k in ("id", "kind", "status", "summary", "error", "created_utc", "finished_utc")})
-                inputs = {"submission.json": (path / "submission.json").read_bytes()} if (path / "submission.json").is_file() else {}
-                if run["kind"] == "docking":
-                    for name in ("receptor-input.pdbqt", "ligand-input.pdbqt"):
-                        input_path = path / name
-                        if input_path.is_file():
-                            inputs[name] = input_path.read_bytes()
-                versions = {"desk_implementation_sha256": regen.sha256_file(Path(__file__)), "rdkit": result.get("rdkit_version", "not recorded / lookup")}
-                if run["kind"] == "docking":
-                    versions["docking_engine"] = result.get("version", params.get("engine", "unknown"))
-                manifest(path, "research-desk", params, inputs, versions)
-                report = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
-                report["outputs"].pop("run.json", None)
-                for artifact in path.rglob("*"):
-                    if artifact.is_file() and artifact not in {path / "manifest.json", path / "run.json"}:
-                        relative = artifact.relative_to(path).as_posix()
-                        report["outputs"][relative] = {"sha256": regen.sha256_file(artifact), "bytes": artifact.stat().st_size}
-                write_json(path / "manifest.json", report)
-                regen.record("desk-run", {"run_id": run["id"], "kind": run["kind"], "status": run["status"]}, [path / "manifest.json", path / "result.json"])
-            except Exception as exc:
-                run.update(status="failed", error=f"Provenance finalization failed: {type(exc).__name__}")
+            run["status"] = "running"
             self.save_run(path, run)
+            try:
+                params = run["parameters"]
+                if run["kind"] == "search":
+                    result = {"hits": [], "providers": []}
+                    for provider in params["providers"]:
+                        try:
+                            raw, hits = search_provider(provider, params["query"], params["limit"])
+                            snapshot = self.snapshot(path, provider, raw)
+                            result["providers"].append({"provider": provider, "status": "ok", "count": len(hits), **snapshot})
+                            for row in hits:
+                                doi = (row.get("doi") or "").lower().replace("https://doi.org/", "")
+                                row["duplicate_key"] = doi or row.get("pmid") or re.sub(r"\W", "", row["title"].lower())
+                                row["retrieved_utc"] = regen.now()
+                            result["hits"].extend(hits)
+                        except (ProviderError, ValueError, KeyError, TypeError) as exc:
+                            if not isinstance(exc, ProviderError):
+                                _log_event("provider_schema_drift", run_id=run.get("id"), provider=provider, error_type=type(exc).__name__)
+                            result["providers"].append({"provider": provider, "status": "error", "error": redact(str(exc)) if isinstance(exc, ProviderError) else "Unexpected provider response schema"})
+                        run["result"] = result
+                        self.save_run(path, run)
+                    successes = sum(p["status"] == "ok" for p in result["providers"])
+                    run["status"] = "complete" if successes == len(result["providers"]) else "partial" if successes else "failed"
+                    run["summary"] = f"{len(result['hits'])} source records; {successes}/{len(result['providers'])} providers succeeded"
+                elif run["kind"] in {"compound", "neighbors"}:
+                    result = self.compounds(path, params)
+                    run.update(status="complete", summary=f"{len(result['molecules'])} database structures")
+                elif run["kind"] == "docking":
+                    result = self.docking(path, params)
+                    label = result.get("label") or "Ligand"
+                    summary_score = next((f"{key} {value}" for key, value in result.get("metrics", {}).items() if isinstance(value, (int, float))), "score unavailable")
+                    run.update(status="complete", summary=f"{label} · {params['engine'].upper()} · {params['role'].replace('_', ' ')} · {summary_score}")
+                else:
+                    result = self.compute(path, params)
+                    run.update(status="complete", summary=f"{len(result.get('molecules', []))} computed structures")
+                run["result"] = result
+            except (ProviderError, ValueError) as exc:
+                run.update(status="failed", error=redact(str(exc)))
+            except Exception as exc:
+                _log_event("run_execution_error", run_id=run.get("id"), kind=run.get("kind"), error_type=type(exc).__name__)
+                run.update(status="failed", error=f"{type(exc).__name__}: run failed; raw exception suppressed to protect credentials")
+            finally:
+                run["finished_utc"] = regen.now()
+                try:
+                    params = run.get("parameters", {})
+                    result = redact(run.get("result", {}))
+                    write_json(path / "result.json", result)
+                    write_json(path / "parameters.json", params)
+                    inputs = {"submission.json": (path / "submission.json").read_bytes()} if (path / "submission.json").is_file() else {}
+                    if run["kind"] == "docking":
+                        for name in ("receptor-input.pdbqt", "ligand-input.pdbqt"):
+                            input_path = path / name
+                            if input_path.is_file():
+                                inputs[name] = input_path.read_bytes()
+                    versions = {"desk_implementation_sha256": regen.sha256_file(Path(__file__)), "rdkit": result.get("rdkit_version", "not recorded / lookup")}
+                    if run["kind"] == "docking":
+                        versions["docking_engine"] = result.get("version", params.get("engine", "unknown"))
+                    manifest(path, "research-desk", params, inputs, versions)
+                    report = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+                    report["outputs"].pop("run.json", None)
+                    for artifact in path.rglob("*"):
+                        if artifact.is_file() and artifact not in {path / "manifest.json", path / "run.json", path / "completion.json"}:
+                            relative = artifact.relative_to(path).as_posix()
+                            report["outputs"][relative] = {"sha256": regen.sha256_file(artifact), "bytes": artifact.stat().st_size}
+                    write_json(path / "manifest.json", report)
+                    regen.record("desk-run", {"run_id": run["id"], "kind": run["kind"], "status": run["status"]}, [path / "manifest.json", path / "result.json"])
+                    write_json(path / "completion.json", redact({k: run.get(k) for k in ("id", "kind", "status", "summary", "error", "created_utc", "finished_utc")}))
+                except Exception as exc:
+                    _log_event("run_finalization_error", run_id=run.get("id"), error_type=type(exc).__name__)
+                    run.update(status="failed", error=f"Provenance finalization failed: {type(exc).__name__}")
+                    try:
+                        write_json(path / "completion.json", redact({k: run.get(k) for k in ("id", "kind", "status", "summary", "error", "created_utc", "finished_utc")}))
+                    except Exception as completion_exc:
+                        _log_event("completion_write_error", run_id=run.get("id"), error_type=type(completion_exc).__name__)
+                self.save_run(path, run)
+        finally:
             with self.lock:
                 self.pending -= 1
 
@@ -3114,11 +3238,13 @@ class Desk:
             for bundle in linked_research["model_bundles"]:
                 parts.append(f"- Model bundle {bundle['bundle_id']} · {bundle['bundle_kind']} · receipt and {len(bundle['files'])-1} hash-matched outputs archived.")
                 parts.extend(f"  - {file['archive_path']} · SHA-256 {file['sha256']} · {file['bytes']} bytes" for file in bundle["files"])
-        return {"blueprint": blueprint, "campaigns": campaigns, "research_records": research_records,
-                "findings": findings, "notes": notes, "notes_excluded": not include_notes, "runs": runs,
-                "run_records_excluded": excluded_run_records,
-                "linked_research": linked_research, "markdown": "\n\n".join(parts),
-                "public_draft": "\n\n".join(public_parts), "exported_utc": regen.now()}
+        return copy.deepcopy({
+            "blueprint": blueprint, "campaigns": campaigns, "research_records": research_records,
+            "findings": findings, "notes": notes, "notes_excluded": not include_notes, "runs": runs,
+            "run_records_excluded": excluded_run_records,
+            "linked_research": linked_research, "markdown": "\n\n".join(parts),
+            "public_draft": "\n\n".join(public_parts), "exported_utc": regen.now(),
+        })
 
     @staticmethod
     def _canonical_snapshot_declaration(run, declaration):
@@ -3334,8 +3460,12 @@ def make_handler(desk):
     class Handler(BaseHTTPRequestHandler):
         server_version = "RegenDesk/1"
 
-        def log_message(self, *_):
-            pass
+        def log_message(self, fmt, *args):
+            try:
+                message = fmt % args if args else str(fmt)
+            except Exception:
+                message = str(fmt)
+            _log_event("http_request", message=message)
 
         def send(self, status, data, content_type="application/json"):
             if content_type == "application/json" and not isinstance(data, bytes):
@@ -3420,11 +3550,15 @@ def make_handler(desk):
                     content, content_type = research_progress.artifact_file(HOME, values[0][0], values[1][0])
                     return self.send(200, content, content_type)
                 if route == "/api/ectogenesis/models":
-                    if not any(item["id"] == "ectogenesis" for item in desk.store["blueprints"]):
+                    with desk.lock:
+                        has_ectogenesis = any(item["id"] == "ectogenesis" for item in desk.store["blueprints"])
+                    if not has_ectogenesis:
                         raise ValueError("The ectogenesis research area is not configured")
                     return self.send(200, ectogenesis_artifacts())
                 if route == "/api/ectogenesis/model-comparison":
-                    if not any(item["id"] == "ectogenesis" for item in desk.store["blueprints"]):
+                    with desk.lock:
+                        has_ectogenesis = any(item["id"] == "ectogenesis" for item in desk.store["blueprints"])
+                    if not has_ectogenesis:
                         raise ValueError("The ectogenesis research area is not configured")
                     query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
                     values = [query.get(name, []) for name in ("bundle_a", "bundle_b", "metric")]
@@ -3435,7 +3569,9 @@ def make_handler(desk):
                     result = ectogenesis_design_sweep_comparison(bundle_a, bundle_b, values[2][0])
                     return self.send(200, result)
                 if route.startswith("/api/ectogenesis/model-artifact/"):
-                    if not any(item["id"] == "ectogenesis" for item in desk.store["blueprints"]):
+                    with desk.lock:
+                        has_ectogenesis = any(item["id"] == "ectogenesis" for item in desk.store["blueprints"])
+                    if not has_ectogenesis:
                         raise ValueError("The ectogenesis research area is not configured")
                     values = unquote(route.removeprefix("/api/ectogenesis/model-artifact/")).split("/")
                     if len(values) != 2:
@@ -3452,7 +3588,9 @@ def make_handler(desk):
                 if route == "/api/runs":
                     query = parse_qs(urlsplit(self.path).query)
                     blueprint_id = query.get("blueprint_id", [""])[0]
-                    if not any(b["id"] == blueprint_id for b in desk.store["blueprints"]):
+                    with desk.lock:
+                        has_blueprint = any(b["id"] == blueprint_id for b in desk.store["blueprints"])
+                    if not has_blueprint:
                         raise ValueError("Unknown blueprint")
                     offset = bounded_int(int(query.get("offset", ["0"])[0]), 0, 1_000_000)
                     limit = bounded_int(int(query.get("limit", ["50"])[0]), 1, 100)
@@ -3474,13 +3612,20 @@ def make_handler(desk):
                 if route.startswith("/api/export/"):
                     return self.send(200, desk.export(route.rsplit("/", 1)[1]))
                 if route.startswith("/api/artifact/"):
-                    relative = route.removeprefix("/api/artifact/")
-                    path = (desk.runs / relative).resolve()
-                    if not path.is_relative_to(desk.runs.resolve()) or path.suffix not in {".json", ".png", ".csv", ".sdf", ".pdbqt", ".md"}:
+                    relative = unquote(route.removeprefix("/api/artifact/"))
+                    if Path(relative).suffix.lower() not in {".json", ".png", ".csv", ".sdf", ".pdbqt", ".md"}:
                         return self.send(403, {"error": "Artifact path is not allowed"})
-                    return self.send(200, path.read_bytes(), mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+                    try:
+                        content = ac.read_regular_file(desk.runs, relative, limit=32 * 1024 * 1024)
+                    except ac.SourceRefused as exc:
+                        if exc.kind == "unreadable" and "FileNotFoundError" in exc.detail:
+                            return self.send(404, {"error": "Artifact not found"})
+                        return self.send(403, {"error": "Artifact path is not allowed"})
+                    return self.send(200, content, mimetypes.guess_type(Path(relative).name)[0] or "application/octet-stream")
                 if route == "/api/bioprint/state":
-                    return self.send(200, desk.store.get("bioprint_state") or bioprint_exchange.empty_state())
+                    with desk.lock:
+                        bp_state = copy.deepcopy(desk.store.get("bioprint_state") or bioprint_exchange.empty_state())
+                    return self.send(200, bp_state)
                 static = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css"}.get(route)
                 if static:
                     return self.send(200, (STATIC / static).read_bytes(), {"index.html": "text/html; charset=utf-8", "app.js": "text/javascript", "style.css": "text/css"}[static])
@@ -3488,13 +3633,20 @@ def make_handler(desk):
             except (FileNotFoundError, StopIteration):
                 self.send(404, {"error": "Record not found"})
             except ValueError as exc:
-                self.send(400, {"error": str(exc)})
+                detail = str(exc)
+                if isinstance(exc, regen_foundation_models.CatalogError):
+                    detail = detail.replace(str(HOME), "<workbench>").replace(str(HOME.as_posix()), "<workbench>")
+                    detail = re.sub(r"(?:/[^\s:;]+)+/config/", "config/", detail)
+                self.send(400, {"error": redact(detail)})
+            except Exception as exc:
+                _log_event("http_get_error", route=route, error_type=type(exc).__name__)
+                self.send(500, {"error": "Request could not be completed"})
 
         def do_POST(self):
             if not self.allowed(True):
                 return self.send(403, {"error": "Local same-origin JSON requests only"})
+            route = urlsplit(self.path).path
             try:
-                route = urlsplit(self.path).path
                 size = int(self.headers.get("Content-Length", "0"))
                 if route in {"/api/bioprint/preview", "/api/bioprint/apply", "/api/bioprint/export",
                              "/api/bioprint/review-query", "/api/bioprint/submit-query"}:
@@ -3521,7 +3673,6 @@ def make_handler(desk):
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict):
                     raise ValueError("Expected a JSON object")
-                route = urlsplit(self.path).path
                 action = {"/api/jobs": desk.submit, "/api/blueprints": desk.blueprint,
                           "/api/campaigns": desk.campaign, "/api/notes": desk.note,
                           "/api/research-records": desk.research_record}.get(route)
@@ -3529,8 +3680,9 @@ def make_handler(desk):
                     return self.send(404, {"error": "Not found"})
                 self.send(202 if route == "/api/jobs" else 200, action(data))
             except (ValueError, TypeError) as exc:
-                self.send(400, {"error": str(exc)})
-            except Exception:
+                self.send(400, {"error": redact(str(exc))})
+            except Exception as exc:
+                _log_event("http_post_error", route=route, error_type=type(exc).__name__)
                 self.send(500, {"error": "Request could not be saved"})
     return Handler
 
@@ -3546,8 +3698,18 @@ def main():
         server = ThreadingHTTPServer((args.host, args.port), BaseHTTPRequestHandler)
         desk = Desk(recover_pending=True)
         server.RequestHandlerClass = make_handler(desk)
+
+        def _handle_sigterm(_signum, _frame):
+            threading.Thread(target=server.shutdown, daemon=True).start()
+
+        if hasattr(signal, "SIGTERM"):
+            signal.signal(signal.SIGTERM, _handle_sigterm)
         print(f"Regen research desk: http://127.0.0.1:{args.port}")
-        server.serve_forever()
+        try:
+            server.serve_forever()
+        finally:
+            server.server_close()
+            desk.executor.shutdown(wait=True)
     else:
         if not args.request:
             parser.error("run requires --request")

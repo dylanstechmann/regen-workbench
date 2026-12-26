@@ -50,8 +50,20 @@ SCIENTIFIC_REVIEW = "not_established_by_this_tool"
 MAX_REQUEST_BYTES = 8 * 1024 * 1024
 MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 MAX_JSON_NODES = 1_000_000
+MAX_JSON_DEPTH = 64
 MAX_GENES = 20_000
 MAX_NEGATIVE_CONTROLS = 64
+WINDOWS_DRIVE_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]")
+_FORBIDDEN_HOST_PREFIXES = (
+    "/" + "workspace" + "/",
+    "/" + "home" + "/",
+    "/" + "Users" + "/",
+)
+_FORBIDDEN_EXACT_PATHS = frozenset({
+    "/" + "workspace",
+    "/" + "home",
+    "/" + "Users",
+})
 
 ALLOWED_PROVIDERS = ("local_sglang", "nvidia_nim", "omtx")
 PROVIDER_KEY_ENV: dict[str, str | None] = {
@@ -129,15 +141,76 @@ def _reject_json_constant(_value: str) -> None:
     raise ValueError("nonfinite JSON number")
 
 
+def _contains_host_path(text: str) -> bool:
+    stripped = text.strip()
+    if stripped in _FORBIDDEN_EXACT_PATHS:
+        return True
+    for prefix in _FORBIDDEN_HOST_PREFIXES:
+        if prefix in text:
+            return True
+    for bare in _FORBIDDEN_EXACT_PATHS:
+        if stripped.endswith(bare):
+            return True
+    if WINDOWS_DRIVE_RE.search(text):
+        return True
+    return False
+
+
+def _check_no_host_paths_recursive(obj: Any, prefix: str = "payload") -> None:
+    pending: list[tuple[Any, str]] = [(obj, prefix)]
+    while pending:
+        item, path_label = pending.pop()
+        if isinstance(item, str):
+            if _contains_host_path(item):
+                raise ValueError(f"{path_label} must not contain host filesystem paths")
+        elif isinstance(item, dict):
+            for key, value in item.items():
+                if isinstance(key, str) and _contains_host_path(key):
+                    raise ValueError(f"{path_label} key {key!r} must not contain host filesystem paths")
+                pending.append((value, f"{path_label}.{key}"))
+        elif isinstance(item, list):
+            for idx, elem in enumerate(item):
+                pending.append((elem, f"{path_label}[{idx}]"))
+
+
+def _check_json_bounds(
+    value: Any,
+    *,
+    exc_type: type[Exception] = ValueError,
+    label: str = "JSON payload",
+) -> None:
+    pending: list[tuple[Any, int]] = [(value, 1)]
+    visited = 0
+    while pending:
+        item, depth = pending.pop()
+        visited += 1
+        if visited > MAX_JSON_NODES:
+            raise exc_type(f"{label} exceeds maximum JSON node limit ({MAX_JSON_NODES})")
+        if depth > MAX_JSON_DEPTH:
+            raise exc_type(f"{label} exceeds maximum JSON nesting depth ({MAX_JSON_DEPTH})")
+        if isinstance(item, dict):
+            next_depth = depth + 1
+            for v in item.values():
+                pending.append((v, next_depth))
+        elif isinstance(item, list):
+            next_depth = depth + 1
+            for v in item:
+                pending.append((v, next_depth))
+        elif isinstance(item, float) and not math.isfinite(item):
+            raise exc_type(f"{label} contains a nonfinite number")
+
+
 def _decode_json(blob: bytes) -> Any:
     try:
-        return json.loads(
+        parsed = json.loads(
             blob.decode("utf-8"),
             parse_constant=_reject_json_constant,
             object_pairs_hook=_json_pairs,
         )
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError) as exc:
         raise ValueError("invalid bounded UTF-8 JSON") from exc
+    _check_json_bounds(parsed, exc_type=ValueError)
+    return parsed
 
 
 def _json_bytes(value: Any) -> bytes:
@@ -154,8 +227,8 @@ def _check_string(value: Any, label: str, *, max_len: int = 256) -> str:
         raise ValueError(f"{label} exceeds {max_len} characters")
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in stripped):
         raise ValueError(f"{label} must not contain control characters")
-    if ("/" + "workspace" + "/") in stripped or stripped == ("/" + "workspace"):
-        raise ValueError(f"{label} must not contain host workspace paths")
+    if _contains_host_path(stripped):
+        raise ValueError(f"{label} must not contain host filesystem paths")
     return stripped
 
 
@@ -350,19 +423,11 @@ def _decoded_contains_credential(value: Any, credential: str) -> bool:
 
 
 def _check_finite_json(value: Any) -> None:
-    pending = [value]
-    visited = 0
-    while pending:
-        item = pending.pop()
-        visited += 1
-        if visited > MAX_JSON_NODES:
-            raise CellGemmaError("CellGemma endpoint response has too many JSON values")
-        if isinstance(item, dict):
-            pending.extend(item.values())
-        elif isinstance(item, list):
-            pending.extend(item)
-        elif isinstance(item, float) and not math.isfinite(item):
-            raise CellGemmaError("CellGemma endpoint response contains a nonfinite number")
+    _check_json_bounds(
+        value,
+        exc_type=CellGemmaError,
+        label="CellGemma endpoint response",
+    )
 
 
 def _redact_secret(text: str, secret: str | None) -> str:
@@ -491,11 +556,34 @@ def _destination(output_dir: object) -> tuple[Path, Path]:
         raise ValueError(
             "--out must be a new non-symlink directory under data/virtual_cells/cellgemma"
         )
-    destination = raw.resolve()
     data_root = Path(os.environ.get("REGEN_DATA", Path(__file__).resolve().parents[1] / "data"))
-    allowed = (data_root / "virtual_cells" / "cellgemma").resolve()
+    vc_root = data_root / "virtual_cells"
+    if vc_root.is_symlink():
+        raise ValueError("data/virtual_cells must not be a symlink")
+    allowed_raw = vc_root / "cellgemma"
+    if allowed_raw.is_symlink():
+        raise ValueError("data/virtual_cells/cellgemma must not be a symlink")
+    allowed_abs = Path(os.path.abspath(allowed_raw))
+    raw_abs = Path(os.path.abspath(raw))
+    try:
+        unresolved_rel = raw_abs.relative_to(allowed_abs)
+    except ValueError:
+        raise ValueError(
+            f"--out must be a new directory under {allowed_raw.resolve().as_posix()}"
+        ) from None
+    if not unresolved_rel.parts:
+        raise ValueError(
+            f"--out must be a new directory under {allowed_raw.resolve().as_posix()}"
+        )
+    probe = allowed_abs
+    for part in unresolved_rel.parts:
+        probe = probe / part
+        if probe.is_symlink():
+            raise ValueError("--out must not traverse a symlink under virtual_cells")
+    allowed = allowed_raw.resolve()
+    destination = raw.resolve()
     if destination == allowed or allowed not in destination.parents:
-        raise ValueError("--out must be a new directory under data/virtual_cells/cellgemma")
+        raise ValueError(f"--out must be a new directory under {allowed.as_posix()}")
     if destination.exists() or destination.is_symlink():
         raise ValueError("--out must not already exist")
     return allowed, destination
@@ -574,9 +662,13 @@ def predict(
     if resolved_key and resolved_key.encode("utf-8") in encoded:
         raise ValueError("request contains credential material")
 
+    parsed_ep = urlsplit(resolved_endpoint)
+    sanitized_endpoint = f"{parsed_ep.scheme}://{parsed_ep.netloc}{parsed_ep.path}"
+    _check_no_host_paths_recursive(sanitized_endpoint, "endpoint")
+
     allowed, destination = _destination(output_dir)
-    allowed.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".cellgemma-staging-", dir=allowed))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".cellgemma-staging-", dir=destination.parent))
     request_path = staging / "request.json"
     request_path.write_bytes(encoded)
     started = time.monotonic()
@@ -607,6 +699,48 @@ def predict(
             if resolved_key and _decoded_contains_credential(result, resolved_key):
                 raise CellGemmaError("CellGemma endpoint response contained credential material")
             validated = validate_response(result, canonical_request)
+            manifest = {
+                "schema_version": 1,
+                "provider": provider,
+                "model": MODEL_ID,
+                "endpoint": sanitized_endpoint,
+                "status": "complete",
+                "created_utc": datetime.now(timezone.utc).isoformat(),
+                "elapsed_wall_seconds": round(time.monotonic() - started, 3),
+                "request_id": canonical_request["request_id"],
+                "perturbation_type": canonical_request["perturbation_type"],
+                "perturbation_label": canonical_request["perturbation_label"],
+                "target_repo": canonical_request["target_repo"],
+                "decoder_dataset": validated["decoder_dataset"],
+                "gene_count_requested": len(canonical_request["genes"]),
+                "prediction_count": validated["prediction_count"],
+                "negative_control_panel": canonical_request["negative_control_panel"],
+                "request": {
+                    "path": "request.json",
+                    "sha256": hashlib.sha256(encoded).hexdigest(),
+                    "bytes": len(encoded),
+                },
+                "response": {
+                    "path": "response.json",
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "bytes": len(raw),
+                },
+                "evidence_tier": EVIDENCE_TIER,
+                "confirmatory_claim_allowed": False,
+                "clinical_or_cosmetic_intervention_authorized": False,
+                "scientific_review": SCIENTIFIC_REVIEW,
+                "interpretation": (
+                    "CellGemma residual-DEG / virtual-cell perturbation outputs are "
+                    "in_silico_or_synthetic_only hypotheses. They require matched wet-lab "
+                    "negative controls (including non-senescent inflammatory specificity "
+                    "controls) and do not establish efficacy, safety, rejuvenation, or "
+                    "clinical/cosmetic intervention readiness."
+                ),
+            }
+            try:
+                _check_no_host_paths_recursive(manifest, "manifest")
+            except ValueError as exc:
+                raise CellGemmaError(str(exc), http_status=200, submission_unknown=False) from None
         except CellGemmaError as exc:
             message = _redact_secret(str(exc), resolved_key)[:500]
             failure = {
@@ -645,46 +779,6 @@ def predict(
 
         response_path = staging / "response.json"
         response_path.write_bytes(raw)
-        parsed_ep = urlsplit(resolved_endpoint)
-        sanitized_endpoint = f"{parsed_ep.scheme}://{parsed_ep.netloc}{parsed_ep.path}"
-        manifest = {
-            "schema_version": 1,
-            "provider": provider,
-            "model": MODEL_ID,
-            "endpoint": sanitized_endpoint,
-            "status": "complete",
-            "created_utc": datetime.now(timezone.utc).isoformat(),
-            "elapsed_wall_seconds": round(time.monotonic() - started, 3),
-            "request_id": canonical_request["request_id"],
-            "perturbation_type": canonical_request["perturbation_type"],
-            "perturbation_label": canonical_request["perturbation_label"],
-            "target_repo": canonical_request["target_repo"],
-            "decoder_dataset": validated["decoder_dataset"],
-            "gene_count_requested": len(canonical_request["genes"]),
-            "prediction_count": validated["prediction_count"],
-            "negative_control_panel": canonical_request["negative_control_panel"],
-            "request": {
-                "path": "request.json",
-                "sha256": hashlib.sha256(encoded).hexdigest(),
-                "bytes": len(encoded),
-            },
-            "response": {
-                "path": "response.json",
-                "sha256": hashlib.sha256(raw).hexdigest(),
-                "bytes": len(raw),
-            },
-            "evidence_tier": EVIDENCE_TIER,
-            "confirmatory_claim_allowed": False,
-            "clinical_or_cosmetic_intervention_authorized": False,
-            "scientific_review": SCIENTIFIC_REVIEW,
-            "interpretation": (
-                "CellGemma residual-DEG / virtual-cell perturbation outputs are "
-                "in_silico_or_synthetic_only hypotheses. They require matched wet-lab "
-                "negative controls (including non-senescent inflammatory specificity "
-                "controls) and do not establish efficacy, safety, rejuvenation, or "
-                "clinical/cosmetic intervention readiness."
-            ),
-        }
         manifest_path = staging / "manifest.json"
         manifest_path.write_bytes(_json_bytes(manifest))
         staging.replace(destination)
@@ -710,6 +804,8 @@ def predict(
             "prediction_count": validated["prediction_count"],
             "evidence_tier": EVIDENCE_TIER,
             "confirmatory_claim_allowed": False,
+            "clinical_or_cosmetic_intervention_authorized": False,
+            "scientific_review": SCIENTIFIC_REVIEW,
             "manifest": str(destination / "manifest.json"),
             "response": str(destination / "response.json"),
             "provenance": str(receipt),

@@ -7,10 +7,12 @@ semantic_scholar_search, core_search, orcid_record, crossref_lookup.
 Keys load via agentkeys (process env -> repo .env -> ~/.config/ai-keys.env).
 Polite-pool identity comes from EMAIL/CONTACT_EMAIL. No third-party deps.
 """
+import http.client
 import json
 import os
 import ssl
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -19,19 +21,43 @@ from agentkeys import get_key  # noqa: E402
 
 SSL_CTX = ssl.create_default_context()
 TIMEOUT = 30
+MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 UA = {"User-Agent": "agent-toolbox-scholar/1.0 (research use)"}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(
+    urllib.request.HTTPSHandler(context=SSL_CTX),
+    _NoRedirect(),
+)
+
+
+def _read_bounded(req):
+    try:
+        with _OPENER.open(req, timeout=TIMEOUT) as r:
+            blob = r.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise
+    except http.client.HTTPException as exc:
+        raise RuntimeError(f"HTTP protocol error: {type(exc).__name__}") from exc
+    if len(blob) > MAX_RESPONSE_BYTES:
+        raise ValueError(f"response exceeded {MAX_RESPONSE_BYTES} byte limit")
+    return blob.decode("utf-8", "replace")
 
 
 def _get_json(url, headers=None):
     req = urllib.request.Request(url, headers={**UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=TIMEOUT, context=SSL_CTX) as r:
-        return json.loads(r.read().decode("utf-8", "replace"))
+    return json.loads(_read_bounded(req))
 
 
 def _get_text(url, headers=None):
     req = urllib.request.Request(url, headers={**UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=TIMEOUT, context=SSL_CTX) as r:
-        return r.read().decode("utf-8", "replace")
+    return _read_bounded(req)
 
 
 def _post_json(url, payload, headers=None):
@@ -40,8 +66,7 @@ def _post_json(url, payload, headers=None):
         url, data=data,
         headers={**UA, "Content-Type": "application/json", **(headers or {})},
         method="POST")
-    with urllib.request.urlopen(req, timeout=TIMEOUT, context=SSL_CTX) as r:
-        return json.loads(r.read().decode("utf-8", "replace"))
+    return json.loads(_read_bounded(req))
 
 
 def _email():
@@ -103,12 +128,13 @@ def pubmed_fetch(pmids, max_chars=8000):
 
 def openalex_search(query, limit=8, year_from=None):
     params = {"search": query, "per-page": str(_n(limit)), "mailto": _email()}
+    headers = {}
     if get_key("OPENALEX_API_KEY"):
-        params["api_key"] = get_key("OPENALEX_API_KEY")
+        headers["Authorization"] = "Bearer " + get_key("OPENALEX_API_KEY")
     if year_from:
         params["filter"] = "from_publication_date:%d-01-01" % int(year_from)
     data = _get_json("https://api.openalex.org/works?"
-                     + urllib.parse.urlencode(params))
+                     + urllib.parse.urlencode(params), headers)
     out = []
     for w in data.get("results", []):
         loc = w.get("primary_location") or {}

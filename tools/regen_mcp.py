@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -19,12 +20,32 @@ import time
 from pathlib import Path
 from typing import Any
 
-CONFIG_DIR = Path(os.environ.get("REGEN_ROOT", "/lab")).resolve() / "workbench" / "config"
+_STDLIB_SUBPROCESS_RUN = subprocess.run
+
+_DEFAULT_ROOT = (
+    Path(os.environ["REGEN_ROOT"]).resolve()
+    if os.environ.get("REGEN_ROOT")
+    else (Path("/lab").resolve() if Path("/lab").exists() else Path(__file__).resolve().parents[1])
+)
+WORKBENCH_ROOT = _DEFAULT_ROOT
+CONFIG_DIR = _DEFAULT_ROOT / "workbench" / "config"
 if not CONFIG_DIR.is_dir():
     _LOCAL_CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
     if _LOCAL_CONFIG_DIR.is_dir():
         CONFIG_DIR = _LOCAL_CONFIG_DIR
-DATA_DIR = Path(os.environ.get("REGEN_DATA", Path(os.environ.get("REGEN_ROOT", "/lab")).resolve() / "data"))
+_DEFAULT_DATA = Path(os.environ.get("REGEN_DATA", _DEFAULT_ROOT / "data"))
+DATA_DIR = _DEFAULT_DATA
+
+PYMOL_SAFE_FORMATS = {
+    ".pdb": "pdb",
+    ".ent": "pdb",
+    ".cif": "cif",
+    ".mmcif": "cif",
+    ".sdf": "sdf",
+    ".mol": "mol",
+    ".mol2": "mol2",
+    ".xyz": "xyz",
+}
 
 PROTOCOL_VERSION = "2025-11-25"
 SUPPORTED_PROTOCOL_VERSIONS = {
@@ -36,7 +57,6 @@ SUPPORTED_PROTOCOL_VERSIONS = {
 SERVER_VERSION = "0.1.0"
 MAX_INPUT_CHARS = 1_000_000
 MAX_OUTPUT_CHARS = 60_000
-WORKBENCH_ROOT = Path(os.environ.get("REGEN_ROOT", "/lab")).resolve()
 REGEN_CLI = Path(
     os.environ.get("REGEN_CLI", "/opt/regen/tools/regen.py")
 ).resolve()
@@ -367,7 +387,11 @@ def _contained_path(
         resolved = path.resolve(strict=must_exist)
     except OSError as exc:
         raise ToolInputError("input path does not exist or cannot be resolved") from exc
-    allowed_roots = [(WORKBENCH_ROOT / "data").resolve()]
+    allowed_roots = [DATA_DIR.resolve()]
+    if DATA_DIR == _DEFAULT_DATA and WORKBENCH_ROOT != _DEFAULT_ROOT:
+        wb_data = (WORKBENCH_ROOT / "data").resolve()
+        if wb_data not in allowed_roots:
+            allowed_roots.append(wb_data)
     if not writable:
         allowed_roots.append((WORKBENCH_ROOT / "projects").resolve())
     if not any(resolved == root or root in resolved.parents for root in allowed_roots):
@@ -490,18 +514,30 @@ def _validate_arguments(name: str, args: Any) -> dict[str, Any]:
             raise ToolInputError("descriptors must be a boolean")
         return {"smiles": smiles, "--descriptors": descriptors}
     if name == "regen_pymol_png":
-        structure = _contained_path(
-            _require_string(args, "structure", max_length=1000), must_exist=True
-        )
+        raw_structure_arg = _require_string(args, "structure", max_length=1000)
+        raw_structure = Path(raw_structure_arg)
+        if not raw_structure.is_absolute():
+            raw_structure = WORKBENCH_ROOT / raw_structure
+        if raw_structure.is_symlink():
+            raise ToolInputError("structure must not be a symbolic link")
+        structure = _contained_path(raw_structure_arg, must_exist=True)
         if not structure.is_file():
             raise ToolInputError("structure must point to an existing regular file")
+        if (
+            raw_structure.suffix.lower() not in PYMOL_SAFE_FORMATS
+            or structure.suffix.lower() not in PYMOL_SAFE_FORMATS
+        ):
+            allowed_exts = ", ".join(sorted(PYMOL_SAFE_FORMATS))
+            raise ToolInputError(f"structure must use a safe structure format ({allowed_exts})")
         if structure.stat().st_size > 100 * 1024 * 1024:
             raise ToolInputError("structure exceeds the 100 MiB MCP limit")
-        output = _contained_path(
-            _require_string(args, "output", max_length=1000),
-            must_exist=False,
-            writable=True,
-        )
+        raw_output_arg = _require_string(args, "output", max_length=1000)
+        raw_output = Path(raw_output_arg)
+        if not raw_output.is_absolute():
+            raw_output = WORKBENCH_ROOT / raw_output
+        if raw_output.is_symlink():
+            raise ToolInputError("output must not be a symbolic link")
+        output = _contained_path(raw_output_arg, must_exist=False, writable=True)
         if output.suffix.lower() != ".png":
             raise ToolInputError("output must have a .png extension")
         return {"structure": str(structure), "-o": str(output)}
@@ -552,7 +588,7 @@ def _validate_arguments(name: str, args: Any) -> dict[str, Any]:
         if source.stat().st_size == 0 or source.stat().st_size > 10 * 1024 * 1024:
             raise ToolInputError("input CSV must be non-empty and no larger than 10 MiB")
         output = _contained_path(_require_string(args, "output", max_length=1000), must_exist=False, writable=True)
-        if output.exists() or not output.parent.is_dir() or output == (WORKBENCH_ROOT / "data").resolve():
+        if output.exists() or not output.parent.is_dir() or output in {DATA_DIR.resolve(), (WORKBENCH_ROOT / "data").resolve()}:
             raise ToolInputError("output must be a new report directory with an existing parent under /lab/data")
         direction = args.get("direction", "lower")
         if direction not in {"lower", "higher"}:
@@ -600,26 +636,83 @@ def _redact(text: str) -> str:
     return text
 
 
+def _bounded_timeout_tail(raw: str | bytes | None) -> str:
+    if not raw:
+        return ""
+    text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+    text = _redact(text)
+    for prefix in (str(WORKBENCH_ROOT), str(DATA_DIR), str(REGEN_CLI)):
+        if prefix:
+            text = text.replace(prefix, "<path>")
+    text = text.strip()
+    if len(text) > 2000:
+        text = text[-2000:]
+    return text
+
+
 def run_regen(name: str, args: list[str]) -> str:
     timeout = 960 if name in {"regen_dock_vina", "regen_dock_gnina"} else (
-        600 if name in {"regen_msa", "regen_pymol_png", "regen_compound_screen", "regen_expression_contrast", "regen_docking_benchmark"}
+        600 if name in {
+            "regen_msa",
+            "regen_pymol_png",
+            "regen_compound_screen",
+            "regen_expression_contrast",
+            "regen_docking_benchmark",
+            "regen_pipeline",
+        }
         else 180
     )
-    completed = subprocess.run(
-        [sys.executable, str(REGEN_CLI), *args],
-        cwd=str(WORKBENCH_ROOT),
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=False,
-        env=os.environ.copy(),
-    )
-    stdout = _redact(completed.stdout or "")
-    stderr = _redact(completed.stderr or "")
+    cmd = [sys.executable, str(REGEN_CLI), *args]
+    env = os.environ.copy()
+    if subprocess.run is not _STDLIB_SUBPROCESS_RUN:
+        try:
+            completed = subprocess.run(
+                cmd,
+                cwd=str(WORKBENCH_ROOT),
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+                env=env,
+            )
+        except subprocess.TimeoutExpired as exc:
+            tail = _bounded_timeout_tail(exc.stderr or exc.output)
+            detail = f": {tail}" if tail else ""
+            raise RegenExecutionError(f"regen command timed out after {timeout}s{detail}") from None
+        returncode = completed.returncode
+        raw_stdout = completed.stdout or ""
+        raw_stderr = completed.stderr or ""
+    else:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(WORKBENCH_ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+            start_new_session=(os.name != "nt"),
+        )
+        try:
+            raw_stdout, raw_stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if os.name != "nt":
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            else:
+                proc.kill()
+            _, raw_stderr = proc.communicate()
+            tail = _bounded_timeout_tail(raw_stderr)
+            detail = f": {tail}" if tail else ""
+            raise RegenExecutionError(f"regen command timed out after {timeout}s{detail}") from None
+        returncode = proc.returncode
+    stdout = _redact(raw_stdout)
+    stderr = _redact(raw_stderr)
     output = stdout.strip()
-    if completed.returncode != 0:
-        detail = stderr.strip() or output or f"regen exited with status {completed.returncode}"
-        raise RegenExecutionError(f"regen command failed ({completed.returncode}): {detail}")
+    if returncode != 0:
+        detail = stderr.strip() or output or f"regen exited with status {returncode}"
+        raise RegenExecutionError(f"regen command failed ({returncode}): {detail}")
     if not output:
         output = "Command completed successfully."
     if len(output) > MAX_OUTPUT_CHARS:

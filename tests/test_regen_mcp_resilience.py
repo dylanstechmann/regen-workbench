@@ -3,12 +3,14 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import signal
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS_DIR))
@@ -136,6 +138,100 @@ class McpResilienceTests(unittest.TestCase):
                 self.assertTrue(text.startswith("x" * 10 + "\n"))
                 self.assertIn("[truncated]", text)
                 self.assertLess(len(text), 30)
+
+    def test_pymol_png_rejects_unsafe_formats_and_allows_multidot_pdb(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data_dir = root / "data"
+            data_dir.mkdir()
+            with patch.object(regen_mcp, "WORKBENCH_ROOT", root), \
+                 patch.object(regen_mcp, "DATA_DIR", data_dir):
+                for bad_name in ("session.pse", "show.psw", "state.pkl", "evil.py", "macro.pml", "model.pdb.gz"):
+                    bad_file = data_dir / bad_name
+                    bad_file.write_text("x", encoding="utf-8")
+                    with self.subTest(bad_name=bad_name), self.assertRaises(regen_mcp.ToolInputError):
+                        regen_mcp._validate_arguments(
+                            "regen_pymol_png",
+                            {"structure": str(bad_file), "output": str(data_dir / "out.png")},
+                        )
+
+                good_file = data_dir / "model.v4.pdb"
+                good_file.write_text("ATOM\n", encoding="utf-8")
+                validated = regen_mcp._validate_arguments(
+                    "regen_pymol_png",
+                    {"structure": str(good_file), "output": str(data_dir / "out.png")},
+                )
+                self.assertEqual(validated["structure"], str(good_file.resolve()))
+
+                pse_file = data_dir / "session.pse"
+                pse_file.write_text("x", encoding="utf-8")
+                sym_to_pse = data_dir / "sym_to_pse.pdb"
+                sym_to_good = data_dir / "sym_to_good.pdb"
+                dangling_out = data_dir / "dangling.png"
+                try:
+                    sym_to_pse.symlink_to(pse_file)
+                    sym_to_good.symlink_to(good_file)
+                    dangling_out.symlink_to(data_dir / "nonexistent.png")
+                except (OSError, NotImplementedError) as exc:
+                    self.skipTest(f"symlink creation unavailable: {exc}")
+
+                for bad_args in (
+                    {"structure": str(sym_to_pse), "output": str(data_dir / "out1.png")},
+                    {"structure": str(sym_to_good), "output": str(data_dir / "out2.png")},
+                    {"structure": str(good_file), "output": str(dangling_out)},
+                ):
+                    with self.subTest(bad_args=bad_args), self.assertRaises(regen_mcp.ToolInputError):
+                        regen_mcp._validate_arguments("regen_pymol_png", bad_args)
+
+    def test_regen_pipeline_uses_600s_timeout(self) -> None:
+        completed = subprocess.CompletedProcess(args=[], returncode=0, stdout="ok", stderr="")
+        with patch.object(regen_mcp.subprocess, "run", return_value=completed) as run:
+            output = regen_mcp.run_regen("regen_pipeline", ["pipeline"])
+        self.assertEqual(output, "ok")
+        self.assertEqual(run.call_args.kwargs["timeout"], 600)
+
+    def test_popen_timeout_kills_process_group_reaps_and_redacts_tail(self) -> None:
+        secret = "secret-api-token-123"
+        fake_proc = MagicMock()
+        fake_proc.pid = 42424
+        fake_proc.communicate.side_effect = [
+            subprocess.TimeoutExpired(cmd=["python"], timeout=180),
+            ("", f"prefix {secret} " + ("z" * 2500)),
+        ]
+        with patch.dict(os.environ, {"NCBI_API_KEY": secret}), \
+             patch.object(regen_mcp.subprocess, "Popen", return_value=fake_proc) as popen, \
+             patch.object(regen_mcp.os, "killpg", create=True) as killpg:
+            with self.assertRaises(regen_mcp.RegenExecutionError) as caught:
+                regen_mcp.run_regen("regen_pubmed", ["pubmed", "test"])
+
+        self.assertEqual(popen.call_args.kwargs["start_new_session"], (os.name != "nt"))
+        if os.name != "nt":
+            killpg.assert_called_once_with(42424, signal.SIGKILL)
+        else:
+            fake_proc.kill.assert_called_once_with()
+        self.assertEqual(fake_proc.communicate.call_count, 2)
+        message = str(caught.exception)
+        self.assertIn("timed out after 180s", message)
+        self.assertNotIn(secret, message)
+        self.assertLessEqual(len(message), 2100)
+
+    def test_contained_path_respects_data_dir_override(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            wb = root / "wb"
+            wb.mkdir()
+            (wb / "data").mkdir()
+            (wb / "projects").mkdir()
+            custom_data = root / "custom-data"
+            custom_data.mkdir()
+            sample = custom_data / "input.csv"
+            sample.write_text("a,b\n1,2\n", encoding="utf-8")
+            with patch.object(regen_mcp, "WORKBENCH_ROOT", wb), \
+                 patch.object(regen_mcp, "DATA_DIR", custom_data):
+                resolved = regen_mcp._contained_path(str(sample), must_exist=True, writable=True)
+                self.assertEqual(resolved, sample.resolve())
+                with self.assertRaises(regen_mcp.ToolInputError):
+                    regen_mcp._contained_path(str(wb / "data" / "other.csv"), must_exist=False, writable=True)
 
 
 if __name__ == "__main__":

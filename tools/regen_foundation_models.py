@@ -93,7 +93,22 @@ PROVIDER_ENV_SPECS: tuple[tuple[str, str, str], ...] = (
     ("japanfold", "JAPANFOLD_API_KEY", "JapanFold OpenFold3 hosted polymer folding"),
     ("cellgemma_endpoint", "CELLGEMMA_ENDPOINT_URL", "Explicit opt-in CellGemma endpoint URL (local SGLang or HTTPS)"),
 )
-ALLOWED_ENV_VARS = frozenset(spec[1] for spec in PROVIDER_ENV_SPECS)
+ALLOWED_ENV_VARS = frozenset({
+    "CELLGEMMA_ENDPOINT_URL",
+    "ARC_STATE_ENDPOINT_URL",
+    "ARC_STACK_ENDPOINT_URL",
+    "TAHOE_X1_ENDPOINT_URL",
+    "LUNA_ENDPOINT_URL",
+    "C2S_SCALE_ENDPOINT_URL",
+    "OMTX_ENDPOINT_URL",
+    "OMTX_API_KEY",
+    "BIONEMO_NIM_ENDPOINT_URL",
+    "NVIDIA_API_KEY",
+    "JAPANFOLD_API_KEY",
+})
+REPO_ALIASES: dict[str, str] = {
+    "reversible-iris-color-change": "iris-color-without-contacts",
+}
 
 
 class CatalogError(ValueError):
@@ -381,6 +396,8 @@ def filter_models(
     result: list[dict[str, Any]] = []
     area_q = area.strip().lower() if isinstance(area, str) and area.strip() else None
     repo_q = repo.strip().lower() if isinstance(repo, str) and repo.strip() else None
+    if repo_q:
+        repo_q = REPO_ALIASES.get(repo_q, repo_q)
     cat_q = category.strip().lower() if isinstance(category, str) and category.strip() else None
     stat_q = status.strip().lower() if isinstance(status, str) and status.strip() else None
 
@@ -458,6 +475,8 @@ def recommend_route(
         area_hints.add("nanomedicine")
 
     repo_norm = repo.strip().lower() if isinstance(repo, str) and repo.strip() else None
+    if repo_norm:
+        repo_norm = REPO_ALIASES.get(repo_norm, repo_norm)
 
     scored: list[tuple[int, str, dict[str, Any], list[str]]] = []
     for entry in doc["models"]:

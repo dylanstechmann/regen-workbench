@@ -32,26 +32,27 @@ It is deliberately not a campaign runner. Free T4 sessions may OOM; OpenFold3
 upstream lists 32 GB memory and tests on 40 GB A100s. For protein-ligand work,
 remember that OpenFold3 is not a docking engine.
 
-## Colab MCP bridge
+## Colab MCP bridge (opt-in, not in `.mcp.json`)
 
-`.mcp.json` contains a `colab` server, disabled by default:
+The `colab` server is not included in `.mcp.json` by default so MCP clients
+do not attempt to launch an unpinned `uvx` repository command on startup. If
+you want interactive Colab MCP sessions, add this opt-in snippet locally only
+with `uv` installed, an MCP client that supports
+`notifications/tools/list_changed` and runs locally, and a Colab notebook open
+in the browser (pin a commit SHA rather than tracking an unpinned branch when
+reproducing):
 
 ```json
 "colab": {
   "command": "uvx",
-  "args": ["git+https://github.com/googlecolab/colab-mcp"],
-  "timeout": 30000,
-  "disabled": true
+  "args": ["git+https://github.com/googlecolab/colab-mcp@<COMMIT_SHA>"],
+  "timeout": 30000
 }
 ```
 
-The upstream command is `uvx git+https://github.com/googlecolab/colab-mcp`
-(see <https://github.com/googlecolab/colab-mcp>). Enable the entry only with
-`uv` installed, a MCP client that supports `notifications/tools/list_changed`
-and runs locally, and a Colab notebook open in the browser. Set `disabled` to
-`false`; the server opens a scratch notebook with a one-time proxy token and
-then adds/executes cells in that kernel. Without a live browser session the
-tools have nothing to proxy to, which is why it is off by default.
+See <https://github.com/googlecolab/colab-mcp>. The server opens a scratch
+notebook with a one-time proxy token and then adds/executes cells in that live
+kernel. Without a live browser session the tools have nothing to proxy to.
 
 The bridge is a convenience for interactive notebook work. It does not give
 this container a persistent cloud queue, and it is not invoked by `regen`.

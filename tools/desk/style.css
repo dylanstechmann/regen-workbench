@@ -19,3 +19,18 @@
 @media(max-width:720px){.evidence-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.experiment-analysis-run{grid-template-columns:1fr auto}.experiment-analysis-run small{grid-column:1/-1}}
 
 .progress-file{min-width:0;max-width:100%}.progress-file details{margin-top:4px}.progress-file code{overflow-wrap:anywhere}
+.status-dot.disconnected{background:#9a3b33}
+.revision-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fbf2de;border-left:3px solid #b38b45;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#5c3d08}
+.model-cli-list{margin:8px 0}
+.model-cli-commands{margin:4px 0 8px;padding-left:18px;display:grid;gap:4px}
+.model-cli-commands code{font-size:11px;overflow-wrap:anywhere;word-break:break-word}
+#models-filter-status{margin:10px 0 12px}
+#bioprint-exchange{margin-top:32px;padding:20px;background:#fff;border:1px solid var(--line);border-radius:5px;display:grid;gap:14px}
+#bioprint-exchange fieldset{border:1px solid var(--line);border-radius:4px;padding:12px;margin:0}
+#bioprint-exchange legend{font-size:12px;font-weight:600;color:#29433a;padding:0 6px}
+.bioprint-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+#bioprint-selection{display:flex;flex-wrap:wrap;gap:8px 18px}
+#bioprint-selection label{flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#29433a}
+#bioprint-selection input[type="checkbox"]{width:auto;margin:0}
+#bioprint-selection .boundary{flex-basis:100%;margin:4px 0 0;font-size:11px;color:var(--muted)}
+#bioprint-status{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;background:#f6f7f7;border:1px solid var(--line);border-radius:4px;padding:12px;font-size:11px;margin:0;max-height:360px;overflow:auto}

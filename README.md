@@ -406,8 +406,10 @@ Hosted OpenFold3 runs use a separate, one-off `remote-fold` Compose profile:
 `regen fold-japanfold` for protein/RNA/DNA inputs and `regen fold-nvidia` for
 native NVIDIA requests, followed by `regen compare-structures` for a reference
 check. The profile reads only the two provider keys from the ignored host
-`.env`, saves outputs under ignored `data/structures/`, and exits after each
-command. It does not expose inference through MCP or the research desk. See
+`.env`, mounts `./config` and `./examples` read-only, mounts host `./data` at
+`/lab/data` (so container `--out` flags use `/lab/data/structures/...`, saving
+under ignored `data/structures/`), and exits after each command. It does not
+expose inference through MCP or the research desk. See
 [DOCKING.md](DOCKING.md) for commands, provider limits, and public benchmarks,
 and [docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md) for the full route
 matrix. Colab and Modal are documented-only overflow and are not auto-invoked.

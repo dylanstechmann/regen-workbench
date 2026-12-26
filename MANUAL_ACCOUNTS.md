@@ -63,7 +63,10 @@ assert universal open model licensing.
 hosted API Catalog adapter, not a local NGC container pull. It reads only the
 already-injected `NVIDIA_API_KEY` process variable and never falls back to
 opening `.env` itself. The existing one-off `remote-fold` profile can inject
-that variable without putting the key in command arguments.
+that variable without putting the key in command arguments; inside that
+container, host `./data/` is mounted at `/lab/data/` (pass
+`/lab/data/structures/boltz2/NEW_DIR` to `--out`) and `./config/` is mounted
+read-only at `/lab/workbench/config/`.
 
 This phase used no NVIDIA key and made no NVIDIA network request or hosted
 inference; its responses and transports were synthetic/mocked. Hosted model

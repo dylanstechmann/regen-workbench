@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import http.client
 import io
 import json
 import math
@@ -261,7 +262,7 @@ def _send(encoded: bytes, api_key: str, timeout: float) -> dict:
         exc.close()
         raise NvidiaError(f"NVIDIA API returned HTTP {exc.code}", http_status=exc.code,
                           submission_unknown=uncertain) from None
-    except (URLError, TimeoutError, OSError) as exc:
+    except (URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
         raise NvidiaError(f"NVIDIA API connection failed ({type(exc).__name__}); submission status is unknown",
                           submission_unknown=True) from None
     if len(blob) > MAX_RESPONSE_BYTES:

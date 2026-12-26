@@ -489,6 +489,31 @@ class PredictTests(unittest.TestCase):
         self.assertFalse(self.output("bad-timeout").exists())
         self.assertFalse(self.output("request-key").exists())
 
+    def test_nested_output_succeeds_and_intermediate_symlink_parent_rejected(self) -> None:
+        response = response_fixture()
+        raw = raw_fixture(response)
+        nested = self.output("cohort-a/run-nested")
+        summary = boltz.predict(
+            request_fixture(),
+            nested,
+            FAKE_KEY,
+            send=Mock(return_value=(copy.deepcopy(response), raw)),
+        )
+        self.assertEqual(summary["status"], "complete")
+        self.assertTrue((nested / "manifest.json").is_file())
+        self.assertFalse(list(nested.parent.glob(".boltz2-staging-*")))
+
+        sym_target = self.root / "sym-parent-target"
+        sym_target.mkdir()
+        boltz_root = self.data / "structures" / "boltz2"
+        parent_link = boltz_root / "parent-link"
+        parent_link.symlink_to(sym_target, target_is_directory=True)
+        send = Mock()
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            boltz.predict(request_fixture(), parent_link / "nested" / "run-1", FAKE_KEY, send=send)
+        send.assert_not_called()
+        self.assertFalse((sym_target / "nested").exists())
+
     def test_response_containing_key_is_not_persisted_or_echoed(self) -> None:
         response = response_fixture()
         response["private"] = FAKE_KEY

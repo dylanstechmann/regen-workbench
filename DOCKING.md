@@ -319,7 +319,10 @@ and inject the rotated `NVIDIA_API_KEY` through the process environment.
 From the repository root, these commands use only the configured provider
 keys in the ignored host `.env`. Choose a new output directory for each run.
 The one-off container has a read-only root and no host Git or Docker socket;
-results and provenance remain under gitignored `data/`.
+host `./data/` is mounted at `/lab/data/` (so container `--out` flags use
+`/lab/data/...`, persisting under gitignored `data/`), `./examples/` at
+`/lab/workbench/examples/` (read-only), and `./config/` at
+`/lab/workbench/config/` (read-only).
 
 ```powershell
 docker compose --profile remote-fold run --rm --no-deps remote-fold fold-japanfold submit --input /lab/workbench/examples/mdm2-p53-1ycr.yaml --out /lab/data/structures/openfold3/my-1ycr-japanfold

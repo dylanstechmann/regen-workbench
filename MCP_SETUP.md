@@ -13,13 +13,30 @@ container root filesystem is read-only, Linux capabilities are dropped,
 
 ## Exposed capabilities
 
-- PubMed, EuropePMC, and OpenAlex literature search; UniProt, InterPro, and
-  Ensembl metadata; AlphaFold DB structure and RCSB PDB fetches
-- STRING interaction lookup; ChEMBL and PubChem public data lookup
-- Local MSA; RDKit SMILES validation/descriptors; prepared-file Vina and
-  optional GNINA CNN-rescored docking; labelled-control score validation and
-  optional symmetry-aware redocking RMSD; headless PyMOL PNG rendering
-- Fold routing guidance and workbench diagnostics
+The MCP server exposes **23 allowlisted tools** and **4 read-only resources**:
+
+- **Literature & metadata (`6`):** `regen_pubmed`, `regen_openalex`, `regen_europepmc`,
+  `regen_uniprot`, `regen_interpro`, `regen_ensembl`
+- **Structures, interactions & chemistry (`5`):** `regen_afdb`, `regen_pdb`,
+  `regen_string`, `regen_chembl`, `regen_pubchem`
+- **Local sequence, structure & routing (`4`):** `regen_msa` (`mafft`/`muscle`/`clustalo`),
+  `regen_rdkit` (SMILES validation/descriptors), `regen_pymol_png` (headless PyMOL PNG
+  rendering from allowlisted non-executable structure formats `.pdb`, `.ent`, `.cif`,
+  `.mmcif`, `.sdf`, `.mol`, `.mol2`, `.xyz` only), `regen_fold_route` (fetch-first
+  decision card; does not launch model inference)
+- **Local docking & validation (`3`):** `regen_dock_vina`, `regen_dock_gnina` (optional
+  pinned CPU-only CNN rescoring after explicit cache install), `regen_docking_benchmark`
+  (active/inactive control ROC AUC, enrichment, and optional symmetry-aware redocking RMSD)
+- **Local expression & compound exploration (`3`):** `regen_expression_contrast`,
+  `regen_pipeline` (source-labeled contrast, module scoring, and grouped fold-local
+  evaluation), `regen_compound_screen` (RDKit descriptors and seeded conformers)
+- **Archive verification & diagnostics (`2`):** `regen_verify_dossier` (stdlib-only
+  inventory, hash, and lineage verification of an exported dossier `.zip`; does not rerun
+  analyses or establish scientific review), `regen_doctor`
+- **Read-only resources (`4`):** `regen://config/tools.yaml`,
+  `regen://config/foundation-models.json`, `regen://config/virtual-cell-adapters.json`,
+  and `regen://data/provenance` (plus individual receipts
+  `regen://data/provenance/<receipt>.json`)
 
 Network tools access the respective public databases and write downloaded
 artifacts plus provenance under `/lab/data`. MCP runs Vina locally and runs
@@ -88,7 +105,7 @@ args = [
   "/lab/workbench/tools/regen_mcp.py",
 ]
 startup_timeout_sec = 30
-tool_timeout_sec = 660
+tool_timeout_sec = 1020
 enabled = true
 default_tools_approval_mode = "prompt"
 ```
@@ -187,14 +204,16 @@ docker compose -f ../compose.yaml run --rm --no-deps dev python3 -B -m unittest 
 
 The MCP server itself has no third-party Python dependency.
 
-After connecting a client, its MCP server tool list should show the `regen_*`
-tools. For a low-level stdio smoke test from Git Bash:
+After connecting a client, its MCP server tool list should show all 23 `regen_*`
+tools and its resource list should show the 4 `regen://` resources. For a
+low-level stdio smoke test from Git Bash:
 
 ```bash
 printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"smoke-test","version":"1"}}}' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":3,"method":"resources/list"}' \
   | docker compose exec --interactive --no-TTY mcp python /lab/workbench/tools/regen_mcp.py
 ```
 
@@ -213,10 +232,13 @@ MCP port as a shortcut.
 
 ## Data, credentials, and safety
 
-The local `regen_expression_contrast` and `regen_compound_screen` tools are
-documented with input contracts and examples in [EXPLORATION.md](EXPLORATION.md).
-They accept existing files under `/lab/data` or `/lab/projects` and save new
-report directories under `/lab/data`; they do not make network requests.
+The local `regen_expression_contrast`, `regen_pipeline`, and
+`regen_compound_screen` tools are documented with input contracts and examples
+in [EXPLORATION.md](EXPLORATION.md). They accept existing files under
+`/lab/data` or `/lab/projects` and save new report directories under
+`/lab/data`; they do not make network requests. `regen_verify_dossier` verifies
+an exported `.zip` under `/lab/data` or `/lab/projects` read-only using the
+Python standard library without making network requests or rerunning analyses.
 
 - Revoke the GitHub token that was pasted into the earlier conversation. Do
   not put a replacement in `.env`, MCP config, the container, or chat. Use the

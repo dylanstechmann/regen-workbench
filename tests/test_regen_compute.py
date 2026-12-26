@@ -7,6 +7,7 @@ import random
 import statistics
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -521,6 +522,129 @@ class ComputeTests(unittest.TestCase):
         self.assertLessEqual(statistics.mean(aurocs), 0.60)
         self.assertLess(max(accuracies), 0.80)
         self.assertLess(max(aurocs), 0.80)
+
+    def test_algebraic_loo_parity_and_training_fold_performance(self):
+        rng = random.Random(1234)
+        sample_count = 80
+        gene_count = 2000
+        genes = {}
+        sig_genes = [f"SIG{i}" for i in range(25)]
+        for name in sig_genes:
+            genes[name] = [rng.uniform(0.0, 100.0) for _ in range(sample_count)]
+        for i in range(gene_count - len(sig_genes)):
+            genes[f"BG{i}"] = [rng.uniform(0.0, 100.0) for _ in range(sample_count)]
+        # Add edge-case zero rows for expression_contrast parity
+        genes["ZERO_EDGE"] = [0.0] * 40 + [10.0] + [0.0] * 39
+
+        train_idx = list(range(60))
+        test_idx = list(range(60, 80))
+        train_y = [0] * 30 + [1] * 30
+
+        # Naive reference marker selection parity check on subset
+        subset = dict(list(genes.items())[:100])
+        idx0 = [i for i, y in zip(train_idx, train_y) if y == 0]
+        idx1 = [i for i, y in zip(train_idx, train_y) if y == 1]
+        ref_rows = []
+        for g, vals in subset.items():
+            m0 = statistics.mean(vals[i] for i in idx0)
+            m1 = statistics.mean(vals[i] for i in idx1)
+            eff = math.log2(m1 + 1.0) - math.log2(m0 + 1.0)
+            loo = []
+            for label, idxs in enumerate((idx0, idx1)):
+                om = m1 if label == 0 else m0
+                for rem in idxs:
+                    rm = statistics.mean(vals[i] for i in idxs if i != rem)
+                    a, b = (rm, om) if label == 0 else (om, rm)
+                    loo.append(math.log2(b + 1.0) - math.log2(a + 1.0))
+            ref_rows.append((g, eff > 0 and min(loo) > 0, eff))
+        ref_stable = sorted((r for r in ref_rows if r[1]), key=lambda r: (-r[2], r[0]))
+        ref_markers = [r[0] for r in (ref_stable or sorted(ref_rows, key=lambda r: (-abs(r[2]), r[0])))[:5]]
+        _, _, opt_markers = compute._training_fold_features(subset, train_idx, test_idx, train_y, sig_genes, 5)
+        self.assertEqual(opt_markers, ref_markers)
+
+        # Timed 2000 genes x 80 samples benchmark
+        t0 = time.monotonic()
+        train_x, test_x, markers = compute._training_fold_features(
+            genes, train_idx, test_idx, train_y, sig_genes, 5,
+        )
+        elapsed = time.monotonic() - t0
+        self.assertEqual(len(train_x), 60)
+        self.assertEqual(len(test_x), 20)
+        self.assertEqual(len(markers), 5)
+        self.assertLess(elapsed, 0.5)
+
+    def test_extreme_dynamic_range_loo_avoids_cancellation(self):
+        # Reference=[0.01, 0.01, 0.01], Comparison=[1e15, 0.03, 0.03]:
+        # ULP at 1e15 is 0.125, so (total - 1e15) cancels 0.06 to 0.0 if done naively,
+        # falsely flipping log2(0.03+1) - log2(0.01+1) > 0 into < 0.
+        a = [0.01, 0.01, 0.01]
+        b = [1e15, 0.03, 0.03]
+        expected_loo_min = math.log2(statistics.mean([0.03, 0.03]) + 1.0) - math.log2(statistics.mean(a) + 1.0)
+
+        ext_matrix = self.root / "ext_matrix.csv"
+        ext_samples = self.root / "ext_samples.csv"
+        sasp_genes = compute.GENE_SETS["sasp"]
+        rows = ["gene,r1,r2,r3,c1,c2,c3"]
+        rows.append("SPIKE," + ",".join(str(v) for v in a + b))
+        for idx, g in enumerate(sasp_genes):
+            rows.append(f"{g},{1.0 + idx * 0.1},{1.0 + idx * 0.1},{1.0 + idx * 0.1},{1.0 + idx * 0.1},{1.0 + idx * 0.1},{1.0 + idx * 0.1}")
+        for idx in range(10):
+            rows.append(f"BG{idx},2,2,2,2,2,2")
+        ext_matrix.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        ext_samples.write_text(
+            "sample,group,donor_id,batch_id\n"
+            "r1,young,Y1,B1\nr2,young,Y2,B2\nr3,young,Y3,B3\n"
+            "c1,old,O1,B4\nc2,old,O2,B5\nc3,old,O3,B6\n",
+            encoding="utf-8",
+        )
+
+        # 1. expression_contrast
+        out_contrast = self.root / "ext_contrast"
+        compute.expression_contrast([
+            "--matrix", str(ext_matrix), "--samples", str(ext_samples),
+            "--reference", "young", "--comparison", "old", "--out", str(out_contrast),
+        ], self.record)
+        contrast_genes = {r["gene"]: r for r in json.loads((out_contrast / "contrast.json").read_text())["genes"]}
+        self.assertAlmostEqual(contrast_genes["SPIKE"]["leave_one_out_min"], expected_loo_min, places=12)
+        self.assertTrue(contrast_genes["SPIKE"]["direction_stable"])
+
+        # 2. _training_fold_features parity against naive statistics.mean
+        gene_map = {"SPIKE": a + b, "SIG0": [1.0] * 6, "BG0": [2.0] * 6, "BG1": [3.0] * 6}
+        _, _, opt_markers = compute._training_fold_features(
+            gene_map, [0, 1, 2, 3, 4, 5], [0], [0, 0, 0, 1, 1, 1], ["SIG0"], 1,
+        )
+        self.assertEqual(opt_markers[0], "SPIKE")
+
+        # 3. pipeline Stage 1 & Stage 3
+        out_pipe = self.root / "ext_pipe"
+        compute.pipeline([
+            "--matrix", str(ext_matrix), "--samples", str(ext_samples),
+            "--reference", "young", "--comparison", "old", "--gene-set", "sasp",
+            "--n-controls", "1", "--n-splits", "2", "--out", str(out_pipe),
+        ], self.record)
+        s1_genes = {r["gene"]: r for r in json.loads((out_pipe / "stage1_contrast" / "contrast.json").read_text())["genes"]}
+        self.assertAlmostEqual(s1_genes["SPIKE"]["leave_one_out_min"], expected_loo_min, places=12)
+        self.assertTrue(s1_genes["SPIKE"]["direction_stable"])
+
+        # 4. [1e14, 1e-12, 0.0] with pseudocount=1e-12
+        tiny_matrix = self.root / "tiny_matrix.csv"
+        tiny_ref = [0.25e-12, 0.25e-12, 0.25e-12]
+        tiny_comp = [1e14, 1e-12, 0.0]
+        tiny_matrix.write_text(
+            "gene,r1,r2,r3,c1,c2,c3\n"
+            + "TINY," + ",".join(repr(v) for v in tiny_ref + tiny_comp) + "\n",
+            encoding="utf-8",
+        )
+        out_tiny = self.root / "tiny_contrast"
+        compute.expression_contrast([
+            "--matrix", str(tiny_matrix), "--samples", str(ext_samples),
+            "--reference", "young", "--comparison", "old",
+            "--pseudocount", "1e-12", "--out", str(out_tiny),
+        ], self.record)
+        tiny_row = json.loads((out_tiny / "contrast.json").read_text())["genes"][0]
+        expected_tiny_loo = math.log2(statistics.mean([1e-12, 0.0]) + 1e-12) - math.log2(statistics.mean(tiny_ref) + 1e-12)
+        self.assertAlmostEqual(tiny_row["leave_one_out_min"], expected_tiny_loo, places=12)
+        self.assertTrue(tiny_row["direction_stable"])
 
 
 if __name__ == "__main__":

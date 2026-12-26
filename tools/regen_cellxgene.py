@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import copy
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -678,7 +679,7 @@ def _public_get(url: str) -> Any:
         status = exc.code
         exc.close()
         raise CellxGeneError(f"CELLxGENE metadata GET returned HTTP {status}") from None
-    except (URLError, OSError, TimeoutError):
+    except (URLError, OSError, TimeoutError, http.client.HTTPException):
         raise CellxGeneError("CELLxGENE metadata GET failed: network timeout or connection failure") from None
     if status != 200:
         raise CellxGeneError(f"CELLxGENE metadata GET returned HTTP {status}")
@@ -687,7 +688,7 @@ def _public_get(url: str) -> Any:
     try:
         text = content.decode("utf-8")
         result = json.loads(text, parse_constant=lambda _value: (_ for _ in ()).throw(ValueError()))
-    except (UnicodeError, ValueError):
+    except (UnicodeError, ValueError, RecursionError):
         raise CellxGeneError("CELLxGENE metadata GET returned invalid JSON") from None
     _public_get.last_http_status = status
     return result

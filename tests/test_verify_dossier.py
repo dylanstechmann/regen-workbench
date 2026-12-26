@@ -4,11 +4,13 @@ import hashlib
 import io
 import json
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -525,6 +527,63 @@ class VerifyDossierTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = write_archive(Path(temp), archive_bytes(members))
             self.assertEqual(main([str(path)]), 1)
+
+    def test_bzip2_compression_is_rejected(self):
+        members = minimal_members()
+        buffer = io.BytesIO()
+        try:
+            with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_BZIP2) as archive:
+                index = []
+                for name, blob in members.items():
+                    index.append({"path": name, "sha256": hashlib.sha256(blob).hexdigest(), "bytes": len(blob)})
+                    archive.writestr(name, blob)
+                archive.writestr(
+                    "archive-index.json",
+                    json.dumps({"schema_version": 1, "notes_included": False, "files": index}).encode(),
+                )
+        except (NotImplementedError, RuntimeError):
+            self.skipTest("bzip2 zip compression unavailable")
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), buffer.getvalue()))
+        self.assertFalse(report["bytes_verified"])
+        self.assertTrue(any("unsupported compression method" in err for err in report["errors"]), report["errors"])
+
+    def test_corrupt_deflate_stream_produces_structured_error(self):
+        members = minimal_members()
+        members["research_dossier.md"] = b"# Corrupt deflate payload\n" * 10
+        blob = archive_bytes(members)
+        with zipfile.ZipFile(io.BytesIO(blob)) as archive:
+            info = archive.getinfo("research_dossier.md")
+        raw = bytearray(blob)
+        fn_len, extra_len = struct.unpack_from("<HH", raw, info.header_offset + 26)
+        data_offset = info.header_offset + 30 + fn_len + extra_len
+        for idx in range(info.compress_size):
+            raw[data_offset + idx] = 0xFF
+        with tempfile.TemporaryDirectory() as temp:
+            report = verify_dossier(write_archive(Path(temp), bytes(raw)))
+        self.assertFalse(report["bytes_verified"])
+        self.assertTrue(any("could not be read safely" in err for err in report["errors"]), report["errors"])
+
+    def test_actual_uncompressed_bytes_exceeding_declared_size_are_rejected(self):
+        members = minimal_members()
+        blob = archive_bytes(members)
+        with tempfile.TemporaryDirectory() as temp:
+            path = write_archive(Path(temp), blob)
+            with zipfile.ZipFile(path) as archive:
+                info = archive.getinfo("research_dossier.md")
+                with patch.object(archive, "open", return_value=io.BytesIO(b"x" * (info.file_size + 50))):
+                    with self.assertRaisesRegex(DossierVerificationError, "exceed declared size"):
+                        from verify_dossier import _read_bounded_member
+                        _read_bounded_member(archive, info, 100_000_000)
+
+    def test_second_full_archive_read_is_eliminated_for_non_receipts(self):
+        members, _receipt_path, _lineage = run_lineage_members()
+        blob = archive_bytes(members)
+        with tempfile.TemporaryDirectory() as temp:
+            path = write_archive(Path(temp), blob)
+            with patch.object(zipfile.ZipFile, "read", side_effect=AssertionError("unbounded ZipFile.read called")):
+                report = verify_dossier(path, strict=True)
+        self.assertTrue(report["verified"], report["errors"])
 
 
 if __name__ == "__main__":

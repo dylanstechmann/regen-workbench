@@ -1,0 +1,4 @@
+services:
+  research:
+    volumes:
+      - ../artificial-womb-models/artifacts:/lab/ectogenesis-models:ro

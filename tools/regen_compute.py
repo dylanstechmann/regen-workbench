@@ -136,13 +136,31 @@ def expression_contrast(argv: list[str], record) -> None:
         if any(not math.isfinite(value) or not 0 <= value <= 1e15 for value in values):
             raise ValueError(f"{gene}: values must be finite, nonnegative, linear-scale normalized expression <= 1e15")
         a, b = [values[i] for i in ref], [values[i] for i in comp]
-        mean_a, mean_b = statistics.mean(a), statistics.mean(b)
+        total_a, n_a = math.fsum(a), len(a)
+        total_b, n_b = math.fsum(b), len(b)
+        mean_a, mean_b = total_a / n_a, total_b / n_b
         def effect(x, y):
             return math.log2(y + args.pseudocount) - math.log2(x + args.pseudocount)
         fc = effect(mean_a, mean_b)
         # Drop each sample individually; this is a sensitivity range, NOT a CI.
-        loo = [effect(statistics.mean(a[:i] + a[i+1:]), mean_b) for i in range(len(a))]
-        loo += [effect(mean_a, statistics.mean(b[:i] + b[i+1:])) for i in range(len(b))]
+        half_a, denom_a = 0.5 * total_a, n_a - 1
+        half_b, denom_b = 0.5 * total_b, n_b - 1
+        loo = [
+            effect(
+                (math.fsum(v for j, v in enumerate(a) if j != k) / denom_a)
+                if val > half_a else max(0.0, (total_a - val) / denom_a),
+                mean_b,
+            )
+            for k, val in enumerate(a)
+        ]
+        loo += [
+            effect(
+                mean_a,
+                (math.fsum(v for j, v in enumerate(b) if j != k) / denom_b)
+                if val > half_b else max(0.0, (total_b - val) / denom_b),
+            )
+            for k, val in enumerate(b)
+        ]
         results.append({"gene": gene, "reference_mean": mean_a, "comparison_mean": mean_b,
                         "reference_sd": statistics.stdev(a), "comparison_sd": statistics.stdev(b),
                         "reference_nonzero": sum(x > 0 for x in a),
@@ -498,33 +516,37 @@ def _training_fold_features(gene_matrix_map: dict[str, list[float]], train_idx: 
     candidates = [gene for gene in sorted(gene_matrix_map) if gene not in signature_union]
     if not matched or len(candidates) < n_controls:
         raise ValueError("not enough non-signature genes to fit training-fold controls")
-    candidate_means = [(gene, statistics.mean(gene_matrix_map[gene][i] for i in train_idx))
+    n_train = len(train_idx)
+    candidate_means = [(gene, math.fsum(gene_matrix_map[gene][i] for i in train_idx) / n_train)
                        for gene in candidates]
     candidate_means.sort(key=lambda item: (item[1], item[0]))
     n_bins = min(n_bins, max(1, len(candidate_means) // n_controls))
     bins = [candidate_means[b * len(candidate_means) // n_bins:
                             (b + 1) * len(candidate_means) // n_bins] for b in range(n_bins)]
+    bin_means = [math.fsum(value for _, value in b_items) / len(b_items) for b_items in bins]
     control_map = {}
     for gene in matched:
-        mean_value = statistics.mean(gene_matrix_map[gene][i] for i in train_idx)
-        best_bin = min(range(len(bins)), key=lambda b: (
-            abs(statistics.mean(value for _, value in bins[b]) - mean_value), b))
+        vals = gene_matrix_map[gene]
+        mean_value = math.fsum(vals[i] for i in train_idx) / n_train
+        best_bin = min(range(len(bins)), key=lambda b: (abs(bin_means[b] - mean_value), b))
         control_map[gene] = [candidate for candidate, _ in bins[best_bin][:n_controls]]
         if not control_map[gene]:
             raise ValueError("training-fold control selection produced an empty control set")
 
     def score(index: int) -> float:
-        return statistics.mean(gene_matrix_map[gene][index] -
-                               statistics.mean(gene_matrix_map[control][index] for control in control_map[gene])
-                               for gene in matched)
+        return math.fsum(
+            gene_matrix_map[gene][index]
+            - math.fsum(gene_matrix_map[control][index] for control in control_map[gene]) / len(control_map[gene])
+            for gene in matched
+        ) / len(matched)
 
     if signed_down_genes is not None:
         def direction_score(index: int, genes: list[str]) -> float:
-            return statistics.mean(
-                gene_matrix_map[gene][index] - statistics.mean(
-                    gene_matrix_map[control][index] for control in control_map[gene]
-                ) for gene in genes
-            )
+            return math.fsum(
+                gene_matrix_map[gene][index]
+                - math.fsum(gene_matrix_map[control][index] for control in control_map[gene]) / len(control_map[gene])
+                for gene in genes
+            ) / len(genes)
 
         def combined_score(index):
             return direction_score(index, up_genes) - direction_score(index, down_genes)
@@ -532,34 +554,68 @@ def _training_fold_features(gene_matrix_map: dict[str, list[float]], train_idx: 
         combined_score = score
 
     train_scores = [combined_score(i) for i in train_idx]
-    mean_score = statistics.mean(train_scores)
+    mean_score = math.fsum(train_scores) / len(train_scores)
     sd_score = statistics.stdev(train_scores) if len(train_scores) > 1 else 1.0
     if sd_score <= 1e-12:
         sd_score = 1.0
-    score_z = {i: (combined_score(i) - mean_score) / sd_score for i in train_idx + test_idx}
+    score_z = {i: (s - mean_score) / sd_score for i, s in zip(train_idx, train_scores)}
+    for i in test_idx:
+        score_z[i] = (combined_score(i) - mean_score) / sd_score
 
-    class_means = []
+    class_indexes = []
     for label in (0, 1):
         indexes = [index for index, y in zip(train_idx, train_y) if y == label]
         if not indexes:
             raise ValueError("each training fold must contain both classes")
-        class_means.append(indexes)
+        class_indexes.append(indexes)
+    idx0, idx1 = class_indexes
+    n0, n1 = len(idx0), len(idx1)
+    log2 = math.log2
+    fsum = math.fsum
     contrast_rows = []
-    for gene in gene_matrix_map:
-        means = [statistics.mean(gene_matrix_map[gene][i] for i in indexes) for indexes in class_means]
-        effect = math.log2(means[1] + pseudocount) - math.log2(means[0] + pseudocount)
+    for gene, gene_vals in gene_matrix_map.items():
+        vals0 = [gene_vals[i] for i in idx0]
+        vals1 = [gene_vals[i] for i in idx1]
+        total0 = fsum(vals0)
+        total1 = fsum(vals1)
+        mean0 = total0 / n0
+        mean1 = total1 / n1
+        effect = log2(mean1 + pseudocount) - log2(mean0 + pseudocount)
         # Rank only on training data. Stability uses the training rows' leave-one-out effects.
-        leave_one_out = []
-        for label, indexes in enumerate(class_means):
-            if len(indexes) < 2:
-                continue
-            other_mean = means[1 - label]
-            for removed in indexes:
-                retained = [i for i in indexes if i != removed]
-                retained_mean = statistics.mean(gene_matrix_map[gene][i] for i in retained)
-                a, b = (retained_mean, other_mean) if label == 0 else (other_mean, retained_mean)
-                leave_one_out.append(math.log2(b + pseudocount) - math.log2(a + pseudocount))
-        stable_up = effect > 0 and bool(leave_one_out) and min(leave_one_out) > 0
+        stable_up = False
+        if effect > 0 and (n0 >= 2 or n1 >= 2):
+            min_loo = math.inf
+            if n0 >= 2:
+                log2_b = log2(mean1 + pseudocount)
+                denom0 = n0 - 1
+                half0 = 0.5 * total0
+                for k, val in enumerate(vals0):
+                    retained_mean = (
+                        fsum(v for j, v in enumerate(vals0) if j != k) / denom0
+                        if val > half0
+                        else max(0.0, (total0 - val) / denom0)
+                    )
+                    loo_eff = log2_b - log2(retained_mean + pseudocount)
+                    if loo_eff < min_loo:
+                        min_loo = loo_eff
+                        if min_loo <= 0:
+                            break
+            if min_loo > 0 and n1 >= 2:
+                log2_a = log2(mean0 + pseudocount)
+                denom1 = n1 - 1
+                half1 = 0.5 * total1
+                for k, val in enumerate(vals1):
+                    retained_mean = (
+                        fsum(v for j, v in enumerate(vals1) if j != k) / denom1
+                        if val > half1
+                        else max(0.0, (total1 - val) / denom1)
+                    )
+                    loo_eff = log2(retained_mean + pseudocount) - log2_a
+                    if loo_eff < min_loo:
+                        min_loo = loo_eff
+                        if min_loo <= 0:
+                            break
+            stable_up = min_loo > 0
         contrast_rows.append((gene, stable_up, effect))
     stable_up = sorted((row for row in contrast_rows if row[1]), key=lambda row: (-row[2], row[0]))
     ranked = stable_up or sorted(contrast_rows, key=lambda row: (-abs(row[2]), row[0]))
@@ -762,14 +818,32 @@ def pipeline(argv: list[str], record) -> None:
 
             a = [values[i] for i in ref_idx]
             b = [values[i] for i in comp_idx]
-            mean_a, mean_b = statistics.mean(a), statistics.mean(b)
+            total_a, n_a = math.fsum(a), len(a)
+            total_b, n_b = math.fsum(b), len(b)
+            mean_a, mean_b = total_a / n_a, total_b / n_b
 
             def effect(x, y):
                 return math.log2(y + args.pseudocount) - math.log2(x + args.pseudocount)
 
             fc = effect(mean_a, mean_b)
-            loo = [effect(statistics.mean(a[:i] + a[i+1:]), mean_b) for i in range(len(a))]
-            loo += [effect(mean_a, statistics.mean(b[:i] + b[i+1:])) for i in range(len(b))]
+            half_a, denom_a = 0.5 * total_a, n_a - 1
+            half_b, denom_b = 0.5 * total_b, n_b - 1
+            loo = [
+                effect(
+                    (math.fsum(v for j, v in enumerate(a) if j != k) / denom_a)
+                    if val > half_a else max(0.0, (total_a - val) / denom_a),
+                    mean_b,
+                )
+                for k, val in enumerate(a)
+            ]
+            loo += [
+                effect(
+                    mean_a,
+                    (math.fsum(v for j, v in enumerate(b) if j != k) / denom_b)
+                    if val > half_b else max(0.0, (total_b - val) / denom_b),
+                )
+                for k, val in enumerate(b)
+            ]
 
             contrast_results.append({
                 "gene": gene, "reference_mean": mean_a, "comparison_mean": mean_b,
@@ -974,21 +1048,24 @@ def pipeline(argv: list[str], record) -> None:
         fold_assignment = [0] * n_samples
         fold_details = []
 
+        fold_signature_genes = (
+            _gene_set_metadata("fridman_up")[0]
+            if args.gene_set == "fridman_signed" else predefined_genes
+        )
+        fold_down_genes = (
+            _gene_set_metadata("fridman_down")[0]
+            if args.gene_set == "fridman_signed" else None
+        )
+
         for f_idx, test_fold in enumerate(folds):
             test_set = set(test_fold)
             train_idx = [i for i in range(n_samples) if i not in test_set]
             train_y = [labels[i] for i in train_idx]
             train_x, test_x, selected_markers = _training_fold_features(
                 gene_matrix_map, train_idx, test_fold, train_y,
-                (
-                    _gene_set_metadata("fridman_up")[0]
-                    if args.gene_set == "fridman_signed" else predefined_genes
-                ),
+                fold_signature_genes,
                 args.n_controls,
-                signed_down_genes=(
-                    _gene_set_metadata("fridman_down")[0]
-                    if args.gene_set == "fridman_signed" else None
-                ),
+                signed_down_genes=fold_down_genes,
                 n_bins=args.n_bins, pseudocount=args.pseudocount,
             )
 

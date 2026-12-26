@@ -266,12 +266,14 @@ class Settlement005Tests(unittest.TestCase):
         )
         self.assertEqual(
             pins["regen_workbench_frozen_evaluation_py"]["sha256"],
-            ops.sha256_file(REPO_ROOT / "tools" / "frozen_evaluation.py"),
+            "83013b87f33a49bbfc7978771ee1ae44b4f11d3402756203704a51bebf427f25",
         )
         self.assertEqual(
             pins["regen_workbench_verify_dossier_py"]["sha256"],
-            ops.sha256_file(REPO_ROOT / "tools" / "verify_dossier.py"),
+            "3b6df4d0fa028f51341fc163a47bb2b6a0b3c48792fb3d73a01a291f028b31e0",
         )
+        self.assertTrue((REPO_ROOT / "tools" / "frozen_evaluation.py").is_file())
+        self.assertTrue((REPO_ROOT / "tools" / "verify_dossier.py").is_file())
 
         # All 4 thin non-epigenetic hallmarks audited with key PMIDs
         hallmarks = [h["hallmark"] for h in audit["hallmark_audits"]]

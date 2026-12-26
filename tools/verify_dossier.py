@@ -28,6 +28,7 @@ import json
 import re
 import sys
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 
 
@@ -144,11 +145,73 @@ def _structure_errors(index: dict, dossier: dict, plan: dict | None) -> list[str
     return errors
 
 
-def _read_json(archive: zipfile.ZipFile, name: str, errors: list[str]) -> dict | None:
+def _read_bounded_member(
+    archive: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    remaining_budget: int,
+) -> bytes:
+    if info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
+        raise DossierVerificationError(
+            f"unsupported compression method ({info.compress_type}) for archive member: {info.filename}"
+        )
+    if info.file_size < 0 or info.file_size > MAX_MEMBER_BYTES:
+        raise DossierVerificationError(
+            f"archive member exceeds the {MAX_MEMBER_BYTES} byte limit: {info.filename}"
+        )
+    if info.file_size > remaining_budget:
+        raise DossierVerificationError("archive members exceed the uncompressed total byte budget")
+    chunks: list[bytes] = []
+    total = 0
     try:
-        return json.loads(archive.read(name).decode("utf-8"))
-    except KeyError:
+        with archive.open(info, "r") as source:
+            while chunk := source.read(65536):
+                total += len(chunk)
+                if total > MAX_MEMBER_BYTES:
+                    raise DossierVerificationError(
+                        f"archive member exceeds the {MAX_MEMBER_BYTES} byte limit: {info.filename}"
+                    )
+                if total > remaining_budget:
+                    raise DossierVerificationError(
+                        "archive members exceed the uncompressed total byte budget"
+                    )
+                if total > info.file_size:
+                    raise DossierVerificationError(
+                        f"archive member uncompressed bytes exceed declared size: {info.filename}"
+                    )
+                chunks.append(chunk)
+    except DossierVerificationError:
+        raise
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, OSError) as exc:
+        raise DossierVerificationError(
+            f"archive member could not be read safely ({info.filename}): {type(exc).__name__}"
+        ) from exc
+    return b"".join(chunks)
+
+
+def _read_json(
+    archive: zipfile.ZipFile,
+    members: dict[str, zipfile.ZipInfo],
+    name: str,
+    errors: list[str],
+    *,
+    remaining_budget: list[int],
+    cached_blobs: dict[str, bytes],
+) -> dict | None:
+    info = members.get(name)
+    if info is None:
         errors.append(f"required document is missing: {name}")
+        return None
+    try:
+        blob = cached_blobs.get(name)
+        if blob is None:
+            blob = _read_bounded_member(archive, info, remaining_budget[0])
+            remaining_budget[0] -= len(blob)
+            cached_blobs[name] = blob
+        return json.loads(blob.decode("utf-8"))
+    except DossierVerificationError as exc:
+        if "uncompressed total byte budget" in str(exc):
+            raise
+        errors.append(str(exc))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         errors.append(f"{name} is not readable JSON: {exc}")
     return None
@@ -405,7 +468,13 @@ def archive_bytes_for_lineage(result: dict) -> bytes:
     return result["archived_bytes"]
 
 
-def _lineage(archive: zipfile.ZipFile, members: dict) -> dict:
+def _lineage(
+    archive: zipfile.ZipFile,
+    members: dict,
+    *,
+    remaining_budget: list[int] | None = None,
+    cached_blobs: dict[str, bytes] | None = None,
+) -> dict:
     """Check the archived research revisions without the Desk that wrote them."""
     if "research_records.json" not in members:
         return {"status": "not_applicable", "n_records": 0, "freezes": [], "problems": []}
@@ -413,11 +482,23 @@ def _lineage(archive: zipfile.ZipFile, members: dict) -> dict:
         return {"status": "not_checked", "n_records": None, "freezes": [], "problems": [],
                 "detail": "frozen_evaluation.py was not found next to the verifier (or could not be "
                           "loaded), so research revisions were not re-hashed."}
+    budget = remaining_budget if remaining_budget is not None else [MAX_TOTAL_BYTES]
+    cache = cached_blobs if cached_blobs is not None else {}
     try:
-        payload = json.loads(archive.read("research_records.json").decode("utf-8"))
+        blob = cache.get("research_records.json")
+        if blob is None:
+            blob = _read_bounded_member(archive, members["research_records.json"], budget[0])
+            budget[0] -= len(blob)
+            cache["research_records.json"] = blob
+        payload = json.loads(blob.decode("utf-8"))
         records = payload["records"]
         if not isinstance(records, list) or not all(isinstance(item, dict) for item in records):
             raise ValueError("records must be a list of objects")
+    except DossierVerificationError as exc:
+        if "uncompressed total byte budget" in str(exc):
+            raise
+        return {"status": "unresolved", "n_records": 0, "freezes": [],
+                "problems": [f"research_records.json is not readable: {exc}"]}
     except (KeyError, ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         return {"status": "unresolved", "n_records": 0, "freezes": [],
                 "problems": [f"research_records.json is not readable: {exc}"]}
@@ -529,7 +610,12 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
             if info.filename in seen:
                 errors.append(f"duplicate archive member: {info.filename}")
                 continue
-            if info.file_size > MAX_MEMBER_BYTES:
+            if info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
+                errors.append(
+                    f"unsupported compression method ({info.compress_type}) for archive member: {info.filename}"
+                )
+                continue
+            if info.file_size < 0 or info.file_size > MAX_MEMBER_BYTES:
                 errors.append(f"archive member exceeds the {MAX_MEMBER_BYTES} byte limit: {info.filename}")
                 continue
             total_declared += info.file_size
@@ -542,9 +628,32 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
             if name not in members:
                 errors.append(f"required document is missing: {name}")
 
-        index = _read_json(archive, "archive-index.json", errors) if "archive-index.json" in members else None
-        dossier = _read_json(archive, "dossier.json", errors) if "dossier.json" in members else None
-        plan = _read_json(archive, "reproduction-plan.json", errors) if "reproduction-plan.json" in members else None
+        remaining_budget = [MAX_TOTAL_BYTES]
+        cached_blobs: dict[str, bytes] = {}
+        index = (
+            _read_json(
+                archive, members, "archive-index.json", errors,
+                remaining_budget=remaining_budget, cached_blobs=cached_blobs,
+            )
+            if "archive-index.json" in members
+            else None
+        )
+        dossier = (
+            _read_json(
+                archive, members, "dossier.json", errors,
+                remaining_budget=remaining_budget, cached_blobs=cached_blobs,
+            )
+            if "dossier.json" in members
+            else None
+        )
+        plan = (
+            _read_json(
+                archive, members, "reproduction-plan.json", errors,
+                remaining_budget=remaining_budget, cached_blobs=cached_blobs,
+            )
+            if "reproduction-plan.json" in members
+            else None
+        )
         if plan is None and "reproduction-plan.json" not in members:
             warnings.append("archive has no reproduction-plan.json; it was exported before plans were recorded")
         if index is None or dossier is None:
@@ -561,13 +670,28 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
             indexed[row["path"]] = row
 
         results: dict[str, dict] = {}
+        run_lineage_bytes: dict[str, bytes] = {}
         for name, row in sorted(indexed.items()):
             info = members.get(name)
             if info is None:
                 errors.append(f"inventory lists a file the archive does not contain: {name}")
                 results[name] = {"present": False, "bytes_match": False, "hash_match": False}
                 continue
-            blob = archive.read(name)
+            blob = cached_blobs.get(name)
+            if blob is None:
+                try:
+                    blob = _read_bounded_member(archive, info, remaining_budget[0])
+                except DossierVerificationError as exc:
+                    if "uncompressed total byte budget" in str(exc):
+                        raise
+                    errors.append(str(exc))
+                    results[name] = {"present": True, "bytes_match": False, "hash_match": False}
+                    continue
+                remaining_budget[0] -= len(blob)
+                if name == "research_records.json":
+                    cached_blobs[name] = blob
+            if name.startswith("run-source-lineage/"):
+                run_lineage_bytes[name] = blob
             digest = hashlib.sha256(blob).hexdigest()
             hash_match = digest == row.get("sha256")
             bytes_match = len(blob) == row.get("bytes")
@@ -595,8 +719,11 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
             if row["path"].startswith("runs/") and row.get("listed_in_run_manifest") is False
         )
 
-        run_lineage_results = {name: {**row, "archived_bytes": archive.read(name)}
-                               for name, row in results.items() if row.get("present")}
+        run_lineage_results = {
+            name: ({**row, "archived_bytes": run_lineage_bytes[name]} if name in run_lineage_bytes else row)
+            for name, row in results.items()
+            if row.get("present")
+        }
         run_source_lineage = _run_source_lineage(dossier, run_lineage_results)
         declared = _declared_ancestry(dossier, plan)
         ancestry = {"declared": len(declared), "resolved": [], "missing": [], "mismatched": []}
@@ -636,7 +763,12 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
             "complete_at_export": index.get("complete"),
             "notes_included": bool(index.get("notes_included")),
         }
-        lineage = _lineage(archive, members)
+        lineage = _lineage(
+            archive,
+            members,
+            remaining_budget=remaining_budget,
+            cached_blobs=cached_blobs,
+        )
         if lineage["status"] == "not_checked":
             warnings.append(lineage["detail"])
         if not strict:

@@ -1,7 +1,8 @@
 'use strict';
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-let workspace, selected = 'reprogramming', activeTab = 'progress', chemistryRun = null, selectedCampaignId = null;
+let workspace, initialWorkspacePromise = null, selected = 'reprogramming', activeTab = 'progress', chemistryRun = null, selectedCampaignId = null;
+let invalidateReview = () => {};
 let runPage = 0, runPageSize = 50, historyRuns = [], historyTotal = 0;
 const runCache = new Map();
 let experimentRecords = [];
@@ -21,6 +22,15 @@ const sweepMetricOptions = [
   ['median_temporal_holdout_fixture_scale_rmse','Same-run balance residual (not forecast)'],
   ['median_design_condition_number','Balance-regression condition number'],
 ];
+const sweepMetricMeta = {
+  median_prospective_forecast_rmse: {estimableCount:'prospective_forecast_estimable_replicates', polarity:'lower_is_better'},
+  median_prospective_forecast_baseline_rmse: {estimableCount:'prospective_forecast_estimable_replicates', polarity:'lower_is_better'},
+  median_prospective_forecast_coverage_95: {estimableCount:'prospective_forecast_interval_available_replicates', polarity:'neutral'},
+  median_prospective_forecast_interval_width_95: {estimableCount:'prospective_forecast_interval_available_replicates', polarity:'lower_is_better'},
+  median_cross_replicate_holdout_fixture_scale_rmse: {estimableCount:'cross_replicate_holdout_estimable_replicates', polarity:'lower_is_better'},
+  median_temporal_holdout_fixture_scale_rmse: {estimableCount:'temporal_holdout_estimable_replicates', polarity:'lower_is_better'},
+  median_design_condition_number: {estimableCount:'replicates', polarity:'lower_is_better'},
+};
 const labels = {title:'Blueprint name',area:'Research area',query:'Default search',question:'Research question',who:'Who / population / species',what:'What / mechanism / intervention',where:'Where / tissue / cell state',when:'When / time horizon',why:'Why / causal hypothesis',how:'How / computational approach',falsifier:'What would disprove the hypothesis?',desired_changes:'Desired changes / competing objectives'};
 const busy = new Set(['queued','running']);
 let refreshing = false;
@@ -38,6 +48,7 @@ function safeLink(title, url) {
 }
 function badge(text, cls = '') { return el('span', text, `tag ${cls}`); }
 
+// @test-export:progress:start
 function renderProgress() {
   const container = $('#progress-records');
   container.replaceChildren();
@@ -108,6 +119,7 @@ async function refreshProgress() {
     throw error;
   }
 }
+// @test-export:progress:end
 function notice(message, error = false) { $('#notice').textContent = message; $('#notice').hidden = false; $('#notice').className = error ? 'error' : ''; }
 function task(fn) { return async (event) => { try { await fn(event); } catch (error) { notice(error.message, true); } }; }
 async function api(path, data) {
@@ -119,45 +131,77 @@ async function api(path, data) {
 function current() { return workspace.blueprints.find(b => b.id === selected); }
 let foundationModelState = null;
 let virtualCellAdapterState = null;
+let modelsRequestGeneration = 0;
+let modelsLoading = false;
+let modelsError = null;
+let modelsProviderStatusDirty = true;
+// @test-export:models:start
+function renderModelsProviderStatus() {
+  const providerStrip = $('#models-provider-status');
+  if (!providerStrip) return;
+  providerStrip.replaceChildren();
+  const state = foundationModelState;
+  const adapterState = virtualCellAdapterState;
+  if (!state) return;
+  const seenEnvVars = new Set();
+  for (const info of Object.values(state.provider_readiness || {})) {
+    seenEnvVars.add(info.env_var);
+    const label = info.configured ? `${info.env_var}: configured (not verified)` : `${info.env_var}: not set`;
+    providerStrip.append(badge(label, info.configured ? 'partial' : ''));
+  }
+  for (const [envVar, info] of Object.entries(adapterState?.env_readiness || {})) {
+    if (seenEnvVars.has(envVar)) continue;
+    seenEnvVars.add(envVar);
+    const label = info.configured ? `${envVar}: configured (not verified)` : `${envVar}: not set`;
+    providerStrip.append(badge(label, info.configured ? 'partial' : ''));
+  }
+}
 function renderFoundationModels() {
   const container = $('#models-records');
   if (!container) return;
   container.replaceChildren();
+  const filterStatus = $('#models-filter-status');
+  if (modelsLoading) {
+    if (modelsProviderStatusDirty) { renderModelsProviderStatus(); modelsProviderStatusDirty = false; }
+    if (filterStatus) filterStatus.textContent = '';
+    container.append(el('p', 'Loading cataloged models…', 'empty'));
+    return;
+  }
+  if (modelsError) {
+    renderModelsProviderStatus();
+    modelsProviderStatusDirty = false;
+    if (filterStatus) filterStatus.textContent = '';
+    if ($('#models-count')) $('#models-count').textContent = '';
+    container.append(el('p', `Foundation model catalog could not be loaded: ${modelsError}`, 'empty'));
+    return;
+  }
   const state = foundationModelState;
   const adapterState = virtualCellAdapterState;
-  const providerStrip = $('#models-provider-status');
   if (!state) {
-    if (providerStrip) providerStrip.replaceChildren();
+    if (modelsProviderStatusDirty) { renderModelsProviderStatus(); modelsProviderStatusDirty = false; }
+    if (filterStatus) filterStatus.textContent = '';
     container.append(el('p', 'Open Models & tools or click Refresh models to load the read-only catalog.', 'empty'));
     return;
   }
   if ($('#models-boundary') && state.epistemic_boundary) {
     $('#models-boundary').textContent = `${state.epistemic_boundary} (confirmatory_claim_allowed=false; clinical_or_cosmetic_intervention_authorized=false; scientific_review=${state.scientific_review}).`;
   }
-  if (providerStrip) {
-    providerStrip.replaceChildren();
-    const seenEnvVars = new Set();
-    for (const info of Object.values(state.provider_readiness || {})) {
-      seenEnvVars.add(info.env_var);
-      const label = info.configured ? `${info.env_var}: configured (not verified)` : `${info.env_var}: not set`;
-      providerStrip.append(badge(label, info.configured ? 'partial' : ''));
-    }
-    for (const [envVar, info] of Object.entries(adapterState?.env_readiness || {})) {
-      if (seenEnvVars.has(envVar)) continue;
-      seenEnvVars.add(envVar);
-      const label = info.configured ? `${envVar}: configured (not verified)` : `${envVar}: not set`;
-      providerStrip.append(badge(label, info.configured ? 'partial' : ''));
-    }
+  if (modelsProviderStatusDirty) {
+    renderModelsProviderStatus();
+    modelsProviderStatusDirty = false;
   }
   const area = $('#models-area')?.value || '';
   const repo = $('#models-repo')?.value || '';
   const category = $('#models-category')?.value || '';
-  const models = (state.models || []).filter(model =>
+  const allModels = state.models || [];
+  const totalCount = state.total_count ?? allModels.length;
+  const models = allModels.filter(model =>
     (!area || (model.research_desk_areas || []).includes(area))
     && (!repo || (model.target_portfolio_repos || []).includes(repo))
     && (!category || model.category === category)
   );
-  if ($('#models-count')) $('#models-count').textContent = state.total_count ? String(state.total_count) : '';
+  if ($('#models-count')) $('#models-count').textContent = totalCount ? String(totalCount) : '';
+  if (filterStatus) filterStatus.textContent = `${models.length} of ${totalCount} models`;
   if (!models.length) {
     container.append(el('p', 'No cataloged models match the current area, repo, or category filters.', 'empty'));
     return;
@@ -166,13 +210,19 @@ function renderFoundationModels() {
   for (const model of models) {
     const card = el('article', null, 'model-bench-card');
     const heading = el('div', null, 'model-bench-card-heading');
-    const statusCls = model.integration_status === 'live_cli_adapter' ? 'complete' : 'partial';
-    heading.append(el('h3', model.name), badge(model.integration_status.replaceAll('_', ' '), statusCls));
+    const adapter = adapterByModel[model.id];
+    const isLiveCli = model.integration_status === 'live_cli_adapter';
+    const statusCls = isLiveCli ? 'complete' : 'partial';
+    const statusLabel = isLiveCli
+      ? 'live cli adapter'
+      : (adapter && model.integration_status === 'cataloged_link_and_route_only')
+        ? 'opt-in adapter schema'
+        : model.integration_status.replaceAll('_', ' ');
+    heading.append(el('h3', model.name), badge(statusLabel, statusCls));
     const tags = el('div', null, 'status-strip');
     tags.append(badge(model.evidence_tier_ceiling, 'unreviewed'), badge(model.category.replaceAll('_', ' ')));
     if (model.license_review_required) tags.append(badge('License review required', 'web'));
-    const adapter = adapterByModel[model.id];
-    if (adapter) tags.append(badge(`adapter: ${adapter.adapter_id}`, 'partial'));
+    if (adapter) tags.append(badge(`adapter: ${adapter.adapter_id}`, isLiveCli ? 'complete' : 'partial'));
     card.append(heading, tags);
     card.append(el('p', `${model.organization} · ${model.upstream_id} · ${model.modality.replaceAll('_', ' ')}`, 'model-bench-id'));
     card.append(el('p', model.architecture));
@@ -185,7 +235,16 @@ function renderFoundationModels() {
         card.append(el('p', `Dry-run fixture(s): ${adapter.dry_run_fixtures.join(', ')}`, 'boundary'));
       }
       if (Array.isArray(adapter.cli_commands) && adapter.cli_commands.length) {
-        card.append(el('p', `Opt-in CLI: ${adapter.cli_commands.join(' | ')}`, 'boundary'));
+        const cliWrap = el('div', null, 'model-cli-list');
+        cliWrap.append(el('span', 'Opt-in CLI:', 'boundary'));
+        const list = el('ul', null, 'model-cli-commands');
+        for (const cmd of adapter.cli_commands) {
+          const item = el('li');
+          item.append(el('code', cmd));
+          list.append(item);
+        }
+        cliWrap.append(list);
+        card.append(cliWrap);
       }
     }
     card.append(el('p', `Research areas: ${(model.research_desk_areas || []).join(', ')} · Repos: ${(model.target_portfolio_repos || []).join(', ')}`, 'boundary'));
@@ -204,15 +263,26 @@ function renderFoundationModels() {
   }
 }
 async function refreshFoundationModels() {
+  const generation = ++modelsRequestGeneration;
   const button = $('#refresh-models');
   if (button) button.disabled = true;
+  modelsLoading = true;
+  modelsError = null;
+  foundationModelState = null;
+  virtualCellAdapterState = null;
+  modelsProviderStatusDirty = true;
+  renderFoundationModels();
   try {
+    let adapterError = null;
     const [result, adaptersResult] = await Promise.all([
       api('/api/foundation-models'),
-      api('/api/virtual-cell-adapters').catch(() => null),
+      api('/api/virtual-cell-adapters').catch(error => { adapterError = error; return null; }),
     ]);
+    if (generation !== modelsRequestGeneration) return;
+    modelsLoading = false;
     foundationModelState = result;
     virtualCellAdapterState = adaptersResult;
+    modelsProviderStatusDirty = true;
     const areaSelect = $('#models-area');
     const repoSelect = $('#models-repo');
     if (areaSelect) {
@@ -227,11 +297,24 @@ async function refreshFoundationModels() {
       for (const repo of result.available_repos || []) repoSelect.append(new Option(repo, repo));
       repoSelect.value = [...repoSelect.options].some(o => o.value === prev) ? prev : '';
     }
+    if (adapterError) {
+      notice(`Virtual-cell adapter metadata could not be loaded: ${adapterError.message || 'request failed'}`, true);
+    }
     renderFoundationModels();
+  } catch (error) {
+    if (generation !== modelsRequestGeneration) return;
+    modelsLoading = false;
+    foundationModelState = null;
+    virtualCellAdapterState = null;
+    modelsProviderStatusDirty = true;
+    modelsError = error?.message || 'Request failed';
+    renderFoundationModels();
+    throw error;
   } finally {
-    if (button) button.disabled = false;
+    if (button && generation === modelsRequestGeneration) button.disabled = false;
   }
 }
+// @test-export:models:end
 const researchTemplates = {
   question: {question:'',scope:'Species or model, exact source groups, and observed interval.',claim_boundary:'What this question could and could not establish.',hypotheses:[{id:'h1',prediction:'Prediction that would favor the first explanation.',falsifier:'Observation that would count against it.'},{id:'h2',prediction:'A different measurable prediction for a competing explanation.',falsifier:'Observation that would count against it.'}],source_refs:[]},
   dataset_card: {citation:'',source_url:'',access_status:'public_open',license:'',scope:'Data provenance and intended comparison.',species_or_model:'',stage_or_interval:'',data_granularity:'unknown',files:[{path:'replace-with-exact-relative-filename.csv',format:'csv',sha256:null,rows:null}],unit_hierarchy:[{level:'replace-with-source-unit-level',kind:'donor, embryo, culture, or source-defined group',source_field:'exact source column or not reported',identity_status:'not_reported'}],independent_unit_level:'not_reported',observed_quantities:[],groups:[],missingness:'Describe source-reported missingness or state not reported.',exclusions:'Describe recorded exclusions or state not reported.'},
@@ -250,8 +333,38 @@ function switchTab(tab) {
   $$('.view').forEach(view => { view.hidden = view.id !== tab; });
   $$('[data-tab]').forEach(button => { button.classList.toggle('active', button.dataset.tab === tab); button.setAttribute('aria-current',button.dataset.tab === tab ? 'page' : 'false'); });
 }
+function updateResearchRevisionBanner(labelText = '') {
+  const banner = $('#research-revision-banner');
+  const label = $('#research-revision-label');
+  const form = $('#research-record-form');
+  if (!banner || !form) return;
+  const familyId = form.elements.family_id?.value || '';
+  if (!familyId) {
+    banner.hidden = true;
+    if (label) label.textContent = '';
+    return;
+  }
+  const target = labelText || form.elements.title?.value || form.elements.supersedes_revision_id?.value || familyId;
+  if (label) label.textContent = `Drafting next revision of ${target}`;
+  banner.hidden = false;
+}
+function clearResearchRevision(resetType = false) {
+  const form = $('#research-record-form');
+  if (!form) return;
+  form.elements.family_id.value = '';
+  form.elements.supersedes_revision_id.value = '';
+  if (resetType) {
+    form.reset();
+    form.elements.family_id.value = '';
+    form.elements.supersedes_revision_id.value = '';
+    researchEditorType = 'question';
+    researchRecordTemplate();
+  }
+  updateResearchRevisionBanner();
+}
 function startFrozenRecord(type, content, title) {
   const form=$('#research-record-form');form.reset();form.elements.family_id.value='';form.elements.supersedes_revision_id.value='';
+  updateResearchRevisionBanner();
   form.elements.record_type.value=type;researchEditorType=type;form.elements.title.value=title;
   $('#research-record-content').value=JSON.stringify({...researchTemplates[type],...content},null,2);$('#research-record-content').placeholder='';
   switchTab('study-design');form.elements.title.focus();
@@ -308,6 +421,7 @@ function renderStudyRecords() {
       researchEditorType=record.record_type;
       form.elements.family_id.value=record.family_id;form.elements.supersedes_revision_id.value=record.revision_id;
       $('#research-record-content').value=JSON.stringify(record.content,null,2);$('#research-record-content').placeholder='';
+      updateResearchRevisionBanner(`${record.title} (revision ${record.revision_number})`);
       $('#research-record-type').focus();switchTab('study-design');
     });card.append(button);}
     container.append(card);
@@ -609,14 +723,19 @@ function renderModelBench() {
       const matrixContainer = el('div',null,'model-bench-sweep-matrix');
       const drawMatrix = () => {
         const filtered=designSummaries.filter(item=>(item.monitor_fault_profile || 'not reported')===faultSelect.value&&(item.event_timing_profile || 'not reported')===timingSelect.value);
+        if(!filtered.length){
+          matrixContainer.replaceChildren(el('p','No design-sweep cells match the selected monitor-fault and event-timing filters.','empty'));
+          return;
+        }
         const byCell=new Map(filtered.map(item=>[`${item.cadence_factor_requested}|${item.noise_multiplier_requested}`,item]));
         const cadences=[...new Set(filtered.map(item=>item.cadence_factor_requested))].sort((a,b)=>a-b);
         const noises=[...new Set(filtered.map(item=>item.noise_multiplier_requested))].sort((a,b)=>a-b);
-        const metric=metricSelect.value, values=filtered.map(item=>item[metric]).filter(value=>typeof value==='number'&&Number.isFinite(value));
+        const metric=metricSelect.value, meta=sweepMetricMeta[metric]||{estimableCount:'prospective_forecast_estimable_replicates',polarity:'lower_is_better'};
+        const values=filtered.map(item=>item[metric]).filter(value=>typeof value==='number'&&Number.isFinite(value));
         const low=values.length?Math.min(...values):0, high=values.length?Math.max(...values):0;
         const table=el('table',null,'model-bench-sweep-table'), header=el('tr');header.append(el('th','Cadence × baseline step'));
         noises.forEach(noise=>header.append(el('th',`${modelNumber(noise)}× noise`)));table.append(header);
-        for(const cadence of cadences){const row=el('tr');row.append(el('th',`${modelNumber(cadence)}× cadence · step ${modelNumber(filtered.find(item=>item.cadence_factor_requested===cadence)?.actual_output_step)}`));for(const noise of noises){const item=byCell.get(`${cadence}|${noise}`),cell=el('td');if(!item){cell.textContent='—';}else{const value=item[metric];cell.textContent=`${modelNumber(value)}\n${item.prospective_forecast_estimable_replicates ?? item.cross_replicate_holdout_estimable_replicates ?? item.temporal_holdout_estimable_replicates ?? '—'} / ${item.replicates ?? '—'} estimable`;if(typeof value==='number'&&Number.isFinite(value)){const t=high===low?0.5:(value-low)/(high-low);cell.style.backgroundColor=`hsl(${125-115*t} 36% 91%)`;}}row.append(cell);}table.append(row);}
+        for(const cadence of cadences){const row=el('tr');row.append(el('th',`${modelNumber(cadence)}× cadence · step ${modelNumber(filtered.find(item=>item.cadence_factor_requested===cadence)?.actual_output_step)}`));for(const noise of noises){const item=byCell.get(`${cadence}|${noise}`),cell=el('td');if(!item){cell.textContent='—';}else{const value=item[metric];const estimable=item[meta.estimableCount]??item.prospective_forecast_estimable_replicates??item.cross_replicate_holdout_estimable_replicates??item.temporal_holdout_estimable_replicates??'—';cell.textContent=`${modelNumber(value)}\n${estimable} / ${item.replicates ?? '—'} estimable`;if(typeof value==='number'&&Number.isFinite(value)){const t=high===low?0.5:(value-low)/(high-low);cell.style.backgroundColor=meta.polarity==='neutral'?`hsl(205 ${Math.round(18+30*t)}% ${Math.round(95-12*t)}%)`:`hsl(${125-115*t} 36% 91%)`;}}row.append(cell);}table.append(row);}
         matrixContainer.replaceChildren(table);
       };
       for(const select of [faultSelect,timingSelect,metricSelect])select.addEventListener('change',drawMatrix);
@@ -842,7 +961,7 @@ function renderExperiments(records = experimentRecords) {
       const current=study.current_analysis_by_kind || {};
       for (const run of study.analysis_history) {
         const row=el('section',null,'experiment-analysis-run');
-        row.append(el('div',null,`${run.kind.replaceAll('_',' ')} · ${run.registered_utc}`),badge(run.status,run.status === 'receipt_verified' ? 'complete' : 'unreviewed'),el('small',`Bundle ${run.bundle_id}`));
+        row.append(el('div',`${run.kind.replaceAll('_',' ')} · ${run.registered_utc}`),badge(run.status,run.status === 'receipt_verified' ? 'complete' : 'unreviewed'),el('small',`Bundle ${run.bundle_id}`));
         if (current[run.kind] === run.bundle_id) row.append(badge('Current','complete'));
         const outputs=el('div',null,'row experiment-analysis-outputs');
         const artifactById=new Map((study.artifacts || []).map(artifact=>[artifact.id,artifact]));
@@ -1131,6 +1250,16 @@ async function loadRunPage(page = runPage) {
   runPage = page; historyRuns = result.runs; historyTotal = result.total;
   renderRuns();
 }
+function setConnectionState(text, connected = true) {
+  const conn = $('#connection');
+  if (conn) conn.textContent = text;
+  const dot = $('.status-dot');
+  if (dot) dot.classList.toggle('disconnected', !connected);
+}
+function updateConnectionFromWorkspace() {
+  const active = (workspace?.runs || []).filter(r => busy.has(r.status));
+  setConnectionState(active.length ? `${active.length} active run${active.length === 1 ? '' : 's'}` : 'Ready', true);
+}
 async function renderArea() {
   areaNavigation(); const b = current();
   $('#model-bench-tab').hidden = selected !== 'ectogenesis';
@@ -1140,19 +1269,24 @@ async function renderArea() {
   $('#reference-visual').replaceChildren(el('span','No structure selected'));
   $('#run-detail').replaceChildren(); $('#notice').hidden = true;
   selectedCampaignId = null; $('#link-campaign').checked = false;
+  clearResearchRevision(true);
+  const bpSelect = $('#bioprint-blueprint');
+  if (bpSelect && [...bpSelect.options].some(o => o.value === selected) && bpSelect.value !== selected) {
+    bpSelect.value = selected;
+    invalidateReview();
+  }
   renderBlueprint(); renderFindings(); renderNotes(); renderCampaign(); await loadRunPage(0); await renderResults();
   if(activeTab==='study-design')await loadResearchRecords(0);
   if (selected === 'ectogenesis' && activeTab === 'model-bench') {
     renderModelBench();
     await refreshModelBench();
   }
-  if (!experimentRecords.length) await refreshExperiments();
-  if (progressRecords === null) await refreshProgress();
+  if (!experimentRecords.length) await refreshExperiments().catch(error => notice(error.message, true));
+  if (progressRecords === null) await refreshProgress().catch(error => notice(error.message, true));
 }
 async function refresh() {
   workspace = await api('/api/state');
-  const active = workspace.runs.filter(r => busy.has(r.status));
-  $('#connection').textContent = active.length ? `${active.length} active run${active.length === 1 ? '' : 's'}` : 'Ready';
+  updateConnectionFromWorkspace();
   renderNotes(); renderCampaignRuns(); await loadRunPage(runPage); await renderResults();
 }
 async function submitJob(params) {
@@ -1214,9 +1348,19 @@ const evidenceRecordFields = [
 ];
 function renderEvidenceRecords(records=[]) {
   const container=$('#campaign-evidence-records');container.replaceChildren();
-  const heading=el('div',null,'evidence-record-heading');heading.append(el('h3','Source-linked observations'),el('p','Keep each source, species, stage, outcome, comparator, reported sample size and independent unit as its own record. Values remain source-reported; this form does not combine them.','boundary'));
-  const add=el('button','Add source observation');add.type='button';add.addEventListener('click',()=>renderEvidenceRecords([...collectCampaignEvidenceRecords(),{}]));heading.append(add);container.append(heading);
   const axes=workspace.campaign_frameworks?.[selected] || [];
+  const heading=el('div',null,'evidence-record-heading');heading.append(el('h3','Source-linked observations'),el('p','Keep each source, species, stage, outcome, comparator, reported sample size and independent unit as its own record. Values remain source-reported; this form does not combine them.','boundary'));
+  const add=el('button','Add source observation');add.type='button';
+  if (!axes.length) {
+    add.disabled = true;
+    heading.append(add);
+    container.append(heading);
+    container.append(el('p','Source observations require configured evidence axes for this research area.','boundary'));
+  } else {
+    add.addEventListener('click',()=>renderEvidenceRecords([...collectCampaignEvidenceRecords(),{}]));
+    heading.append(add);
+    container.append(heading);
+  }
   for(const record of records){
     const fieldset=el('fieldset',null,'evidence-record');fieldset.dataset.recordId=record.record_id || '';
     const legend=el('legend','Source observation');fieldset.append(legend);
@@ -1307,14 +1451,20 @@ $$('[data-tab]').forEach(button => button.addEventListener('click',task(async ()
   if (button.dataset.tab === 'study-design') await loadResearchRecords(0);
 })));
 $('#research-record-type').addEventListener('change',event=>{
-  if($('#research-record-content').value.trim()&&!window.confirm('Discard the current structured content and load the selected template?')){
+  const defaultTemplate=JSON.stringify(researchTemplates[researchEditorType],null,2).trim();
+  const currentContent=$('#research-record-content').value.trim();
+  const hasEdits=Boolean(currentContent)&&currentContent!==defaultTemplate;
+  if(hasEdits&&!window.confirm('Discard the current structured content and load the selected template?')){
     event.currentTarget.value=researchEditorType;return;
   }
+  clearResearchRevision();
   researchEditorType=event.currentTarget.value;researchRecordTemplate();
 });
 $('#research-record-new').addEventListener('click',()=>{
-  const form=$('#research-record-form');form.reset();form.elements.family_id.value='';form.elements.supersedes_revision_id.value='';
-  researchEditorType='question';researchRecordTemplate();form.elements.title.focus();
+  clearResearchRevision(true);$('#research-record-form').elements.title.focus();
+});
+if($('#research-revision-cancel'))$('#research-revision-cancel').addEventListener('click',()=>{
+  clearResearchRevision(true);$('#research-record-type').focus();
 });
 $('#research-record-form').addEventListener('submit',task(async event=>{
   event.preventDefault();const form=event.currentTarget,blueprintAtStart=selected;
@@ -1324,7 +1474,7 @@ $('#research-record-form').addEventListener('submit',task(async event=>{
   if(selected!==blueprintAtStart)return;
   workspace.research_record_counts=workspace.research_record_counts||{};
   workspace.research_record_counts[selected]=(workspace.research_record_counts[selected]||0)+1;
-  form.reset();form.elements.family_id.value='';form.elements.supersedes_revision_id.value='';researchEditorType='question';researchRecordTemplate();
+  clearResearchRevision(true);
   await loadResearchRecords(0);notice(`${saved.record_type.replaceAll('_',' ')} revision ${saved.revision_number} saved with SHA-256 ${saved.content_sha256}.`);
 }));
 $('#source-filter').addEventListener('change',renderRecords); $('#record-filter').addEventListener('input',renderRecords);
@@ -1390,23 +1540,18 @@ $('#export').addEventListener('click',task(async () => {
 
 async function init() {
   const progressLoad = refreshProgress().catch(error => notice(error.message,true));
-  workspace = await api('/api/state');
+  try {
+    initialWorkspacePromise = api('/api/state');
+    workspace = await initialWorkspacePromise;
+  } catch (error) {
+    setConnectionState('Disconnected', false);
+    throw error;
+  }
   researchRecordTemplate();
   if (!workspace.blueprints.some(b => b.id === selected)) selected = workspace.blueprints[0].id;
-  $('#compute-status').textContent = workspace.rdkit_available ? 'RDKit available · CPU' : 'RDKit unavailable';
-  for (const provider of workspace.providers) {
-    const label = el('label'), input = el('input'); input.type = 'checkbox'; input.value = provider.id;
-    input.checked = ['pubmed','europepmc','trials'].includes(provider.id);
-    input.disabled = provider.key_required && !provider.key_configured;
-    label.append(input,document.createTextNode(provider.name));
-    if (provider.key_configured) label.append(el('small','key set'));
-    if (input.disabled) label.append(el('small','key missing'));
-    $('#providers').append(label);
-  }
-  await progressLoad;
-  await renderArea(); $('#connection').textContent = 'Ready';
+  updateConnectionFromWorkspace();
   setInterval(task(async () => {
-    if (refreshing || !workspace.runs.some(r => busy.has(r.status))) return;
+    if (refreshing || !workspace?.runs?.some(r => busy.has(r.status))) return;
     refreshing = true;
     try {
       const previous = new Set(workspace.runs.filter(r => busy.has(r.status)).map(r => r.id));
@@ -1425,8 +1570,23 @@ async function init() {
       }
     } finally { refreshing = false; }
   }),2000);
+  $('#compute-status').textContent = workspace.rdkit_available ? 'RDKit available · CPU' : 'RDKit unavailable';
+  for (const provider of workspace.providers) {
+    const label = el('label'), input = el('input'); input.type = 'checkbox'; input.value = provider.id;
+    input.checked = ['pubmed','europepmc','trials'].includes(provider.id);
+    input.disabled = provider.key_required && !provider.key_configured;
+    label.append(input,document.createTextNode(provider.name));
+    if (provider.key_configured) label.append(el('small','key set'));
+    if (input.disabled) label.append(el('small','key missing'));
+    $('#providers').append(label);
+  }
+  await progressLoad;
+  await renderArea();
 }
-init().catch(error => notice(error.message,true));
+init().catch(error => {
+  if (!workspace) setConnectionState('Disconnected', false);
+  notice(error.message,true);
+});
 
 // Bioprinting exchange panel (Phases F/G): preview-first local file exchange.
 (() => {
@@ -1435,50 +1595,79 @@ init().catch(error => notice(error.message,true));
   const applyButton = document.getElementById('bioprint-apply');
   const exportButton = document.getElementById('bioprint-export');
   const status = document.getElementById('bioprint-status');
+  const querySelect = document.getElementById('bioprint-query');
+  const blueprintSelect = document.getElementById('bioprint-blueprint');
+  const submitQueryButton = document.getElementById('bioprint-submit-query');
   if (file === null || previewButton === null) return;
   let pending = null;
   let generation = 0, applying = false;
   let review = null;
   const selection = document.getElementById('bioprint-selection');
+  const show = value => { status.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
+  invalidateReview = () => {
+    review = null;
+    if (submitQueryButton) submitQueryButton.disabled = true;
+  };
+  file.addEventListener('change', () => {
+    ++generation;
+    pending = null;
+    applyButton.disabled = true;
+  });
+  if (querySelect) querySelect.addEventListener('change', invalidateReview);
+  if (blueprintSelect) blueprintSelect.addEventListener('change', invalidateReview);
   const refreshSelection = async () => {
     const response = await fetch('/api/bioprint/state');
     if (!response.ok) throw new Error('Could not load exchange records');
     const state = await response.json();
     selection.replaceChildren();
+    let hasArtifacts = false;
     for (const [key, group] of Object.entries({ hypothesisIds: 'hypotheses', queryIds: 'queries', modelRunIds: 'modelRuns', evidenceIds: 'evidence', artifactIds: 'artifacts' })) {
       for (const record of state[group] || []) {
         const label = document.createElement('label'), input = document.createElement('input');
         input.type = 'checkbox'; input.dataset.selection = key; input.value = record.id;
-        input.checked = group !== 'artifacts';
+        if (group === 'artifacts') {
+          input.checked = false;
+          input.disabled = true;
+          hasArtifacts = true;
+        } else {
+          input.checked = true;
+        }
         label.append(input, document.createTextNode(` ${group}: ${record.id}`));
         selection.append(label);
       }
     }
-    const queries = document.getElementById('bioprint-query');
-    queries.replaceChildren();
-    for (const query of state.queries || []) {
-      const option = document.createElement('option'); option.value = query.id; option.textContent = `${query.id}: ${query.query}`; queries.append(option);
+    if (hasArtifacts) {
+      selection.append(el('p', 'Desk does not store raw artifact bytes; artifact entries are listed for reference only.', 'boundary'));
     }
-    const blueprints = document.getElementById('bioprint-blueprint');
-    if (blueprints) {
-      blueprints.replaceChildren();
-      const deskState = await (await fetch('/api/state')).json();
+    querySelect.replaceChildren();
+    for (const query of state.queries || []) {
+      const option = document.createElement('option'); option.value = query.id; option.textContent = `${query.id}: ${query.query}`; querySelect.append(option);
+    }
+    invalidateReview();
+    if (blueprintSelect) {
+      const previous = blueprintSelect.value;
+      blueprintSelect.replaceChildren();
+      const deskState = workspace?.blueprints
+        ? workspace
+        : await (initialWorkspacePromise || api('/api/state'));
       for (const item of deskState.blueprints || []) {
-        const option = document.createElement('option'); option.value = item.id; option.textContent = `${item.id}: ${item.title}`; blueprints.append(option);
+        const option = document.createElement('option'); option.value = item.id; option.textContent = `${item.id}: ${item.title}`; blueprintSelect.append(option);
       }
+      const available = [...blueprintSelect.options].map(o => o.value);
+      if (available.includes(selected)) blueprintSelect.value = selected;
+      else if (available.includes(previous)) blueprintSelect.value = previous;
     }
   };
   document.getElementById('bioprint-refresh').addEventListener('click', () => refreshSelection().catch(error => show(String(error))));
-  const show = value => { status.textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
   previewButton.addEventListener('click', async () => {
     if (applying) return;
     const operation = ++generation;
     pending = null; applyButton.disabled = true;
-    const selected = file.files && file.files[0];
-    if (!selected) { show('Select a bundle file first.'); return; }
+    const chosen = file.files && file.files[0];
+    if (!chosen) { show('Select a bundle file first.'); return; }
     try {
-      if (selected.size > 5 * 1024 * 1024) throw new Error('Exchange manifest exceeds 5 MiB');
-      const bundle = JSON.parse(await selected.text());
+      if (chosen.size > 5 * 1024 * 1024) throw new Error('Exchange manifest exceeds 5 MiB');
+      const bundle = JSON.parse(await chosen.text());
       if (operation !== generation) return;
       const response = await fetch('/api/bioprint/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bundle) });
       const preview = await response.json();
@@ -1503,10 +1692,16 @@ init().catch(error => notice(error.message,true));
   });
   exportButton.addEventListener('click', async () => {
     try {
-      const selected = {};
-      for (const input of selection.querySelectorAll('input:checked')) (selected[input.dataset.selection] ||= []).push(input.value);
-      selected.deskRunIds = document.getElementById('bioprint-run-ids').value.split(',').map(id => id.trim()).filter(Boolean);
-      const response = await fetch('/api/bioprint/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(selected) });
+      const payload = {};
+      for (const input of selection.querySelectorAll('input:checked')) (payload[input.dataset.selection] ||= []).push(input.value);
+      const runIds = document.getElementById('bioprint-run-ids').value.split(',').map(id => id.trim()).filter(Boolean);
+      if (runIds.length) payload.deskRunIds = runIds;
+      const totalSelected = Object.values(payload).reduce((sum, items) => sum + items.length, 0);
+      if (!totalSelected) {
+        show('Select at least one exchange record or enter at least one Desk run ID before exporting.');
+        return;
+      }
+      const response = await fetch('/api/bioprint/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       if (!response.ok) throw new Error((await response.json()).error || 'Export failed');
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'bioprint-results.zip'; anchor.click();
@@ -1515,21 +1710,28 @@ init().catch(error => notice(error.message,true));
     } catch (error) { show(String(error)); }
   });
   document.getElementById('bioprint-review-query').addEventListener('click', async () => {
-    review = null; document.getElementById('bioprint-submit-query').disabled = true;
+    invalidateReview();
     try {
-      const response = await fetch('/api/bioprint/review-query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ queryId: document.getElementById('bioprint-query').value, blueprintId: document.getElementById('bioprint-blueprint').value }) });
+      const blueprintId = blueprintSelect.value;
+      const response = await fetch('/api/bioprint/review-query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ queryId: querySelect.value, blueprintId }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      review = { queryId: result.queryId, blueprintId: document.getElementById('bioprint-blueprint').value, reviewToken: result.reviewToken, confirmed: true };
-      show(result); document.getElementById('bioprint-submit-query').disabled = false;
+      review = { queryId: result.queryId, blueprintId, reviewToken: result.reviewToken, confirmed: true };
+      show(result); submitQueryButton.disabled = false;
     } catch (error) { show(String(error)); }
   });
-  document.getElementById('bioprint-submit-query').addEventListener('click', async () => {
+  submitQueryButton.addEventListener('click', async () => {
     if (!review) return;
-    const request = review; review = null; document.getElementById('bioprint-submit-query').disabled = true;
+    const request = review; invalidateReview();
     try {
       const response = await fetch('/api/bioprint/submit-query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) });
-      show(await response.json());
+      const result = await response.json();
+      if (!response.ok) {
+        show(result.error || `Query submission failed (${response.status})`);
+        return;
+      }
+      show(result);
+      await refresh().catch(() => {});
     } catch (error) { show(`Submission outcome unknown; do not automatically retry: ${error}`); }
   });
   refreshSelection().catch(error => show(String(error)));

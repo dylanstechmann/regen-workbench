@@ -7,7 +7,7 @@
   "hardware_baseline": {
     "assumed_ram_gb": 64,
     "assumed_vram_gb": 16,
-    "notes": "16 GB VRAM fits quantized or compact local inference (e.g. CellGemma E4B quantized/SGLang, SE-600M, Tx1-70M/1B, C2S-Scale 1B/2B, modest LUNA ROIs); larger checkpoints or multi-chain co-folding offload to opt-in hosted APIs (NVIDIA NIM, JapanFold, OMTX watch) or manual cloud GPUs."
+    "notes": "16 GB VRAM fits quantized or compact local inference (e.g. CellGemma E4B quantized/SGLang, SE-600M, Tx1-70M/1B, C2S-Scale 1B/2B, modest LUNA ROIs); larger checkpoints or multi-chain co-folding offload to verified vendor APIs (nvidia-openfold3, nvidia-boltz2, japanfold-openfold3) or custom opt-in endpoint wire contracts (cellgemma-e4b, arc-*, tahoe-x1, luna-epfl, c2s-scale, omtx-hosted-bio) or manual cloud GPUs."
   },
   "models": [
     {
@@ -16,7 +16,7 @@
       "cli_entrypoint": "regen cellgemma",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Primary virtual-cell perturbation screen across regenerative medicine/anti-aging (regen-workbench, geroscience-compound-atlas, base-editing-evidence), bioprinting tissue maturation (bioprinting-workbench), and cosmetic/miniorgan targets (anagen hair follicle, iris-color-without-contacts iris stroma/RPE, regen-workbench dental gingiva/PDL/tooth).",
+      "domain_notes": "Primary virtual-cell perturbation screen across regenerative medicine/anti-aging (regen-workbench, geroscience-compound-atlas, base-editing-evidence), bioprinting tissue maturation (bioprinting-workbench), and cosmetic/miniorgan targets (anagen hair follicle, iris-color-without-contacts iris stroma/RPE, regen-workbench dental gingiva/PDL/tooth). Uses a custom opt-in endpoint wire contract via regen cellgemma (not a verified hosted vendor API).",
       "env_vars": [
         "CELLGEMMA_ENDPOINT_URL",
         "NVIDIA_API_KEY",
@@ -71,14 +71,17 @@
     {
       "architecture": "Cell-set perturbation transition model (ST-Tahoe) predicting post-perturbation single-cell state distributions across CRISPR and small-molecule chemical perturbations",
       "category": "virtual_cell_foundation_model",
-      "cli_entrypoint": null,
+      "cli_entrypoint": "regen vc predict --adapter arc-state-st",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Cataloged for cell-set chemical and CRISPR perturbation transition hypotheses across geroscience compounds, base-editing target checks, dental/gingival screens, and cosmetic follicle/iris cellular state transitions.",
-      "env_vars": [],
+      "domain_notes": "Cataloged for cell-set chemical and CRISPR perturbation transition hypotheses across geroscience compounds, base-editing target checks, dental/gingival screens, and cosmetic follicle/iris cellular state transitions. Uses a custom opt-in endpoint wire contract via regen vc predict --adapter arc-state-st (not a verified hosted vendor API).",
+      "env_vars": [
+        "ARC_STATE_ENDPOINT_URL",
+        "NVIDIA_API_KEY"
+      ],
       "evidence_tier_ceiling": "in_silico_or_synthetic_only",
       "id": "arc-state-st",
-      "integration_status": "cataloged_link_and_route_only",
+      "integration_status": "request_schema_ready_opt_in_endpoint",
       "license": "Arc Research Institute State Model Non-Commercial License (review required)",
       "license_review_required": true,
       "local_16gb_vram_fit": "tight_inference_only_or_cloud_gpu",
@@ -119,14 +122,17 @@
     {
       "architecture": "Batch-corrected unperturbed single-cell embedding manifold model (SE-600M) projecting transcriptomic profiles into a shared representation space",
       "category": "virtual_cell_foundation_model",
-      "cli_entrypoint": null,
+      "cli_entrypoint": "regen vc predict --adapter arc-state-se",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Cataloged for cross-donor tissue-identity mapping across gingival/PDL atlases, bioprinted organoid maturation, hair-follicle niches (anagen), and ocular/iris cell references without substituting for donor-grouped statistical baselines.",
-      "env_vars": [],
+      "domain_notes": "Cataloged for cross-donor tissue-identity mapping across gingival/PDL atlases, bioprinted organoid maturation, hair-follicle niches (anagen), and ocular/iris cell references without substituting for donor-grouped statistical baselines. Uses a custom opt-in endpoint wire contract via regen vc predict --adapter arc-state-se (not a verified hosted vendor API).",
+      "env_vars": [
+        "ARC_STATE_ENDPOINT_URL",
+        "NVIDIA_API_KEY"
+      ],
       "evidence_tier_ceiling": "in_silico_or_synthetic_only",
       "id": "arc-state-se",
-      "integration_status": "cataloged_link_and_route_only",
+      "integration_status": "request_schema_ready_opt_in_endpoint",
       "license": "Arc Research Institute State Model Non-Commercial License (review required)",
       "license_review_required": true,
       "local_16gb_vram_fit": "feasible_16gb_inference",
@@ -168,14 +174,16 @@
     {
       "architecture": "Tabular-attention encoder-decoder (Stack-Large-Aligned) enabling zero-shot in-context learning over cell-by-gene matrix chunks",
       "category": "virtual_cell_foundation_model",
-      "cli_entrypoint": null,
+      "cli_entrypoint": "regen vc predict --adapter arc-stack",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Cataloged for few-shot in-context single-cell matrix queries across reprogramming fate trajectories, organoid identity checks, periodontal/tooth niches, and hair-follicle microenvironments.",
-      "env_vars": [],
+      "domain_notes": "Cataloged for few-shot in-context single-cell matrix queries across reprogramming fate trajectories, organoid identity checks, periodontal/tooth niches, and hair-follicle microenvironments. Uses a custom opt-in endpoint wire contract via regen vc predict --adapter arc-stack (not a verified hosted vendor API).",
+      "env_vars": [
+        "ARC_STACK_ENDPOINT_URL"
+      ],
       "evidence_tier_ceiling": "in_silico_or_synthetic_only",
       "id": "arc-stack",
-      "integration_status": "cataloged_link_and_route_only",
+      "integration_status": "request_schema_ready_opt_in_endpoint",
       "license": "Arc Research Institute Stack Model Non-Commercial License (review required)",
       "license_review_required": true,
       "local_16gb_vram_fit": "cloud_gpu_recommended_for_large_chunks",
@@ -215,14 +223,17 @@
     {
       "architecture": "Single-cell transformer family (Tx1-70M, Tx1-1B, Tx1-3B) pretrained on Tahoe-100M (100M+ drug-perturbed single-cell profiles) for joint gene, cell, and compound representations",
       "category": "virtual_cell_foundation_model",
-      "cli_entrypoint": null,
+      "cli_entrypoint": "regen vc predict --adapter tahoe-x1",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Cataloged for drug-perturbation hypothesis generation linking geroscience-compound-atlas scaffold splits, nanomedicine cargo screening, dental inflammation panels, and topical/cosmetic compound screening in anagen and iris-color-without-contacts.",
-      "env_vars": [],
+      "domain_notes": "Cataloged for drug-perturbation hypothesis generation linking geroscience-compound-atlas scaffold splits, nanomedicine cargo screening, dental inflammation panels, and topical/cosmetic compound screening in anagen and iris-color-without-contacts. Uses a custom opt-in endpoint wire contract via regen vc predict --adapter tahoe-x1 (not a verified hosted vendor API).",
+      "env_vars": [
+        "TAHOE_X1_ENDPOINT_URL",
+        "NVIDIA_API_KEY"
+      ],
       "evidence_tier_ceiling": "in_silico_or_synthetic_only",
       "id": "tahoe-x1",
-      "integration_status": "cataloged_link_and_route_only",
+      "integration_status": "request_schema_ready_opt_in_endpoint",
       "license": "Apache-2.0",
       "license_review_required": true,
       "local_16gb_vram_fit": "tx1_70m_1b_feasible_3b_quantized_or_cloud",
@@ -263,14 +274,16 @@
     {
       "architecture": "PyTorch diffusion + attention model reconstructing 2D/3D spatial tissue architecture from dissociated scRNA-seq conditioned on spatial priors (e.g. MERFISH)",
       "category": "virtual_cell_foundation_model",
-      "cli_entrypoint": null,
+      "cli_entrypoint": "regen vc predict --adapter luna",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Cataloged for spatial niche hypotheses in bioprinting-workbench vascularized constructs, organoids, organs, dental cementum-PDL-bone interfaces, and anagen hair-follicle dermal-papilla architecture.",
-      "env_vars": [],
+      "domain_notes": "Cataloged for spatial niche hypotheses in bioprinting-workbench vascularized constructs, organoids, organs, dental cementum-PDL-bone interfaces, and anagen hair-follicle dermal-papilla architecture. Uses a custom opt-in endpoint wire contract via regen vc predict --adapter luna (not a verified hosted vendor API).",
+      "env_vars": [
+        "LUNA_ENDPOINT_URL"
+      ],
       "evidence_tier_ceiling": "in_silico_or_synthetic_only",
       "id": "luna-epfl",
-      "integration_status": "cataloged_link_and_route_only",
+      "integration_status": "request_schema_ready_opt_in_endpoint",
       "license": "MIT (code) / verify specific weight card (e.g. CC BY-ND 4.0)",
       "license_review_required": true,
       "local_16gb_vram_fit": "feasible_16gb_for_modest_rois_or_cloud",
@@ -308,14 +321,16 @@
     {
       "architecture": "Rank-ordered 'cell sentence' transcriptomic LLM family (C2S-Scale-Gemma-2-2B / 27B, Pythia-1b-pt) trained on >57M cells plus biological text",
       "category": "virtual_cell_foundation_model",
-      "cli_entrypoint": null,
+      "cli_entrypoint": "regen vc predict --adapter c2s-scale",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Cataloged for natural-language-conditioned single-cell interpretation and perturbation hypothesis drafting across senescence, reprogramming, organoids, bioprinting, dental gingiva/PDL, and cosmetic hair/iris research tracks.",
-      "env_vars": [],
+      "domain_notes": "Cataloged for natural-language-conditioned single-cell interpretation and perturbation hypothesis drafting across senescence, reprogramming, organoids, bioprinting, dental gingiva/PDL, and cosmetic hair/iris research tracks. Uses a custom opt-in endpoint wire contract via regen vc predict --adapter c2s-scale (not a verified hosted vendor API).",
+      "env_vars": [
+        "C2S_SCALE_ENDPOINT_URL"
+      ],
       "evidence_tier_ceiling": "in_silico_or_synthetic_only",
       "id": "c2s-scale",
-      "integration_status": "cataloged_link_and_route_only",
+      "integration_status": "request_schema_ready_opt_in_endpoint",
       "license": "Apache-2.0 (code) / CC-BY-4.0 weights (+ Gemma Terms of Use)",
       "license_review_required": true,
       "local_16gb_vram_fit": "2b_pythia_1b_feasible_27b_cloud_only",
@@ -362,7 +377,7 @@
       "cli_entrypoint": "regen fold-nvidia",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Unified Desk visibility for existing opt-in hosted OpenFold3 CLI adapter; offloads large complex co-folding beyond 16 GB local VRAM across geroscience targets, base-editing enzymes, and cosmetic/dental receptor hypotheses.",
+      "domain_notes": "Unified Desk visibility for verified NVIDIA BioNeMo NIM vendor API via opt-in hosted OpenFold3 CLI adapter; offloads large complex co-folding beyond 16 GB local VRAM across geroscience targets, base-editing enzymes, and cosmetic/dental receptor hypotheses.",
       "env_vars": [
         "NVIDIA_API_KEY"
       ],
@@ -411,7 +426,7 @@
       "cli_entrypoint": "regen boltz2",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Unified Desk visibility for existing opt-in hosted Boltz-2 CLI adapter supporting ligand-binding structural hypotheses across geroscience compounds, nanomedicine payloads, dental/periodontal targets, and topical/ocular cosmetic ligands.",
+      "domain_notes": "Unified Desk visibility for verified NVIDIA BioNeMo NIM vendor API via opt-in hosted Boltz-2 CLI adapter supporting ligand-binding structural hypotheses across geroscience compounds, nanomedicine payloads, dental/periodontal targets, and topical/ocular cosmetic ligands.",
       "env_vars": [
         "NVIDIA_API_KEY"
       ],
@@ -457,7 +472,7 @@
       "cli_entrypoint": "regen fold-japanfold",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Unified Desk visibility for existing opt-in JapanFold polymer-folding CLI adapter covering nucleic-acid/protein complexes in genome-editing, bioprinting matrix proteins, organoids, and dental enamel/matrix proteins.",
+      "domain_notes": "Unified Desk visibility for verified JapanFold vendor API via opt-in polymer-folding CLI adapter covering nucleic-acid/protein complexes in genome-editing, bioprinting matrix proteins, organoids, and dental enamel/matrix proteins.",
       "env_vars": [
         "JAPANFOLD_API_KEY"
       ],
@@ -494,19 +509,19 @@
       ],
       "upstream_id": "openfold3",
       "urls": [
-        "https://japanfold.com/"
+        "https://japanfold.aiand.com/"
       ]
     },
     {
       "architecture": "Hosted OMTX bio API watch (omtx.ai: sequence-based ligand screening such as LULA plus potential future hosted CellGemma or structural endpoints configured via OMTX_API_KEY)",
       "category": "structural_or_hosted_provider",
-      "cli_entrypoint": "regen cellgemma",
+      "cli_entrypoint": "regen omtx",
       "clinical_or_cosmetic_intervention_authorized": false,
       "confirmatory_claim_allowed": false,
-      "domain_notes": "Tracks registered OMTX provider key readiness (environment presence only, never verified automatically) for future hosted virtual-cell or ligand-screening endpoints across geroscience, nanomedicine, dental, and cosmetic tracks.",
+      "domain_notes": "Tracks registered OMTX provider key readiness (environment presence only, never verified automatically) using a custom opt-in endpoint wire contract via regen omtx (not a verified vendor API) across geroscience, nanomedicine, dental, and cosmetic tracks.",
       "env_vars": [
         "OMTX_API_KEY",
-        "CELLGEMMA_ENDPOINT_URL"
+        "OMTX_ENDPOINT_URL"
       ],
       "evidence_tier_ceiling": "in_silico_or_synthetic_only",
       "id": "omtx-hosted-bio",

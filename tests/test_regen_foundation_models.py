@@ -93,13 +93,18 @@ class FoundationModelCatalogTests(unittest.TestCase):
             ["local_sglang", "nvidia_bionemo_nim_watch", "omtx_watch", "huggingface_weights"],
         )
         for mid in EXPECTED_VIRTUAL_CELL_IDS - {"cellgemma-e4b"}:
-            self.assertEqual(by_id[mid]["integration_status"], "cataloged_link_and_route_only")
+            self.assertEqual(by_id[mid]["integration_status"], "request_schema_ready_opt_in_endpoint")
+            self.assertTrue(by_id[mid]["cli_entrypoint"].startswith("regen vc predict --adapter "))
+            self.assertTrue(by_id[mid]["env_vars"])
         for mid in ("nvidia-openfold3", "nvidia-boltz2", "japanfold-openfold3"):
             self.assertEqual(by_id[mid]["integration_status"], "live_cli_adapter")
+        self.assertEqual(by_id["japanfold-openfold3"]["urls"], ["https://japanfold.aiand.com/"])
         self.assertEqual(
             by_id["omtx-hosted-bio"]["integration_status"],
             "provider_key_registered_endpoint_planned",
         )
+        self.assertEqual(by_id["omtx-hosted-bio"]["cli_entrypoint"], "regen omtx")
+        self.assertEqual(by_id["omtx-hosted-bio"]["env_vars"], ["OMTX_API_KEY", "OMTX_ENDPOINT_URL"])
 
         valid_areas = fmodels.load_blueprint_area_ids(BLUEPRINTS_PATH)
         covered_areas: set[str] = set()
@@ -175,6 +180,26 @@ class FoundationModelCatalogTests(unittest.TestCase):
         self.assertGreaterEqual(len(anagen_models), 6)
         self.assertTrue(all("anagen" in m["target_portfolio_repos"] for m in anagen_models))
 
+        iris_alias_models = fmodels.filter_models(
+            repo="reversible-iris-color-change", catalog_path=CATALOG_PATH
+        )
+        iris_canonical_models = fmodels.filter_models(
+            repo="iris-color-without-contacts", catalog_path=CATALOG_PATH
+        )
+        self.assertTrue(iris_alias_models)
+        self.assertEqual(
+            [m["id"] for m in iris_alias_models],
+            [m["id"] for m in iris_canonical_models],
+        )
+
+        iris_route = fmodels.recommend_route(
+            "melanocyte perturbation screen",
+            repo="reversible-iris-color-change",
+            catalog_path=CATALOG_PATH,
+            environ={},
+        )
+        self.assertEqual(iris_route["query"]["repo"], "iris-color-without-contacts")
+
         spatial = fmodels.recommend_route(
             "3d spatial tissue reconstruction from scRNA-seq for bioprinting construct",
             tissue="vascularized organoid",
@@ -219,10 +244,19 @@ class FoundationModelCatalogTests(unittest.TestCase):
 
                 out_json = io.StringIO()
                 with redirect_stdout(out_json):
-                    regen.main(["models", "catalog", "--area", "dental", "--json"])
+                    regen.main(["models", "catalog", "--area", "nanomedicine", "--json"])
                 parsed = json.loads(out_json.getvalue())
                 self.assertEqual(parsed["evidence_tier_ceiling"], "in_silico_or_synthetic_only")
-                self.assertEqual(parsed["count"], 11)
+                self.assertEqual(parsed["count"], 5)
+
+                out_alias = io.StringIO()
+                with redirect_stdout(out_alias):
+                    regen.main(["models", "catalog", "--repo", "reversible-iris-color-change", "--json"])
+                alias_parsed = json.loads(out_alias.getvalue())
+                self.assertGreaterEqual(alias_parsed["count"], 1)
+                self.assertTrue(
+                    all("iris-color-without-contacts" in m["target_portfolio_repos"] for m in alias_parsed["models"])
+                )
 
     def test_desk_http_get_foundation_models_filters_and_redacts_secrets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

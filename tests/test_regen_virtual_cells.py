@@ -5,7 +5,7 @@ from contextlib import redirect_stdout
 import copy
 import hashlib
 import http.client
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import os
@@ -406,7 +406,7 @@ class VirtualCellTransportAndSecurityTests(unittest.TestCase):
                             self.assertNotIn(secret, receipt_text)
 
                     # No leftover staging directories
-                    leftovers = list((self.data_root / "virtual_cells" / adapter_id).glob(".staging-*"))
+                    leftovers = list((self.data_root / "virtual_cells" / adapter_id).glob(".*staging-*"))
                     self.assertEqual(leftovers, [])
 
     def test_omtx_async_start_and_bounded_poll_completion_and_timeout(self) -> None:
@@ -659,6 +659,348 @@ class VirtualCellTransportAndSecurityTests(unittest.TestCase):
             sym_out.symlink_to(sym_target)
             with self.assertRaisesRegex(ValueError, "non-symlink"):
                 rvc.predict("luna", req, sym_out, environ=env)
+
+            # Intermediate symlink parent rejected BEFORE .resolve() and BEFORE mkdir
+            parent_link = self.data_root / "virtual_cells" / "luna" / "parent-link"
+            parent_link.symlink_to(sym_target, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                rvc.predict("luna", req, parent_link / "nested" / "run-1", environ=env)
+            self.assertFalse((sym_target / "nested").exists())
+
+            # Symlinked virtual_cells root rejected
+            vc_link_data = self.tmp / "vc-link-data"
+            vc_link_data.mkdir()
+            (vc_link_data / "virtual_cells").symlink_to(sym_target, target_is_directory=True)
+            with patch.dict(os.environ, {"REGEN_DATA": str(vc_link_data)}, clear=False):
+                with self.assertRaisesRegex(ValueError, "symlink"):
+                    rvc.predict(
+                        "luna",
+                        req,
+                        vc_link_data / "virtual_cells" / "luna" / "run-1",
+                        environ=env,
+                    )
+
+    def test_send_json_refuses_302_redirect_without_forwarding_bearer(self) -> None:
+        probe_header = "vc-redirect-check-111"
+        received = {"origin": 0, "origin_has_bearer": False, "destination": 0}
+
+        class DestHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received["destination"] += 1
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        destination = ThreadingHTTPServer(("127.0.0.1", 0), DestHandler)
+
+        class OriginHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received["origin"] += 1
+                received["origin_has_bearer"] = self.headers.get("Authorization") == f"Bearer {probe_header}"
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{destination.server_port}/capture")
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        origin = ThreadingHTTPServer(("127.0.0.1", 0), OriginHandler)
+        threads = [
+            threading.Thread(target=srv.serve_forever, daemon=True)
+            for srv in (origin, destination)
+        ]
+        for t in threads:
+            t.start()
+        try:
+            with self.assertRaises(vc_common.VirtualCellError) as caught:
+                vc_common._send_json(
+                    f"http://127.0.0.1:{origin.server_port}/predict",
+                    method="POST",
+                    encoded=b"{}",
+                    api_key=probe_header,
+                    key_env="TEST_KEY",
+                    timeout=5,
+                    allow_loopback_http=True,
+                )
+            self.assertEqual(caught.exception.http_status, 302)
+            self.assertFalse(caught.exception.submission_unknown)
+            self.assertEqual(received, {"origin": 1, "origin_has_bearer": True, "destination": 0})
+        finally:
+            for srv in (origin, destination):
+                srv.shutdown()
+                srv.server_close()
+            for t in threads:
+                t.join(timeout=2)
+
+    def test_omtx_hardening_urls_null_status_retries_deadline_and_job_id_persistence(self) -> None:
+        req_obj = self._load("omtx-mtor-lula-screen.json")
+        env = {
+            "OMTX_ENDPOINT_URL": "https://api.omtx.example",
+            "OMTX_API_KEY": "omtx-hardening-secret-321",
+        }
+        # Query string, fragment, and conflicting /v2/hub/<other_model> rejected
+        for bad_ep in (
+            "https://api.omtx.example/v2/hub/lula-2?token=abc",
+            "https://api.omtx.example/v2/hub/boltz2",
+            "https://api.omtx.example/v2/hub/lula-2/start?x=1",
+        ):
+            with self.subTest(bad_ep=bad_ep):
+                with self.assertRaises(ValueError):
+                    rvc._resolve_omtx_urls(bad_ep, "lula-2")
+
+        self.assertEqual(
+            rvc._resolve_omtx_urls("https://api.omtx.example/v2/hub/lula-2/", "lula-2"),
+            (
+                "https://api.omtx.example/v2/hub/lula-2/start",
+                "https://api.omtx.example/v2/hub/lula-2",
+            ),
+        )
+
+        # status: null with valid payload succeeds on poll and persists remote_job_id + polls_completed
+        start_blob = json.dumps({"job_id": "job_null_01", "status": "queued"}).encode("utf-8")
+        null_done_blob = json.dumps({
+            "job_id": "job_null_01",
+            "request_id": req_obj["request_id"],
+            "model": "omtx-hosted-bio",
+            "hub_model": "lula-2",
+            "status": None,
+            "scores": {"rapamycin_reference": 0.9},
+        }).encode("utf-8")
+        opener_null = _SequenceOpener([
+            _FakeHTTPResponse(start_blob, status=202),
+            _FakeHTTPResponse(null_done_blob, status=200),
+        ])
+        out_null = self.data_root / "virtual_cells" / "omtx" / "run-null-status"
+        with patch.dict(os.environ, {"REGEN_DATA": str(self.data_root)}, clear=False):
+            summary = rvc.predict(
+                "omtx",
+                req_obj,
+                out_null,
+                provider="omtx",
+                environ=env,
+                poll_interval=0.0,
+                opener_factory=lambda: opener_null,
+            )
+        self.assertEqual(summary["response_summary"]["remote_job_id"], "job_null_01")
+        self.assertEqual(summary["response_summary"]["polls_completed"], 1)
+
+        # Transient 503 and HTTPException on GET /status/{job_id} retry with capped backoff and succeed
+        sleeps_retry: list[float] = []
+        clock = [0.0]
+
+        def fake_mono() -> float:
+            return clock[0]
+
+        def fake_sleep(sec: float) -> None:
+            sleeps_retry.append(sec)
+            clock[0] += sec
+
+        err503 = HTTPError("https://api.omtx.example/v2/hub/lula-2/status/job_retry_01", 503, "Busy", {}, io.BytesIO(b""))
+        opener_retry = _SequenceOpener([
+            _FakeHTTPResponse(json.dumps({"job_id": "job_retry_01", "status": "queued"}).encode("utf-8"), 202),
+            err503,
+            http.client.RemoteDisconnected("transient"),
+            _FakeHTTPResponse(
+                json.dumps({
+                    "job_id": "job_retry_01",
+                    "request_id": req_obj["request_id"],
+                    "model": "omtx-hosted-bio",
+                    "hub_model": "lula-2",
+                    "status": "completed",
+                    "scores": {"rapamycin_reference": 0.92},
+                }).encode("utf-8"),
+                200,
+            ),
+        ])
+        out_retry = self.data_root / "virtual_cells" / "omtx" / "run-retry-ok"
+        with patch.dict(os.environ, {"REGEN_DATA": str(self.data_root)}, clear=False):
+            summary_retry = rvc.predict(
+                "omtx",
+                req_obj,
+                out_retry,
+                provider="omtx",
+                environ=env,
+                max_polls=5,
+                poll_interval=0.5,
+                sleep_fn=fake_sleep,
+                monotonic_fn=fake_mono,
+                opener_factory=lambda: opener_retry,
+            )
+        self.assertEqual(summary_retry["status"], "complete")
+        self.assertEqual(summary_retry["response_summary"]["polls_completed"], 3)
+        self.assertEqual(summary_retry["response_summary"]["remote_job_id"], "job_retry_01")
+        # Initial poll sleep (0.5), retry 0 backoff (1.0), retry 1 backoff (2.0)
+        self.assertEqual(sleeps_retry, [0.5, 1.0, 2.0])
+
+        # Deadline clamping: sleep_fn and poll timeout clamp to remaining time, and job_id mismatch fails safely
+        short_req = copy.deepcopy(req_obj)
+        short_req["poll_timeout_seconds"] = 3
+        clock2 = [0.0]
+        sleeps_clamp: list[float] = []
+
+        def fake_mono2() -> float:
+            return clock2[0]
+
+        def fake_sleep2(sec: float) -> None:
+            sleeps_clamp.append(sec)
+            clock2[0] += sec
+
+        opener_clamp = _SequenceOpener([
+            _FakeHTTPResponse(json.dumps({"job_id": "job_clamp_01", "status": "queued"}).encode("utf-8"), 202),
+            _FakeHTTPResponse(json.dumps({"job_id": "job_clamp_01", "status": "running"}).encode("utf-8"), 200),
+        ])
+        out_clamp = self.data_root / "virtual_cells" / "omtx" / "run-clamp-timeout"
+        with patch.dict(os.environ, {"REGEN_DATA": str(self.data_root)}, clear=False):
+            with self.assertRaises(vc_common.VirtualCellError) as caught_clamp:
+                rvc.predict(
+                    "omtx",
+                    short_req,
+                    out_clamp,
+                    provider="omtx",
+                    environ=env,
+                    max_polls=5,
+                    poll_interval=2.0,
+                    sleep_fn=fake_sleep2,
+                    monotonic_fn=fake_mono2,
+                    opener_factory=lambda: opener_clamp,
+                )
+        self.assertTrue(caught_clamp.exception.submission_unknown)
+        self.assertEqual(caught_clamp.exception.remote_job_id, "job_clamp_01")
+        self.assertEqual(caught_clamp.exception.polls_completed, 1)
+        # First poll slept 2.0s (remaining 1.0s); second iteration clamped sleep to 1.0s and broke before polling
+        self.assertEqual(sleeps_clamp, [2.0, 1.0])
+        self.assertEqual(opener_clamp.requests[1][1], 1.0)
+        status_clamp = json.loads((out_clamp / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(status_clamp["remote_job_id"], "job_clamp_01")
+        self.assertEqual(status_clamp["polls_completed"], 1)
+        prov_clamp = json.loads(
+            next((self.data_root / "provenance").glob("*_vc-omtx-predict.json")).read_text(encoding="utf-8")
+        )
+        # Ensure at least one provenance receipt recorded remote_job_id
+        all_omtx_receipts = [
+            json.loads(p.read_text(encoding="utf-8"))
+            for p in (self.data_root / "provenance").glob("*_vc-omtx-predict.json")
+        ]
+        self.assertTrue(
+            any(r["payload"].get("remote_job_id") == "job_clamp_01" for r in all_omtx_receipts)
+        )
+
+        # Job ID mismatch on poll raises VirtualCellError with submission_unknown=True & remote_job_id
+        opener_mismatch = _SequenceOpener([
+            _FakeHTTPResponse(json.dumps({"job_id": "job_expected_1", "status": "queued"}).encode("utf-8"), 202),
+            _FakeHTTPResponse(json.dumps({"job_id": "job_other_2", "status": "completed", "scores": {"a": 1.0}}).encode("utf-8"), 200),
+        ])
+        out_mismatch = self.data_root / "virtual_cells" / "omtx" / "run-jobid-mismatch"
+        with patch.dict(os.environ, {"REGEN_DATA": str(self.data_root)}, clear=False):
+            with self.assertRaises(vc_common.VirtualCellError) as caught_mm:
+                rvc.predict(
+                    "omtx",
+                    req_obj,
+                    out_mismatch,
+                    provider="omtx",
+                    environ=env,
+                    poll_interval=0.0,
+                    opener_factory=lambda: opener_mismatch,
+                )
+        self.assertTrue(caught_mm.exception.submission_unknown)
+        self.assertEqual(caught_mm.exception.remote_job_id, "job_expected_1")
+        self.assertEqual(caught_mm.exception.polls_completed, 1)
+
+        # Sub-microsecond remaining jitter (0 < remaining < 1e-6) breaks cleanly without ValueError
+        jitter_req = copy.deepcopy(req_obj)
+        jitter_req["poll_timeout_seconds"] = 3
+        jitter_times = iter([0.0, 3.0 - 1e-7])
+        opener_jitter = _SequenceOpener([
+            _FakeHTTPResponse(json.dumps({"job_id": "job_jitter_01", "status": "queued"}).encode("utf-8"), 202),
+        ])
+        out_jitter = self.data_root / "virtual_cells" / "omtx" / "run-submicro-jitter"
+        with patch.dict(os.environ, {"REGEN_DATA": str(self.data_root)}, clear=False):
+            with self.assertRaises(vc_common.VirtualCellError) as caught_jitter:
+                rvc.predict(
+                    "omtx",
+                    jitter_req,
+                    out_jitter,
+                    provider="omtx",
+                    environ=env,
+                    max_polls=5,
+                    poll_interval=0.0,
+                    monotonic_fn=lambda: next(jitter_times),
+                    opener_factory=lambda: opener_jitter,
+                )
+        self.assertTrue(caught_jitter.exception.submission_unknown)
+        self.assertEqual(caught_jitter.exception.remote_job_id, "job_jitter_01")
+        self.assertEqual(caught_jitter.exception.polls_completed, 0)
+        self.assertEqual(len(opener_jitter.requests), 1)
+        status_jitter = json.loads((out_jitter / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(status_jitter["remote_job_id"], "job_jitter_01")
+        self.assertEqual(status_jitter["polls_completed"], 0)
+        jitter_receipts = [
+            json.loads(p.read_text(encoding="utf-8"))
+            for p in (self.data_root / "provenance").glob("*_vc-omtx-predict.json")
+        ]
+        self.assertTrue(
+            any(r["payload"].get("remote_job_id") == "job_jitter_01" for r in jitter_receipts)
+        )
+
+    def test_arc_state_se_host_path_checkpoint_persists_status_cleanly(self) -> None:
+        req = self._load("arc-state-se-gingival-batch.json")
+        bad_resp = {
+            "request_id": req["request_id"],
+            "model": "arc-state-se",
+            "embeddings": [{"donor": "D1", "dim": 1024}],
+            "checkpoint": "/" + "home/server/checkpoints/se-600m.pt",
+        }
+        raw = json.dumps(bad_resp).encode("utf-8")
+        out_dir = self.data_root / "virtual_cells" / "arc-state-se" / "run-bad-ckpt"
+        with patch.dict(os.environ, {"REGEN_DATA": str(self.data_root)}, clear=False):
+            with self.assertRaisesRegex(vc_common.VirtualCellError, "forbidden host path"):
+                rvc.predict(
+                    "arc-state-se",
+                    req,
+                    out_dir,
+                    provider="local_gpu",
+                    environ={"ARC_STATE_ENDPOINT_URL": "http://127.0.0.1:8101/se"},
+                    opener_factory=lambda: _SequenceOpener([_FakeHTTPResponse(raw, 200)]),
+                )
+        self.assertTrue((out_dir / "status.json").is_file())
+        status_doc = json.loads((out_dir / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual(status_doc["status"], "failed")
+        self.assertFalse(list((self.data_root / "virtual_cells" / "arc-state-se").glob(".*staging-*")))
+
+    def test_list_adapters_and_cellgemma_predict_unified_contract(self) -> None:
+        adapters = {row["adapter_id"]: row for row in rvc.list_adapters()}
+        self.assertEqual(adapters["cellgemma"]["model_id"], "cellgemma-e4b")
+        self.assertEqual(adapters["cellgemma"]["upstream_id"], "google/cellgemma-e4b")
+        self.assertEqual(
+            adapters["bionemo-nim"]["foundation_model_ids"],
+            ["nvidia-openfold3", "nvidia-boltz2"],
+        )
+
+        cg_req = self._load("cellgemma-dental-ipspdl-screen.json")
+        cg_resp = {
+            "request_id": cg_req["request_id"],
+            "model": "google/cellgemma-e4b",
+            "decoder_dataset": cg_req["decoder_dataset"],
+            "predictions": {"POSTN": 0.4},
+        }
+        raw = json.dumps(cg_resp).encode("utf-8")
+        out_cg = self.data_root / "virtual_cells" / "cellgemma" / "run-unified"
+        with patch.dict(os.environ, {"REGEN_DATA": str(self.data_root)}, clear=False):
+            summary = rvc.predict(
+                "cellgemma",
+                cg_req,
+                out_cg,
+                provider="local_sglang",
+                environ={"CELLGEMMA_ENDPOINT_URL": "http://127.0.0.1:30000/predict"},
+                opener_factory=lambda: _SequenceOpener([_FakeHTTPResponse(raw, 200)]),
+            )
+        self.assertEqual(summary["adapter_id"], "cellgemma")
+        self.assertEqual(summary["evidence_tier"], "in_silico_or_synthetic_only")
+        self.assertFalse(summary["confirmatory_claim_allowed"])
+        self.assertFalse(summary["clinical_or_cosmetic_intervention_authorized"])
+        self.assertEqual(summary["scientific_review"], "not_established_by_this_tool")
 
 
 class VirtualCellCliDeskMcpAndPreservationTests(unittest.TestCase):

@@ -97,10 +97,14 @@ class VirtualCellError(RuntimeError):
         *,
         http_status: int | None = None,
         submission_unknown: bool = False,
+        remote_job_id: str | None = None,
+        polls_completed: int | None = None,
     ) -> None:
         super().__init__(message)
         self.http_status = http_status
         self.submission_unknown = submission_unknown
+        self.remote_job_id = remote_job_id
+        self.polls_completed = polls_completed
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -488,14 +492,14 @@ def resolve_endpoint_and_key(
     return endpoint, key
 
 
-def check_timeout(value: object) -> float:
+def check_timeout(value: object, *, min_seconds: float = 1.0) -> float:
     if (
         isinstance(value, bool)
         or not isinstance(value, (int, float))
         or not math.isfinite(value)
-        or not 1 <= value <= 3600
+        or not min_seconds <= value <= 3600
     ):
-        raise ValueError("timeout must be between 1 and 3600 seconds")
+        raise ValueError(f"timeout must be between {min_seconds:g} and 3600 seconds")
     return float(value)
 
 
@@ -536,6 +540,7 @@ def _send_json(
     api_key: str | None = None,
     key_env: str = "API_KEY",
     timeout: float = 600,
+    min_timeout: float = 1.0,
     allow_loopback_http: bool = False,
     accepted_statuses: tuple[int, ...] = (200,),
     opener_factory=None,
@@ -550,7 +555,7 @@ def _send_json(
         f"{adapter_label} endpoint",
         allow_loopback_http=allow_loopback_http,
     )
-    seconds = check_timeout(timeout)
+    seconds = check_timeout(timeout, min_seconds=min_timeout)
 
     headers = {
         "Accept": "application/json",
@@ -638,23 +643,42 @@ def resolve_destination(adapter_id: str, output_dir: Path | str) -> tuple[Path, 
             f"--out must be a new non-symlink directory under data/virtual_cells/{adapter_id}"
         )
     data_root = resolve_data_root()
-    allowed_raw = data_root / "virtual_cells" / adapter_id
+    vc_root = data_root / "virtual_cells"
+    if vc_root.is_symlink():
+        raise ValueError("data/virtual_cells must not be a symlink")
+    allowed_raw = vc_root / adapter_id
     if allowed_raw.is_symlink():
         raise ValueError(f"data/virtual_cells/{adapter_id} must not be a symlink")
+    allowed_abs = Path(os.path.abspath(allowed_raw))
+    raw_abs = Path(os.path.abspath(raw))
+    try:
+        unresolved_rel = raw_abs.relative_to(allowed_abs)
+    except ValueError:
+        raise ValueError(
+            f"--out must be a new directory under {allowed_raw.resolve().as_posix()}"
+        ) from None
+    if not unresolved_rel.parts:
+        raise ValueError(
+            f"--out must be a new directory under {allowed_raw.resolve().as_posix()}"
+        )
+    probe = allowed_abs
+    for part in unresolved_rel.parts:
+        probe = probe / part
+        if probe.is_symlink():
+            raise ValueError("--out must not traverse a symlink under virtual_cells")
     allowed = allowed_raw.resolve()
     destination = raw.resolve()
     if destination == allowed or allowed not in destination.parents:
         raise ValueError(
-            f"--out must be a new directory under data/virtual_cells/{adapter_id}"
+            f"--out must be a new directory under {allowed.as_posix()}"
         )
     if destination.exists() or destination.is_symlink():
         raise ValueError("--out must not already exist")
-    # Reject any existing symlink component between allowed and raw
     rel_parts = destination.relative_to(allowed).parts
-    probe = allowed
+    rprobe = allowed
     for part in rel_parts[:-1]:
-        probe = probe / part
-        if probe.is_symlink():
+        rprobe = rprobe / part
+        if rprobe.is_symlink():
             raise ValueError("--out must not traverse a symlink under virtual_cells")
     return allowed, destination
 
@@ -729,6 +753,9 @@ def stage_and_publish(
     if resolved_key and resolved_key.encode("utf-8") in encoded_request:
         raise ValueError("request contains credential material")
 
+    sanitized_ep = sanitize_endpoint_for_manifest(resolved_endpoint)
+    check_no_host_paths_recursive(sanitized_ep, "endpoint")
+
     allowed, destination = resolve_destination(adapter_id, output_dir)
     destination.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{adapter_id}-staging-", dir=destination.parent))
@@ -753,9 +780,49 @@ def stage_and_publish(
                 raise VirtualCellError(f"{adapter_id} response bytes and decoded object do not agree")
             if resolved_key and _decoded_contains_credential(result, resolved_key):
                 raise VirtualCellError(f"{adapter_id} endpoint response contained credential material")
+
+            manifest: dict[str, Any] = {
+                "schema_version": 1,
+                "adapter_id": adapter_id,
+                "provider": provider,
+                "model": model_id,
+                "endpoint": sanitized_ep,
+                "status": "complete",
+                "created_utc": datetime.now(timezone.utc).isoformat(),
+                "elapsed_wall_seconds": round(time.monotonic() - started, 3),
+                "request_id": canonical_request["request_id"],
+                "request_schema_version": canonical_request["schema_version"],
+                "target_repo": canonical_request["target_repo"],
+                "negative_control_panel": canonical_request["negative_control_panel"],
+                "response_summary": summary_metrics,
+                "request": {
+                    "path": "request.json",
+                    "sha256": hashlib.sha256(encoded_request).hexdigest(),
+                    "bytes": len(encoded_request),
+                },
+                "response": {
+                    "path": "response.json",
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "bytes": len(raw),
+                },
+                **epistemic_stamp(),
+                "interpretation": interpretation,
+            }
+            try:
+                check_no_host_paths_recursive(manifest, "manifest")
+            except ValueError as exc:
+                remote_job_id = summary_metrics.get("remote_job_id") if isinstance(summary_metrics, dict) else None
+                polls_completed = summary_metrics.get("polls_completed") if isinstance(summary_metrics, dict) else None
+                raise VirtualCellError(
+                    str(exc),
+                    http_status=http_status,
+                    submission_unknown=False,
+                    remote_job_id=remote_job_id if isinstance(remote_job_id, str) else None,
+                    polls_completed=polls_completed if isinstance(polls_completed, int) else None,
+                ) from None
         except VirtualCellError as exc:
             message = _redact_secret(str(exc), resolved_key)[:500]
-            failure = {
+            failure: dict[str, Any] = {
                 "schema_version": 1,
                 "adapter_id": adapter_id,
                 "provider": provider,
@@ -769,6 +836,15 @@ def stage_and_publish(
                 "submission_unknown": exc.submission_unknown,
                 **epistemic_stamp(),
             }
+            extra_receipt_payload: dict[str, Any] = {
+                "request_id": canonical_request["request_id"],
+            }
+            if exc.remote_job_id is not None:
+                failure["remote_job_id"] = exc.remote_job_id
+                extra_receipt_payload["remote_job_id"] = exc.remote_job_id
+            if exc.polls_completed is not None:
+                failure["polls_completed"] = exc.polls_completed
+                extra_receipt_payload["polls_completed"] = exc.polls_completed
             status_path = staging / "status.json"
             status_path.write_bytes(json_bytes(failure))
             staging.replace(destination)
@@ -783,45 +859,18 @@ def stage_and_publish(
                 status=failure["status"],
                 files=[destination / "request.json", destination / "status.json"],
                 http_status=exc.http_status,
-                extra_payload={"request_id": canonical_request["request_id"]},
+                extra_payload=extra_receipt_payload,
             )
             raise VirtualCellError(
                 message,
                 http_status=exc.http_status,
                 submission_unknown=exc.submission_unknown,
+                remote_job_id=exc.remote_job_id,
+                polls_completed=exc.polls_completed,
             ) from None
 
         response_path = staging / "response.json"
         response_path.write_bytes(raw)
-        sanitized_ep = sanitize_endpoint_for_manifest(resolved_endpoint)
-        manifest: dict[str, Any] = {
-            "schema_version": 1,
-            "adapter_id": adapter_id,
-            "provider": provider,
-            "model": model_id,
-            "endpoint": sanitized_ep,
-            "status": "complete",
-            "created_utc": datetime.now(timezone.utc).isoformat(),
-            "elapsed_wall_seconds": round(time.monotonic() - started, 3),
-            "request_id": canonical_request["request_id"],
-            "request_schema_version": canonical_request["schema_version"],
-            "target_repo": canonical_request["target_repo"],
-            "negative_control_panel": canonical_request["negative_control_panel"],
-            "response_summary": summary_metrics,
-            "request": {
-                "path": "request.json",
-                "sha256": hashlib.sha256(encoded_request).hexdigest(),
-                "bytes": len(encoded_request),
-            },
-            "response": {
-                "path": "response.json",
-                "sha256": hashlib.sha256(raw).hexdigest(),
-                "bytes": len(raw),
-            },
-            **epistemic_stamp(),
-            "interpretation": interpretation,
-        }
-        check_no_host_paths_recursive(manifest, "manifest")
         manifest_path = staging / "manifest.json"
         manifest_path.write_bytes(json_bytes(manifest))
         staging.replace(destination)
@@ -831,6 +880,14 @@ def stage_and_publish(
             destination / "response.json",
             destination / "manifest.json",
         ]
+        success_extra_payload: dict[str, Any] = {
+            "request_id": canonical_request["request_id"],
+        }
+        if isinstance(summary_metrics, dict):
+            if summary_metrics.get("remote_job_id") is not None:
+                success_extra_payload["remote_job_id"] = summary_metrics["remote_job_id"]
+            if summary_metrics.get("polls_completed") is not None:
+                success_extra_payload["polls_completed"] = summary_metrics["polls_completed"]
         receipt = write_provenance_receipt(
             action,
             destination,
@@ -841,7 +898,7 @@ def stage_and_publish(
             status="complete",
             files=final_files,
             http_status=http_status,
-            extra_payload={"request_id": canonical_request["request_id"]},
+            extra_payload=success_extra_payload,
         )
         return {
             "status": "complete",

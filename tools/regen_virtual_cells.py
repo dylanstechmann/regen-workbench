@@ -41,7 +41,7 @@ import re
 import sys
 import time
 from typing import Any, Callable, Mapping
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 import regen_cellgemma
 import regen_foundation_models as fmodels
@@ -624,9 +624,14 @@ def _validate_arc_state_se_response(
         raise vc.VirtualCellError(
             "arc-state-se response must include non-empty 'embeddings' or 'embedding_summary'"
         )
+    checkpoint = result.get("checkpoint") or canonical_request["checkpoint"]
+    if not isinstance(checkpoint, str) or vc.contains_host_path(checkpoint):
+        raise vc.VirtualCellError(
+            "arc-state-se response checkpoint contains a forbidden host path"
+        )
     return {
         "embedding_records": len(payload),
-        "checkpoint": result.get("checkpoint") or canonical_request["checkpoint"],
+        "checkpoint": checkpoint,
     }
 
 
@@ -791,17 +796,33 @@ def _resolve_omtx_urls(endpoint: str, hub_model: str) -> tuple[str, str]:
         endpoint, "OMTX_ENDPOINT_URL", allow_loopback_http=False
     )
     parsed = urlsplit(validated)
-    base_no_slash = validated.rstrip("/")
+    if parsed.query or parsed.fragment:
+        raise ValueError("OMTX_ENDPOINT_URL must not contain query parameters or fragments")
     path_no_slash = parsed.path.rstrip("/")
-    if path_no_slash.endswith("/start"):
-        start_url = validated
-        status_base = base_no_slash.rsplit("/start", 1)[0]
-    elif f"/v2/hub/{hub_model}" in path_no_slash:
-        start_url = f"{base_no_slash}/start"
-        status_base = base_no_slash
+    hub_prefix = f"/v2/hub/{hub_model}"
+    if "/v2/hub/" in path_no_slash:
+        idx = path_no_slash.index("/v2/hub/")
+        after = path_no_slash[idx + len("/v2/hub/"):]
+        seg = after.split("/", 1)[0]
+        if seg != hub_model:
+            raise ValueError(
+                f"OMTX_ENDPOINT_URL hub model {seg!r} conflicts with request hub_model {hub_model!r}"
+            )
+        rest = after[len(seg):]
+        if rest not in ("", "/start"):
+            raise ValueError(
+                f"OMTX_ENDPOINT_URL contains unexpected path suffix {rest!r} after {hub_prefix}"
+            )
+        status_path = path_no_slash[:idx] + hub_prefix
+        start_path = f"{status_path}/start"
+    elif path_no_slash.endswith("/start"):
+        status_path = path_no_slash[: -len("/start")]
+        start_path = path_no_slash
     else:
-        status_base = f"{base_no_slash}/v2/hub/{hub_model}"
-        start_url = f"{status_base}/start"
+        status_path = f"{path_no_slash}{hub_prefix}"
+        start_path = f"{status_path}/start"
+    status_base = urlunsplit((parsed.scheme, parsed.netloc, status_path, "", ""))
+    start_url = urlunsplit((parsed.scheme, parsed.netloc, start_path, "", ""))
     return start_url, status_base
 
 
@@ -818,7 +839,7 @@ def _send_omtx(
     opener_factory=None,
     sleep_fn: Callable[[float], None] = time.sleep,
     monotonic_fn: Callable[[], float] = time.monotonic,
-) -> tuple[dict[str, Any], bytes, int, int]:
+) -> tuple[dict[str, Any], bytes, int, int, str | None]:
     """Submit to OMTX /v2/hub/<model>/start and perform bounded same-origin status polling."""
     if type(max_polls) is not int or not 1 <= max_polls <= 300:
         raise ValueError("max_polls must be an integer between 1 and 300")
@@ -844,66 +865,129 @@ def _send_omtx(
         adapter_label="omtx",
     )
 
-    remote_status = str(result.get("status", "")).strip().lower()
+    raw_start_status = result.get("status")
+    remote_status = raw_start_status.strip().lower() if isinstance(raw_start_status, str) else ""
     has_payload = any(k in result for k in ("scores", "predictions", "results"))
+    raw_job_id = result.get("job_id")
+    valid_job_id = (
+        raw_job_id
+        if isinstance(raw_job_id, str) and vc.IDENTIFIER_RE.fullmatch(raw_job_id)
+        else None
+    )
     if has_payload and (not remote_status or remote_status in OMTX_TERMINAL_COMPLETE):
-        return result, raw, status_code, 0
+        return result, raw, status_code, 0, valid_job_id
     if remote_status in OMTX_TERMINAL_FAILED:
         raise vc.VirtualCellError(
             f"omtx job failed immediately (status={remote_status})",
             http_status=status_code,
             submission_unknown=False,
+            remote_job_id=valid_job_id,
+            polls_completed=0,
         )
 
-    job_id = result.get("job_id")
-    if not isinstance(job_id, str) or not vc.IDENTIFIER_RE.fullmatch(job_id):
+    if valid_job_id is None:
         if has_payload:
-            return result, raw, status_code, 0
+            return result, raw, status_code, 0, None
         raise vc.VirtualCellError(
             "omtx /start response missing valid job_id or immediate result payload",
             http_status=status_code,
             submission_unknown=True,
         )
+    job_id = valid_job_id
 
     # Strictly same-origin poll URL constructed from validated status_base + ASCII job_id
     poll_url = f"{status_base}/status/{job_id}"
     deadline = monotonic_fn() + float(poll_timeout_seconds)
     last_status = status_code
     polls = 0
+    transient_retries = 0
+    just_retried = False
     while polls < max_polls:
-        if monotonic_fn() >= deadline:
+        remaining = deadline - monotonic_fn()
+        if remaining < 1e-6:
             break
-        if poll_interval > 0:
-            sleep_fn(float(poll_interval))
+        if not just_retried and poll_interval > 0:
+            sleep_for = min(float(poll_interval), remaining)
+            if sleep_for > 0:
+                sleep_fn(sleep_for)
+            remaining = deadline - monotonic_fn()
+            if remaining < 1e-6:
+                break
+        just_retried = False
         polls += 1
-        poll_res, poll_raw, poll_code = vc._send_json(
-            poll_url,
-            method="GET",
-            encoded=None,
-            api_key=api_key,
-            key_env="OMTX_API_KEY",
-            timeout=min(timeout, float(poll_timeout_seconds)),
-            allow_loopback_http=False,
-            accepted_statuses=(200, 202),
-            opener_factory=opener_factory,
-            adapter_label="omtx",
-        )
+        poll_http_timeout = min(timeout, float(poll_timeout_seconds), remaining)
+        try:
+            poll_res, poll_raw, poll_code = vc._send_json(
+                poll_url,
+                method="GET",
+                encoded=None,
+                api_key=api_key,
+                key_env="OMTX_API_KEY",
+                timeout=poll_http_timeout,
+                min_timeout=1e-6,
+                allow_loopback_http=False,
+                accepted_statuses=(200, 202),
+                opener_factory=opener_factory,
+                adapter_label="omtx",
+            )
+        except vc.VirtualCellError as exc:
+            if exc.http_status is not None:
+                last_status = exc.http_status
+            is_transient = (
+                exc.http_status in (408, 429)
+                or (exc.http_status is not None and 500 <= exc.http_status <= 599)
+                or (exc.http_status is None and exc.submission_unknown)
+            )
+            if not is_transient:
+                raise vc.VirtualCellError(
+                    str(exc),
+                    http_status=exc.http_status,
+                    submission_unknown=True,
+                    remote_job_id=job_id,
+                    polls_completed=polls,
+                ) from None
+            if polls >= max_polls:
+                break
+            remaining = deadline - monotonic_fn()
+            if remaining < 1e-6:
+                break
+            backoff = min(remaining, max(1.0, float(2 ** transient_retries)))
+            transient_retries += 1
+            sleep_fn(backoff)
+            just_retried = True
+            continue
+
+        transient_retries = 0
         last_status = poll_code
-        p_status = str(poll_res.get("status", "")).strip().lower()
+        poll_job_id = poll_res.get("job_id")
+        if poll_job_id not in (None, job_id):
+            raise vc.VirtualCellError(
+                f"omtx poll response job_id {poll_job_id!r} does not match submitted job_id {job_id!r}",
+                http_status=poll_code,
+                submission_unknown=True,
+                remote_job_id=job_id,
+                polls_completed=polls,
+            )
+        raw_p_status = poll_res.get("status")
+        p_status = raw_p_status.strip().lower() if isinstance(raw_p_status, str) else ""
         p_has_payload = any(k in poll_res for k in ("scores", "predictions", "results"))
         if p_status in OMTX_TERMINAL_COMPLETE or (not p_status and p_has_payload):
-            return poll_res, poll_raw, poll_code, polls
+            return poll_res, poll_raw, poll_code, polls, job_id
         if p_status in OMTX_TERMINAL_FAILED:
             raise vc.VirtualCellError(
                 f"omtx async job failed (status={p_status})",
                 http_status=poll_code,
                 submission_unknown=False,
+                remote_job_id=job_id,
+                polls_completed=polls,
             )
         if p_status and p_status not in OMTX_PENDING_STATUSES:
             raise vc.VirtualCellError(
                 f"omtx async job returned unexpected status {p_status!r}",
                 http_status=poll_code,
                 submission_unknown=True,
+                remote_job_id=job_id,
+                polls_completed=polls,
             )
 
     raise vc.VirtualCellError(
@@ -911,6 +995,8 @@ def _send_omtx(
         "submission status is unknown",
         http_status=last_status,
         submission_unknown=True,
+        remote_job_id=job_id,
+        polls_completed=polls,
     )
 
 
@@ -1164,7 +1250,8 @@ def list_adapters() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = [
         {
             "adapter_id": "cellgemma",
-            "model_id": regen_cellgemma.MODEL_ID,
+            "model_id": "cellgemma-e4b",
+            "upstream_id": regen_cellgemma.MODEL_ID,
             "schema_version": regen_cellgemma.SCHEMA_VERSION,
             "description": "Google CellGemma perturbation-screening adapter (delegates to regen_cellgemma.py)",
             "default_provider": "local_sglang",
@@ -1183,7 +1270,7 @@ def list_adapters() -> list[dict[str, Any]]:
         loopback_providers = sorted(
             p.name for p in spec.providers.values() if p.allow_loopback_http
         )
-        rows.append({
+        entry: dict[str, Any] = {
             "adapter_id": spec.adapter_id,
             "model_id": spec.model_id,
             "schema_version": spec.schema_version,
@@ -1200,7 +1287,10 @@ def list_adapters() -> list[dict[str, Any]]:
                 else f"regen vc validate/predict --adapter {spec.adapter_id}"
             ),
             **vc.epistemic_stamp(),
-        })
+        }
+        if spec.adapter_id == "bionemo-nim":
+            entry["foundation_model_ids"] = ["nvidia-openfold3", "nvidia-boltz2"]
+        rows.append(entry)
     return rows
 
 
@@ -1263,7 +1353,7 @@ def predict(
 ) -> dict[str, Any]:
     """Submit one explicit opt-in request for an adapter and atomically write receipts."""
     if adapter_id == "cellgemma":
-        return regen_cellgemma.predict(
+        summary = regen_cellgemma.predict(
             request,
             output_dir,
             provider=provider or "local_sglang",
@@ -1274,6 +1364,10 @@ def predict(
             send=send,
             opener_factory=opener_factory,
         )
+        summary.setdefault("adapter_id", "cellgemma")
+        for k, v in vc.epistemic_stamp().items():
+            summary.setdefault(k, v)
+        return summary
     if adapter_id not in ADAPTER_SPECS:
         raise ValueError(
             f"unknown adapter {adapter_id!r}; expected one of {list(ALL_VALIDATABLE_ADAPTERS)}"
@@ -1313,13 +1407,15 @@ def predict(
             resolved_key = None
 
     def _execute() -> tuple[dict[str, Any], bytes, int, dict[str, Any]]:
+        remote_job_id: str | None = None
+        polls_completed: int | None = None
         if send is not None:
             res_obj, raw_bytes = send(resolved_endpoint, encoded, resolved_key, seconds)
             http_status = 200
             extra_summary: dict[str, Any] = {}
         elif adapter_id == "omtx":
             assert resolved_key is not None
-            res_obj, raw_bytes, http_status, polls = _send_omtx(
+            res_obj, raw_bytes, http_status, polls, remote_job_id = _send_omtx(
                 resolved_endpoint,
                 encoded,
                 resolved_key,
@@ -1332,7 +1428,10 @@ def predict(
                 sleep_fn=sleep_fn,
                 monotonic_fn=monotonic_fn,
             )
+            polls_completed = polls
             extra_summary = {"polls_completed": polls}
+            if remote_job_id is not None:
+                extra_summary["remote_job_id"] = remote_job_id
         else:
             res_obj, raw_bytes, http_status = vc._send_json(
                 resolved_endpoint,
@@ -1349,9 +1448,23 @@ def predict(
             extra_summary = {}
 
         if not isinstance(res_obj, dict):
-            raise vc.VirtualCellError(f"{adapter_id} endpoint returned an invalid result object")
-        vc.check_json_bounds(res_obj, exc_type=vc.VirtualCellError, label=f"{adapter_id} response")
-        validated_summary = spec.response_validator(res_obj, canonical_request)
+            raise vc.VirtualCellError(
+                f"{adapter_id} endpoint returned an invalid result object",
+                http_status=http_status,
+                submission_unknown=remote_job_id is not None,
+                remote_job_id=remote_job_id,
+                polls_completed=polls_completed,
+            )
+        try:
+            vc.check_json_bounds(res_obj, exc_type=vc.VirtualCellError, label=f"{adapter_id} response")
+            validated_summary = spec.response_validator(res_obj, canonical_request)
+        except vc.VirtualCellError as exc:
+            if remote_job_id is not None and exc.remote_job_id is None:
+                exc.remote_job_id = remote_job_id
+                exc.submission_unknown = True
+            if polls_completed is not None and exc.polls_completed is None:
+                exc.polls_completed = polls_completed
+            raise
         validated_summary.update(extra_summary)
         return res_obj, raw_bytes, http_status, validated_summary
 
