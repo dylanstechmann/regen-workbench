@@ -94,10 +94,6 @@ EXPECTED_EPIGENETIC_AUDIT_SHA256 = (
 EXPECTED_FOUNDATION_MODELS_REL = (
     "config/foundation-models.json"
 )
-EXPECTED_FOUNDATION_MODELS_BYTES = 25247
-EXPECTED_FOUNDATION_MODELS_SHA256 = (
-    "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663"
-)
 
 REPO_NAME = "regen-workbench"
 ZONE_ID = "medical-research"
@@ -846,7 +842,7 @@ def summarize_foundation_models(repo_root: Path = ROOT) -> dict[str, int]:
 
 
 def verify_local_study_pins(repo_root: Path = ROOT) -> list[str]:
-    """Verify byte sizes and SHA-256 digests of pinned local study & catalog artifacts."""
+    """Verify byte sizes/SHA-256 of frozen study artifacts and structure of live catalog."""
     errors: list[str] = []
     pins = (
         (
@@ -864,11 +860,6 @@ def verify_local_study_pins(repo_root: Path = ROOT) -> list[str]:
             EXPECTED_EPIGENETIC_AUDIT_BYTES,
             EXPECTED_EPIGENETIC_AUDIT_SHA256,
         ),
-        (
-            EXPECTED_FOUNDATION_MODELS_REL,
-            EXPECTED_FOUNDATION_MODELS_BYTES,
-            EXPECTED_FOUNDATION_MODELS_SHA256,
-        ),
     )
     for rel, expected_bytes, expected_sha in pins:
         path = repo_root / rel
@@ -885,6 +876,42 @@ def verify_local_study_pins(repo_root: Path = ROOT) -> list[str]:
             errors.append(
                 f"sha256 mismatch for {rel}: expected {expected_sha}, got {actual_sha}"
             )
+
+    fm_path = repo_root / EXPECTED_FOUNDATION_MODELS_REL
+    bp_path = repo_root / "config" / "research-blueprints.json"
+    if not fm_path.is_file():
+        errors.append(f"missing catalog: {EXPECTED_FOUNDATION_MODELS_REL}")
+    else:
+        try:
+            catalog = fmodels.load_catalog(
+                fm_path,
+                blueprints_path=bp_path if bp_path.is_file() else None,
+            )
+        except (OSError, fmodels.CatalogError, ValueError) as exc:
+            errors.append(f"invalid {EXPECTED_FOUNDATION_MODELS_REL}: {exc}")
+        else:
+            if catalog.get("schema_version") != "regen-foundation-models/1":
+                errors.append(
+                    f"invalid schema_version in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+            if not catalog.get("models"):
+                errors.append(f"empty models list in {EXPECTED_FOUNDATION_MODELS_REL}")
+            if catalog.get("evidence_tier_ceiling") != "in_silico_or_synthetic_only":
+                errors.append(
+                    f"epistemic ceiling drift in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+            if catalog.get("confirmatory_claim_allowed") is not False:
+                errors.append(
+                    f"confirmatory_claim_allowed must be False in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+            if catalog.get("clinical_or_cosmetic_intervention_authorized") is not False:
+                errors.append(
+                    f"clinical_or_cosmetic_intervention_authorized must be False in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+            if catalog.get("scientific_review") != "not_established_by_this_tool":
+                errors.append(
+                    f"scientific_review drift in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
     return errors
 
 

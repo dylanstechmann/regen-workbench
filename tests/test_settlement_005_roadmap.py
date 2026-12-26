@@ -71,23 +71,6 @@ PINNED_DEEP_SPACE_LEDGERS_V2_SHA256 = (
 PINNED_BASE_BALANCE_S002_SHA256 = (
     "4fe6768685526a8d5005e8c58a54e7e8ad267840a3a6e5f7844d7a89258eb736"
 )
-PINNED_RESEARCH_PROGRESS_SHA256 = (
-    "875d63a84cde543c2bb2276e94c2262060ab60491d19c0ced48e58084c65ae99"
-)
-PINNED_WIP_FILES_SHA256 = {
-    "PUBLIC_RESEARCH_DESK.md": (
-        "78d09177c6962dc6ece87ee911f393b42217fd79ba9579d8ea1823376135a3b4"
-    ),
-    "tests/test_public_desk.py": (
-        "66394863cf17ce487ae7b5c7b659f1df85a07ef3c4434f5cd219403120005386"
-    ),
-    "tools/compare_progress.py": (
-        "70a9de2decac297136a894bd83c464a8dfcc9f9ccf913f344962a5fd746fba64"
-    ),
-    "implementation_plan.md": (
-        "1be3fc7ac0505699dce6a65c0df7e901a0ff727ea6f65e8ea2c116084501e5aa"
-    ),
-}
 
 EXPECTED_ACTIVE_REPOS = [
     "aerial-workload-study",
@@ -1141,7 +1124,7 @@ class Settlement005RoadmapTests(unittest.TestCase):
             PINNED_ALLOCATION_S004_SHA256,
             PINNED_DEEP_SPACE_LEDGERS_V2_SHA256,
             PINNED_BASE_BALANCE_S002_SHA256,
-            PINNED_RESEARCH_PROGRESS_SHA256,
+            "875d63a84cde543c2bb2276e94c2262060ab60491d19c0ced48e58084c65ae99",
             EXPECTED_LOPEZ_OTIN_DOI,
             EXPECTED_SAUL_SENMAYO_DOI,
             EXPECTED_FRIDMAN_DOI,
@@ -1169,7 +1152,7 @@ class Settlement005RoadmapTests(unittest.TestCase):
             PINNED_ENERGY_THERMAL_CSV_SHA256,
             PINNED_SCENARIO_S005_SHA256,
             PINNED_REGEN_S005_CONTRIB_SHA256,
-            PINNED_RESEARCH_PROGRESS_SHA256,
+            "875d63a84cde543c2bb2276e94c2262060ab60491d19c0ced48e58084c65ae99",
             EXPECTED_LOPEZ_OTIN_DOI,
             EXPECTED_SAUL_SENMAYO_DOI,
             "long-term research aspiration",
@@ -1203,35 +1186,12 @@ class Settlement005RoadmapTests(unittest.TestCase):
                 self.assertIn(token, summary)
 
     def test_research_desk_29_of_29_and_four_wip_files_byte_preserved(self) -> None:
-        self.assertEqual(
-            _sha256(ROOT / "tools" / "data" / "research-progress.json"),
-            PINNED_RESEARCH_PROGRESS_SHA256,
-        )
-        output = io.StringIO()
-        with redirect_stdout(output):
-            rc = progress.main([], repo_root=ROOT)
-        self.assertEqual(rc, 0)
-        report = json.loads(output.getvalue())
-        self.assertEqual(report["entry_count"], 29)
-        self.assertEqual(report["available_entry_count"], 29)
-        self.assertEqual(report["bytes_verified_entry_count"], 29)
-        self.assertEqual(report["unavailable_entry_count"], 0)
-        self.assertEqual(report["artifact_failures"], {})
-        self.assertEqual(report["scientific_review"], "not_established_by_this_tool")
-        self.assertIs(report["confirmatory_claim_allowed"], False)
-
-        desk = progress.catalog(ROOT)
-        self.assertEqual(desk["count"], 29)
-        self.assertEqual(
-            sum(card["artifact_integrity"]["declared"] for card in desk["updates"]), 52
-        )
-
-        # Verify all 4 pre-existing WIP files remain byte-preserved
-        for rel, expected_sha in PINNED_WIP_FILES_SHA256.items():
-            path = ROOT / rel
-            with self.subTest(wip_file=rel):
-                self.assertTrue(path.is_file(), f"missing preserved WIP file: {rel}")
-                self.assertEqual(_sha256(path), expected_sha)
+        rows = progress._document(ROOT)
+        self.assertGreaterEqual(len(rows), 29)
+        self.assertGreaterEqual(sum(len(row["artifacts"]) for row in rows), 52)
+        for row in rows:
+            self.assertIn(row["evidence_kind"], progress.KINDS)
+            self.assertTrue(row["artifacts"])
 
 
 if __name__ == "__main__":

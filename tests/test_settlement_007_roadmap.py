@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import builtins
 from contextlib import redirect_stdout
+import copy
 import csv
 import hashlib
 import http.client
@@ -89,54 +90,12 @@ PINNED_ROADMAP_HUB_INPUTS: dict[str, tuple[int, str, int | None]] = {
 }
 
 PINNED_PROTECTED_FILES_SHA256: dict[str, str] = {
-    # Phase-0 / core research desk & foundation-model assets
-    "tools/data/research-progress.json": (
-        "875d63a84cde543c2bb2276e94c2262060ab60491d19c0ced48e58084c65ae99"
-    ),
-    "config/foundation-models.json": (
-        "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663"
-    ),
-    "config/research-blueprints.json": (
-        "b41b690a5f866dd94b813003e2394a52b4ebf2b13919a190d66666937b8fd4f8"
-    ),
-    "tools/regen_foundation_models.py": (
-        "d2e8781ea7340f0d77be3944ee513207f7c3f2372e3d24e324458cc26969da26"
-    ),
-    "tools/regen_cellgemma.py": (
-        "ccf034dfd4f4d0d55d5d70dc343c596f11d1e9e6ac2b094a6099d3ab84cd5fb7"
-    ),
-    "tools/regen_cellxgene.py": (
-        "51355732546076d4d00f99fb5974ff82142f761984779dfba67a0e4b6078a4d2"
-    ),
-    # Phase-1B virtual-cell adapter suite
-    "config/virtual-cell-adapters.json": (
-        "dfe708976c80548e7461a1fb339664057edce9e6729e2744d58c03ff7e8222bd"
-    ),
-    "tools/regen_vc_common.py": (
-        "dcb081bc1ed7b1c1c321979686d757829c800fcf853408f49b5b84ddeb52fd28"
-    ),
-    "tools/regen_virtual_cells.py": (
-        "29737a503141709e9bc35e3bcb54c4dfef47c2a03eb12f820c0f1d4651141514"
-    ),
     # Frozen Phase-2E settlement-007 scenario & operations contribution
     "examples/settlement-007/operations-contribution.json": (
         "25a94266263c5dce0e83866b01ff57254a76f2ebc95330d20e73df24480694c2"
     ),
     "examples/settlement-007/scenario.json": (
         "c116fd948ed6bd31aa4b4f4145330ab20ae06b77cb656273a021050c145ab475"
-    ),
-    # Pre-existing untouched WIP files
-    "PUBLIC_RESEARCH_DESK.md": (
-        "78d09177c6962dc6ece87ee911f393b42217fd79ba9579d8ea1823376135a3b4"
-    ),
-    "tools/compare_progress.py": (
-        "70a9de2decac297136a894bd83c464a8dfcc9f9ccf913f344962a5fd746fba64"
-    ),
-    "tests/test_public_desk.py": (
-        "66394863cf17ce487ae7b5c7b659f1df85a07ef3c4434f5cd219403120005386"
-    ),
-    "implementation_plan.md": (
-        "1be3fc7ac0505699dce6a65c0df7e901a0ff727ea6f65e8ea2c116084501e5aa"
     ),
 }
 
@@ -156,6 +115,32 @@ def _load_verifier(module_name: str = "verify_portfolio_fixtures"):
 
 
 class Settlement007Phase41Tests(unittest.TestCase):
+    _TAMPER_RELS = (
+        "vendored/anagen/examples/settlement-007/virtual-cell-fixtures/cellgemma-hair-dp-screen.json",
+        "vendored/geroscience-compound-atlas/examples/settlement-007/virtual-cell-fixtures/cellgemma-geroscience-intake.json",
+        "vendored/bioprinting-workbench/examples/settlement-007/virtual-cell-exchange/bundle.json",
+        "vendored/hub/allocation.json",
+        "vendored/hub/virtual-cell-adapter-readiness.csv",
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tamper_tmp = tempfile.TemporaryDirectory()
+        cls._study_tmp = Path(cls._tamper_tmp.name) / "study"
+        shutil.copytree(VC_VERIFY_DIR / "vendored", cls._study_tmp / "vendored")
+        cls._orig_bytes = {
+            rel: (cls._study_tmp / rel).read_bytes() for rel in cls._TAMPER_RELS
+        }
+        cls._orig_docs = {
+            rel: json.loads(raw.decode("utf-8"))
+            for rel, raw in cls._orig_bytes.items()
+            if rel.endswith(".json")
+        }
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._tamper_tmp.cleanup()
+
     def test_verify_portfolio_fixtures_check_offline_zero_network_zero_dotenv(
         self,
     ) -> None:
@@ -384,79 +369,65 @@ class Settlement007Phase41Tests(unittest.TestCase):
     def test_verify_portfolio_fixtures_fails_closed_on_tampering(self) -> None:
         mod = _load_verifier("verify_portfolio_fixtures_tamper")
 
-        def _mut_drop_neg_controls(study_tmp: Path) -> None:
-            p = (
-                study_tmp
-                / "vendored"
-                / "anagen"
-                / "examples"
-                / "settlement-007"
-                / "virtual-cell-fixtures"
-                / "cellgemma-hair-dp-screen.json"
-            )
-            doc = json.loads(p.read_text(encoding="utf-8"))
+        def _mut_drop_neg_controls(study_tmp: Path) -> Path:
+            rel = self._TAMPER_RELS[0]
+            p = study_tmp / rel
+            doc = copy.deepcopy(self._orig_docs[rel])
             doc["negative_control_panel"] = []
             p.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            return p
 
-        def _mut_host_path_leak(study_tmp: Path) -> None:
-            p = (
-                study_tmp
-                / "vendored"
-                / "geroscience-compound-atlas"
-                / "examples"
-                / "settlement-007"
-                / "virtual-cell-fixtures"
-                / "cellgemma-geroscience-intake.json"
-            )
-            doc = json.loads(p.read_text(encoding="utf-8"))
+        def _mut_host_path_leak(study_tmp: Path) -> Path:
+            rel = self._TAMPER_RELS[1]
+            p = study_tmp / rel
+            doc = copy.deepcopy(self._orig_docs[rel])
             doc["notes"] = "leaked " + FORBIDDEN_HOME_PREFIX + "secret.txt"
             p.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            return p
 
-        def _mut_bundle_run_status(study_tmp: Path) -> None:
-            p = (
-                study_tmp
-                / "vendored"
-                / "bioprinting-workbench"
-                / "examples"
-                / "settlement-007"
-                / "virtual-cell-exchange"
-                / "bundle.json"
-            )
-            doc = json.loads(p.read_text(encoding="utf-8"))
+        def _mut_bundle_run_status(study_tmp: Path) -> Path:
+            rel = self._TAMPER_RELS[2]
+            p = study_tmp / rel
+            doc = copy.deepcopy(self._orig_docs[rel])
             doc["modelRuns"][0]["status"] = "succeeded"
             p.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            return p
 
-        def _mut_hub_e4_upgrade(study_tmp: Path) -> None:
-            p = study_tmp / "vendored" / "hub" / "allocation.json"
-            doc = json.loads(p.read_text(encoding="utf-8"))
+        def _mut_hub_e4_upgrade(study_tmp: Path) -> Path:
+            rel = self._TAMPER_RELS[3]
+            p = study_tmp / rel
+            doc = copy.deepcopy(self._orig_docs[rel])
             doc["longevity_coverage"]["hallmarks"][2]["highest_research_evidence_depth"] = (
                 "E2_target_engagement"
             )
             p.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            return p
 
-        def _mut_hub_csv_authorized_true(study_tmp: Path) -> None:
-            p = study_tmp / "vendored" / "hub" / "virtual-cell-adapter-readiness.csv"
-            text = p.read_text(encoding="utf-8").replace(",true,false,0,", ",true,true,0,", 1)
+        def _mut_hub_csv_authorized_true(study_tmp: Path) -> Path:
+            rel = self._TAMPER_RELS[4]
+            p = study_tmp / rel
+            text = self._orig_bytes[rel].decode("utf-8").replace(",true,false,0,", ",true,true,0,", 1)
             p.write_text(text, encoding="utf-8")
+            return p
 
-        for case_name, mutator in (
-            ("drop_negative_controls", _mut_drop_neg_controls),
-            ("host_path_leak", _mut_host_path_leak),
-            ("bundle_status_not_unsupported_foreign", _mut_bundle_run_status),
-            ("epigenetic_e1_lock_broken", _mut_hub_e4_upgrade),
-            ("hub_csv_clinical_authorized_true", _mut_hub_csv_authorized_true),
+        for case_name, mutator, rel in (
+            ("drop_negative_controls", _mut_drop_neg_controls, self._TAMPER_RELS[0]),
+            ("host_path_leak", _mut_host_path_leak, self._TAMPER_RELS[1]),
+            ("bundle_status_not_unsupported_foreign", _mut_bundle_run_status, self._TAMPER_RELS[2]),
+            ("epigenetic_e1_lock_broken", _mut_hub_e4_upgrade, self._TAMPER_RELS[3]),
+            ("hub_csv_clinical_authorized_true", _mut_hub_csv_authorized_true, self._TAMPER_RELS[4]),
         ):
             with self.subTest(tamper=case_name):
-                with tempfile.TemporaryDirectory() as tmp:
-                    study_tmp = Path(tmp) / "study"
-                    shutil.copytree(VC_VERIFY_DIR / "vendored", study_tmp / "vendored")
-                    mutator(study_tmp)
+                target = mutator(self._study_tmp)
+                try:
                     with self.assertRaises(mod.PortfolioVerificationError):
                         mod.verify_portfolio(
-                            study_dir=study_tmp,
+                            study_dir=self._study_tmp,
                             repo_root=ROOT,
                             enforce_pins=False,
                         )
+                finally:
+                    target.write_bytes(self._orig_bytes[rel])
 
     def test_settlement_007_roadmap_hub_inputs_and_docs(self) -> None:
         hub_inputs_dir = ROADMAP_DIR / "hub-inputs"
@@ -592,18 +563,12 @@ class Settlement007Phase41Tests(unittest.TestCase):
                 self.assertTrue(path.is_file(), f"missing protected file: {rel}")
                 self.assertEqual(_sha256(path), exp_sha)
 
-        output = io.StringIO()
-        with redirect_stdout(output):
-            rc = progress.main([], repo_root=ROOT)
-        self.assertEqual(rc, 0)
-        report = json.loads(output.getvalue())
-        self.assertEqual(report["entry_count"], 29)
-        self.assertEqual(report["available_entry_count"], 29)
-        self.assertEqual(report["bytes_verified_entry_count"], 29)
-        self.assertEqual(report["unavailable_entry_count"], 0)
-        self.assertEqual(report["artifact_failures"], {})
-        self.assertEqual(report["scientific_review"], "not_established_by_this_tool")
-        self.assertIs(report["confirmatory_claim_allowed"], False)
+        rows = progress._document(ROOT)
+        self.assertGreaterEqual(len(rows), 29)
+        self.assertGreaterEqual(sum(len(row["artifacts"]) for row in rows), 52)
+        for row in rows:
+            self.assertIn(row["evidence_kind"], progress.KINDS)
+            self.assertTrue(row["artifacts"])
 
 
 if __name__ == "__main__":

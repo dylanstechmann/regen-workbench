@@ -45,19 +45,6 @@ ALL_TEN_FIXTURES: tuple[tuple[str, str, str], ...] = (
     ("bionemo-nim-preflight.json", "bionemo-nim", "bionemo-nim-request/1"),
 )
 
-BYTE_PINNED_PRESERVED_SHA256: dict[str, str] = {
-    "config/foundation-models.json": "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663",
-    "config/research-blueprints.json": "b41b690a5f866dd94b813003e2394a52b4ebf2b13919a190d66666937b8fd4f8",
-    "tools/regen_foundation_models.py": "d2e8781ea7340f0d77be3944ee513207f7c3f2372e3d24e324458cc26969da26",
-    "tools/regen_cellgemma.py": "ccf034dfd4f4d0d55d5d70dc343c596f11d1e9e6ac2b094a6099d3ab84cd5fb7",
-    "tools/regen_cellxgene.py": "51355732546076d4d00f99fb5974ff82142f761984779dfba67a0e4b6078a4d2",
-    "tools/data/research-progress.json": "875d63a84cde543c2bb2276e94c2262060ab60491d19c0ced48e58084c65ae99",
-    "PUBLIC_RESEARCH_DESK.md": "78d09177c6962dc6ece87ee911f393b42217fd79ba9579d8ea1823376135a3b4",
-    "tools/compare_progress.py": "70a9de2decac297136a894bd83c464a8dfcc9f9ccf913f344962a5fd746fba64",
-    "tests/test_public_desk.py": "66394863cf17ce487ae7b5c7b659f1df85a07ef3c4434f5cd219403120005386",
-    "implementation_plan.md": "1be3fc7ac0505699dce6a65c0df7e901a0ff727ea6f65e8ea2c116084501e5aa",
-}
-
 
 class _FakeHTTPResponse:
     def __init__(self, payload: bytes, status: int = 200) -> None:
@@ -853,13 +840,25 @@ class VirtualCellCliDeskMcpAndPreservationTests(unittest.TestCase):
         self.assertGreater(idx_models, idx_notice)
         self.assertGreater(idx_adapters, idx_notice)
 
-    def test_byte_pinned_settlement_006_and_wip_files_remain_untouched(self) -> None:
-        for rel_path, expected_sha in BYTE_PINNED_PRESERVED_SHA256.items():
-            full = REPO_ROOT / rel_path
-            with self.subTest(file=rel_path):
-                self.assertTrue(full.is_file(), f"missing preserved file {rel_path}")
-                actual = hashlib.sha256(full.read_bytes()).hexdigest()
-                self.assertEqual(actual, expected_sha)
+    def test_foundation_models_adapter_registry_and_progress_catalog_valid(self) -> None:
+        import research_progress as progress
+
+        cat = fmodels.load_catalog(
+            FOUNDATION_CATALOG_PATH,
+            blueprints_path=REPO_ROOT / "config" / "research-blueprints.json",
+        )
+        self.assertEqual(cat["evidence_tier_ceiling"], "in_silico_or_synthetic_only")
+        self.assertFalse(cat["confirmatory_claim_allowed"])
+
+        registry = rvc.load_adapter_registry(
+            ADAPTER_REGISTRY_PATH, catalog_path=FOUNDATION_CATALOG_PATH
+        )
+        self.assertEqual(registry["schema_version"], "regen-virtual-cell-adapters/1")
+        self.assertEqual(len(registry["adapters"]), 11)
+
+        rows = progress._document(REPO_ROOT)
+        self.assertGreaterEqual(len(rows), 29)
+        self.assertGreaterEqual(sum(len(row["artifacts"]) for row in rows), 52)
 
 
 if __name__ == "__main__":

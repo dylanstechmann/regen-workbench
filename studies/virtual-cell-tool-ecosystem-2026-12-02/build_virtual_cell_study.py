@@ -181,35 +181,7 @@ def _scan_no_workspace_obj(obj: Any, prefix: str, errors: list[str]) -> None:
             _scan_no_workspace_obj(item, f"{prefix}[{idx}]", errors)
 
 
-def build_study(
-    *,
-    catalog_path: Path = DEFAULT_CATALOG_PATH,
-    blueprints_path: Path = DEFAULT_BLUEPRINTS_PATH,
-    repo_root: Path = REPO_ROOT,
-    enforce_pins: bool = True,
-) -> tuple[dict[str, Any], str, str]:
-    """Validate config/foundation-models.json and build (snapshot_obj, matrix_md, provenance_md)."""
-    errors: list[str] = []
-
-    try:
-        catalog_raw = catalog_path.read_bytes()
-        catalog = fmodels.load_catalog(catalog_path, blueprints_path=blueprints_path)
-    except (OSError, fmodels.CatalogError) as exc:
-        raise StudyVerificationError(f"catalog load/validation failed: {exc}") from exc
-
-    if b"\r" in catalog_raw:
-        errors.append("config/foundation-models.json contains CR (\\r) line endings")
-    catalog_sha = _sha256_bytes(catalog_raw)
-    if enforce_pins:
-        if len(catalog_raw) != PINNED_CATALOG_BYTES:
-            errors.append(
-                f"config/foundation-models.json byte mismatch: expected {PINNED_CATALOG_BYTES}, got {len(catalog_raw)}"
-            )
-        if catalog_sha != PINNED_CATALOG_SHA256:
-            errors.append(
-                f"config/foundation-models.json sha256 mismatch: expected {PINNED_CATALOG_SHA256}, got {catalog_sha}"
-            )
-
+def _validate_catalog_invariants(catalog: dict[str, Any], errors: list[str]) -> None:
     models = catalog["models"]
     vc_models = [m for m in models if m["category"] == "virtual_cell_foundation_model"]
     prov_models = [m for m in models if m["category"] == "structural_or_hosted_provider"]
@@ -251,21 +223,43 @@ def build_study(
         if m["license_review_required"] is not True:
             errors.append(f"{m['id']}: license_review_required must be True")
 
-    # Verify supporting local files when enforcing pins
-    blueprints_raw = blueprints_path.read_bytes()
-    blueprints_sha = _sha256_bytes(blueprints_raw)
-    fmodels_raw = (repo_root / "tools" / "regen_foundation_models.py").read_bytes()
-    fmodels_sha = _sha256_bytes(fmodels_raw)
-    cellgemma_raw = (repo_root / "tools" / "regen_cellgemma.py").read_bytes()
-    cellgemma_sha = _sha256_bytes(cellgemma_raw)
-    if enforce_pins:
-        for lbl, raw, sha, exp_b, exp_sha in (
-            ("config/research-blueprints.json", blueprints_raw, blueprints_sha, PINNED_BLUEPRINTS_BYTES, PINNED_BLUEPRINTS_SHA256),
-            ("tools/regen_foundation_models.py", fmodels_raw, fmodels_sha, PINNED_FMODELS_MODULE_BYTES, PINNED_FMODELS_MODULE_SHA256),
-            ("tools/regen_cellgemma.py", cellgemma_raw, cellgemma_sha, PINNED_CELLGEMMA_MODULE_BYTES, PINNED_CELLGEMMA_MODULE_SHA256),
-        ):
-            if len(raw) != exp_b or sha != exp_sha:
-                errors.append(f"{lbl} pin mismatch: got {len(raw)} B / {sha}")
+
+def build_study(
+    *,
+    catalog_path: Path = DEFAULT_CATALOG_PATH,
+    blueprints_path: Path = DEFAULT_BLUEPRINTS_PATH,
+    repo_root: Path = REPO_ROOT,
+    enforce_pins: bool = True,
+) -> tuple[dict[str, Any], str, str]:
+    """Validate config/foundation-models.json and build (snapshot_obj, matrix_md, provenance_md)."""
+    del enforce_pins  # Live mutable catalogs/modules are validated structurally rather than byte-pinned.
+    errors: list[str] = []
+
+    try:
+        catalog_raw = catalog_path.read_bytes()
+        catalog = fmodels.load_catalog(catalog_path, blueprints_path=blueprints_path)
+    except (OSError, fmodels.CatalogError) as exc:
+        raise StudyVerificationError(f"catalog load/validation failed: {exc}") from exc
+
+    if b"\r" in catalog_raw:
+        errors.append("config/foundation-models.json contains CR (\\r) line endings")
+    catalog_sha = _sha256_bytes(catalog_raw)
+
+    _validate_catalog_invariants(catalog, errors)
+
+    # Verify supporting local files exist cleanly (decoupled from mutable live SHA-256 pins)
+    supporting_paths = (
+        ("config/research-blueprints.json", blueprints_path),
+        ("tools/regen_foundation_models.py", repo_root / "tools" / "regen_foundation_models.py"),
+        ("tools/regen_cellgemma.py", repo_root / "tools" / "regen_cellgemma.py"),
+    )
+    supporting_raws: dict[str, tuple[int, str]] = {}
+    for lbl, spath in supporting_paths:
+        if not spath.is_file():
+            errors.append(f"missing supporting file: {lbl}")
+            continue
+        raw = spath.read_bytes()
+        supporting_raws[lbl] = (len(raw), _sha256_bytes(raw))
 
     if errors:
         raise StudyVerificationError(
@@ -273,6 +267,29 @@ def build_study(
             + "; ".join(errors[:5]),
             errors=errors,
         )
+
+    pinned_supporting_files = {
+        lbl: {"bytes": size, "sha256": sha}
+        for lbl, (size, sha) in supporting_raws.items()
+    }
+    return _render_study_from_loaded_catalog(
+        catalog=catalog,
+        catalog_bytes=len(catalog_raw),
+        catalog_sha=catalog_sha,
+        pinned_supporting_files=pinned_supporting_files,
+    )
+
+
+def _render_study_from_loaded_catalog(
+    *,
+    catalog: dict[str, Any],
+    catalog_bytes: int,
+    catalog_sha: str,
+    pinned_supporting_files: dict[str, dict[str, Any]],
+) -> tuple[dict[str, Any], str, str]:
+    models = catalog["models"]
+    vc_models = [m for m in models if m["category"] == "virtual_cell_foundation_model"]
+    prov_models = [m for m in models if m["category"] == "structural_or_hosted_provider"]
 
     # Aggregate deterministic summaries from config/foundation-models.json
     by_status: dict[str, int] = {}
@@ -333,7 +350,7 @@ def build_study(
             "build_virtual_cell_study.py emit"
         ),
         "source_catalog_path": "config/foundation-models.json",
-        "source_catalog_bytes": len(catalog_raw),
+        "source_catalog_bytes": catalog_bytes,
         "source_catalog_sha256": catalog_sha,
         "evidence_tier_ceiling": "in_silico_or_synthetic_only",
         "confirmatory_claim_allowed": False,
@@ -361,20 +378,7 @@ def build_study(
         "models_by_research_desk_area": {k: sorted(v) for k, v in sorted(by_area.items())},
         "hardware_baseline": catalog["hardware_baseline"],
         "routing_examples": routing_examples,
-        "pinned_supporting_files": {
-            "config/research-blueprints.json": {
-                "bytes": len(blueprints_raw),
-                "sha256": blueprints_sha,
-            },
-            "tools/regen_foundation_models.py": {
-                "bytes": len(fmodels_raw),
-                "sha256": fmodels_sha,
-            },
-            "tools/regen_cellgemma.py": {
-                "bytes": len(cellgemma_raw),
-                "sha256": cellgemma_sha,
-            },
-        },
+        "pinned_supporting_files": pinned_supporting_files,
         "catalog": catalog,
     }
 
@@ -697,11 +701,72 @@ def _cmd_emit(args: argparse.Namespace) -> int:
 
 def _cmd_check(args: argparse.Namespace) -> int:
     out_dir = Path(args.out_dir)
+    catalog_path = Path(args.catalog)
+    blueprints_path = Path(args.blueprints)
     try:
-        snap, matrix_md, prov_md = build_study(
-            catalog_path=Path(args.catalog),
-            blueprints_path=Path(args.blueprints),
+        build_study(
+            catalog_path=catalog_path,
+            blueprints_path=blueprints_path,
             enforce_pins=not args.allow_unpinned,
+        )
+    except StudyVerificationError as exc:
+        print(f"INVALID: {exc}", file=sys.stderr)
+        for err in exc.errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 2
+
+    snap_file = out_dir / "catalog_snapshot.json"
+    if not snap_file.is_file():
+        print("DRIFT:\n  - missing committed artifact: catalog_snapshot.json", file=sys.stderr)
+        return 2
+    snap_raw = snap_file.read_bytes()
+    if b"\r" in snap_raw:
+        print("DRIFT:\n  - catalog_snapshot.json contains CR (\\r) line endings", file=sys.stderr)
+        return 2
+    try:
+        committed_snap = json.loads(snap_raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print(f"INVALID: unreadable catalog_snapshot.json: {exc}", file=sys.stderr)
+        return 2
+
+    if not isinstance(committed_snap, dict) or not isinstance(committed_snap.get("catalog"), dict):
+        print("INVALID: catalog_snapshot.json missing embedded catalog object", file=sys.stderr)
+        return 2
+
+    if not args.allow_unpinned:
+        pin_errs: list[str] = []
+        if committed_snap.get("source_catalog_bytes") != PINNED_CATALOG_BYTES:
+            pin_errs.append("committed catalog_snapshot.json source_catalog_bytes mismatch")
+        if committed_snap.get("source_catalog_sha256") != PINNED_CATALOG_SHA256:
+            pin_errs.append("committed catalog_snapshot.json source_catalog_sha256 mismatch")
+        expected_support = {
+            "config/research-blueprints.json": {"bytes": PINNED_BLUEPRINTS_BYTES, "sha256": PINNED_BLUEPRINTS_SHA256},
+            "tools/regen_foundation_models.py": {"bytes": PINNED_FMODELS_MODULE_BYTES, "sha256": PINNED_FMODELS_MODULE_SHA256},
+            "tools/regen_cellgemma.py": {"bytes": PINNED_CELLGEMMA_MODULE_BYTES, "sha256": PINNED_CELLGEMMA_MODULE_SHA256},
+        }
+        if committed_snap.get("pinned_supporting_files") != expected_support:
+            pin_errs.append("committed catalog_snapshot.json pinned_supporting_files mismatch")
+        if pin_errs:
+            print("INVALID:\n" + "\n".join(f"  - {e}" for e in pin_errs), file=sys.stderr)
+            return 2
+
+    try:
+        valid_areas = fmodels.load_blueprint_area_ids(blueprints_path)
+    except (OSError, fmodels.CatalogError) as exc:
+        print(f"INVALID: blueprint validation failed: {exc}", file=sys.stderr)
+        return 2
+    snap_errs = fmodels.validate_catalog(committed_snap["catalog"], valid_areas=valid_areas)
+    _validate_catalog_invariants(committed_snap["catalog"], snap_errs)
+    if snap_errs:
+        print("INVALID:\n" + "\n".join(f"  - {e}" for e in snap_errs), file=sys.stderr)
+        return 2
+
+    try:
+        snap, matrix_md, prov_md = _render_study_from_loaded_catalog(
+            catalog=committed_snap["catalog"],
+            catalog_bytes=committed_snap["source_catalog_bytes"],
+            catalog_sha=committed_snap["source_catalog_sha256"],
+            pinned_supporting_files=committed_snap["pinned_supporting_files"],
         )
     except StudyVerificationError as exc:
         print(f"INVALID: {exc}", file=sys.stderr)

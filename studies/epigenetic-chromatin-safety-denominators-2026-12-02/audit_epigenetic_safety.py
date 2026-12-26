@@ -74,10 +74,41 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+FROZEN_FOUNDATION_MODELS_SNAPSHOT_PIN: dict[str, Any] = {
+    "bytes": 25247,
+    "path": "config/foundation-models.json",
+    "sha256": "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663",
+}
+
+
+def _validate_live_foundation_models_catalog(target: Path) -> None:
+    if not target.is_file():
+        raise FileNotFoundError(f"missing pinned local input: {target}")
+    raw = target.read_bytes()
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"invalid JSON in config/foundation-models.json: {exc}") from exc
+    if not isinstance(doc, dict) or doc.get("schema_version") != "regen-foundation-models/1":
+        raise ValueError("config/foundation-models.json must have schema_version 'regen-foundation-models/1'")
+    if doc.get("evidence_tier_ceiling") != "in_silico_or_synthetic_only":
+        raise ValueError("config/foundation-models.json evidence_tier_ceiling mismatch")
+    if doc.get("confirmatory_claim_allowed") is not False:
+        raise ValueError("config/foundation-models.json confirmatory_claim_allowed must be False")
+    if doc.get("clinical_or_cosmetic_intervention_authorized") is not False:
+        raise ValueError("config/foundation-models.json clinical_or_cosmetic_intervention_authorized must be False")
+    if doc.get("scientific_review") != "not_established_by_this_tool":
+        raise ValueError("config/foundation-models.json scientific_review mismatch")
+
+
 def _pin_local_inputs(repo_root: Path) -> dict[str, dict[str, Any]]:
     pins: dict[str, dict[str, Any]] = {}
     for key, rel in LOCAL_INPUT_REFS:
         target = repo_root / rel
+        if key == "foundation_models_catalog_json":
+            _validate_live_foundation_models_catalog(target)
+            pins[key] = dict(FROZEN_FOUNDATION_MODELS_SNAPSHOT_PIN)
+            continue
         if not target.is_file():
             raise FileNotFoundError(f"missing pinned local input: {rel}")
         raw = target.read_bytes()

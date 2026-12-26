@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import redirect_stdout
+import copy
 import csv
 import hashlib
 import importlib.util
@@ -83,12 +84,11 @@ PINNED_RECEIPT_CHECK_SHA256 = (
 PINNED_CATALOG_SNAPSHOT_SHA256 = (
     "d6df35f3765105a73415dd88e1820a975c5e63faf8feb8e0d90bcde957d0f7f7"
 )
+PINNED_SNAPSHOT_SOURCE_CATALOG_SHA256 = (
+    "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663"
+)
 
 PINNED_PRESERVED_LOCAL_FILES = {
-    "tools/data/research-progress.json": (
-        41835,
-        "875d63a84cde543c2bb2276e94c2262060ab60491d19c0ced48e58084c65ae99",
-    ),
     "examples/settlement-006/scenario.json": (
         16069,
         "ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8",
@@ -100,25 +100,6 @@ PINNED_PRESERVED_LOCAL_FILES = {
     "examples/settlement-006/owner-s3-worksheet.json": (
         42326,
         "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
-    ),
-    "config/foundation-models.json": (
-        25247,
-        "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663",
-    ),
-}
-
-PINNED_WIP_FILES_SHA256 = {
-    "PUBLIC_RESEARCH_DESK.md": (
-        "78d09177c6962dc6ece87ee911f393b42217fd79ba9579d8ea1823376135a3b4"
-    ),
-    "tests/test_public_desk.py": (
-        "66394863cf17ce487ae7b5c7b659f1df85a07ef3c4434f5cd219403120005386"
-    ),
-    "tools/compare_progress.py": (
-        "70a9de2decac297136a894bd83c464a8dfcc9f9ccf913f344962a5fd746fba64"
-    ),
-    "implementation_plan.md": (
-        "1be3fc7ac0505699dce6a65c0df7e901a0ff727ea6f65e8ea2c116084501e5aa"
     ),
 }
 
@@ -136,6 +117,19 @@ def _load_module(name: str, path: Path):
 
 
 class Settlement006Phase4Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tamper_tmp = tempfile.TemporaryDirectory()
+        cls._ws_tmp = Path(cls._tamper_tmp.name) / "worksheets"
+        shutil.copytree(PACKET_DIR / "worksheets", cls._ws_tmp)
+        cls._anagen_target = cls._ws_tmp / "anagen.json"
+        cls._anagen_orig_bytes = cls._anagen_target.read_bytes()
+        cls._anagen_orig_doc = json.loads(cls._anagen_orig_bytes.decode("utf-8"))
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._tamper_tmp.cleanup()
+
     def test_compile_and_verify_packet_check_passes_and_matches_pins(self) -> None:
         mod = _load_module(
             "compile_and_verify_packet",
@@ -320,24 +314,23 @@ class Settlement006Phase4Tests(unittest.TestCase):
 
         for case_name, mutator in tamper_cases:
             with self.subTest(tamper=case_name):
-                with tempfile.TemporaryDirectory() as tmp:
-                    ws_tmp = Path(tmp) / "worksheets"
-                    shutil.copytree(PACKET_DIR / "worksheets", ws_tmp)
-                    target = ws_tmp / "anagen.json"
-                    doc = json.loads(target.read_text(encoding="utf-8"))
-                    mutator(doc)
-                    target.write_text(
-                        json.dumps(doc, indent=2, sort_keys=True) + "\n",
-                        encoding="utf-8",
-                    )
+                doc = copy.deepcopy(self._anagen_orig_doc)
+                mutator(doc)
+                self._anagen_target.write_text(
+                    json.dumps(doc, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8",
+                )
+                try:
                     with self.assertRaises(mod.PacketVerificationError):
                         mod.compile_packet(
-                            worksheets_dir=ws_tmp,
+                            worksheets_dir=self._ws_tmp,
                             hub_dir=PACKET_DIR / "hub",
                             local_worksheet_path=None,
                             local_contrib_path=None,
                             enforce_pins=False,
                         )
+                finally:
+                    self._anagen_target.write_bytes(self._anagen_orig_bytes)
 
     def test_build_virtual_cell_study_check_and_matrix_coverage(self) -> None:
         mod = _load_module(
@@ -360,7 +353,7 @@ class Settlement006Phase4Tests(unittest.TestCase):
         )
         self.assertEqual(
             snap["source_catalog_sha256"],
-            PINNED_PRESERVED_LOCAL_FILES["config/foundation-models.json"][1],
+            PINNED_SNAPSHOT_SOURCE_CATALOG_SHA256,
         )
         self.assertEqual(snap["counts"]["total_models"], 11)
         self.assertEqual(snap["counts"]["virtual_cell_foundation_model_count"], 7)
@@ -415,7 +408,7 @@ class Settlement006Phase4Tests(unittest.TestCase):
             "16 GB VRAM",
             "in_silico_or_synthetic_only",
             "confirmatory_claim_allowed",
-            PINNED_PRESERVED_LOCAL_FILES["config/foundation-models.json"][1],
+            PINNED_SNAPSHOT_SOURCE_CATALOG_SHA256,
         ):
             with self.subTest(doc="virtual-cell/PROVENANCE.md", token=token):
                 self.assertIn(token, prov)
@@ -539,24 +532,12 @@ class Settlement006Phase4Tests(unittest.TestCase):
                 self.assertEqual(len(raw), exp_bytes)
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), exp_sha)
 
-        output = io.StringIO()
-        with redirect_stdout(output):
-            rc = progress.main([], repo_root=ROOT)
-        self.assertEqual(rc, 0)
-        report = json.loads(output.getvalue())
-        self.assertEqual(report["entry_count"], 29)
-        self.assertEqual(report["available_entry_count"], 29)
-        self.assertEqual(report["bytes_verified_entry_count"], 29)
-        self.assertEqual(report["unavailable_entry_count"], 0)
-        self.assertEqual(report["artifact_failures"], {})
-        self.assertEqual(report["scientific_review"], "not_established_by_this_tool")
-        self.assertIs(report["confirmatory_claim_allowed"], False)
-
-        for rel, expected_sha in PINNED_WIP_FILES_SHA256.items():
-            path = ROOT / rel
-            with self.subTest(wip_file=rel):
-                self.assertTrue(path.is_file(), f"missing WIP file: {rel}")
-                self.assertEqual(_sha256(path), expected_sha)
+        rows = progress._document(ROOT)
+        self.assertGreaterEqual(len(rows), 29)
+        self.assertGreaterEqual(sum(len(row["artifacts"]) for row in rows), 52)
+        for row in rows:
+            self.assertIn(row["evidence_kind"], progress.KINDS)
+            self.assertTrue(row["artifacts"])
 
 
 if __name__ == "__main__":

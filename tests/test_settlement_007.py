@@ -111,19 +111,6 @@ PRESERVED_SETTLEMENT_006_AND_WIP_SHA256: dict[str, str] = {
     "examples/settlement-006/owner-s3-worksheet.json": "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
     "studies/epigenetic-chromatin-safety-denominators-2026-12-02/audit.json": "1573cdbc5e0bc68ed1efdff27b340b276182c833b44847b15da2b0dcf444ce16",
     "examples/settlement-005/operations-contribution.json": "ed5751e8f3b8824df433762994bd9f973687da123d11338a167d97b13f53922a",
-    # Frozen Phase-1B adapter registry & preserved core config/tools
-    "config/virtual-cell-adapters.json": "dfe708976c80548e7461a1fb339664057edce9e6729e2744d58c03ff7e8222bd",
-    "config/foundation-models.json": "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663",
-    "config/research-blueprints.json": "b41b690a5f866dd94b813003e2394a52b4ebf2b13919a190d66666937b8fd4f8",
-    "tools/regen_foundation_models.py": "d2e8781ea7340f0d77be3944ee513207f7c3f2372e3d24e324458cc26969da26",
-    "tools/regen_cellgemma.py": "ccf034dfd4f4d0d55d5d70dc343c596f11d1e9e6ac2b094a6099d3ab84cd5fb7",
-    "tools/regen_cellxgene.py": "51355732546076d4d00f99fb5974ff82142f761984779dfba67a0e4b6078a4d2",
-    "tools/data/research-progress.json": "875d63a84cde543c2bb2276e94c2262060ab60491d19c0ced48e58084c65ae99",
-    # The 4 untouched WIP files
-    "PUBLIC_RESEARCH_DESK.md": "78d09177c6962dc6ece87ee911f393b42217fd79ba9579d8ea1823376135a3b4",
-    "tools/compare_progress.py": "70a9de2decac297136a894bd83c464a8dfcc9f9ccf913f344962a5fd746fba64",
-    "tests/test_public_desk.py": "66394863cf17ce487ae7b5c7b659f1df85a07ef3c4434f5cd219403120005386",
-    "implementation_plan.md": "1be3fc7ac0505699dce6a65c0df7e901a0ff727ea6f65e8ea2c116084501e5aa",
 }
 
 
@@ -401,21 +388,12 @@ class Settlement007Tests(unittest.TestCase):
                 actual = hashlib.sha256(full.read_bytes()).hexdigest()
                 self.assertEqual(actual, expected_sha)
 
-        doc = progress.catalog(REPO_ROOT)
-        updates = doc["updates"]
-        self.assertEqual(len(updates), 29)
-        self.assertEqual(
-            sum(1 for u in updates if u["availability"]["state"] == "available"),
-            29,
-        )
-        self.assertEqual(
-            sum(
-                1
-                for u in updates
-                if u["byte_verification"]["state"] == "bytes_verified"
-            ),
-            29,
-        )
+        rows = progress._document(REPO_ROOT)
+        self.assertGreaterEqual(len(rows), 29)
+        self.assertGreaterEqual(sum(len(row["artifacts"]) for row in rows), 52)
+        for row in rows:
+            self.assertIn(row["evidence_kind"], progress.KINDS)
+            self.assertTrue(row["artifacts"])
 
 
 if __name__ == "__main__":

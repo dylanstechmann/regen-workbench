@@ -91,16 +91,11 @@ EXPECTED_EPIGENETIC_AUDIT_SHA256 = (
     "1573cdbc5e0bc68ed1efdff27b340b276182c833b44847b15da2b0dcf444ce16"
 )
 
-EXPECTED_FOUNDATION_MODELS_REL = "config/foundation-models.json"
-EXPECTED_FOUNDATION_MODELS_BYTES = 25247
-EXPECTED_FOUNDATION_MODELS_SHA256 = (
-    "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663"
+EXPECTED_FOUNDATION_MODELS_REL = (
+    "config/foundation-models.json"
 )
-
-EXPECTED_ADAPTER_REGISTRY_REL = "config/virtual-cell-adapters.json"
-EXPECTED_ADAPTER_REGISTRY_BYTES = 16135
-EXPECTED_ADAPTER_REGISTRY_SHA256 = (
-    "dfe708976c80548e7461a1fb339664057edce9e6729e2744d58c03ff7e8222bd"
+EXPECTED_ADAPTER_REGISTRY_REL = (
+    "config/virtual-cell-adapters.json"
 )
 
 REPO_NAME = "regen-workbench"
@@ -692,7 +687,7 @@ def build_virtual_cell_tool_hooks(repo_root: Path = ROOT) -> list[dict[str, Any]
 
 
 def verify_local_study_pins(repo_root: Path = ROOT) -> list[str]:
-    """Verify byte sizes and SHA-256 digests of pinned local study & catalog artifacts."""
+    """Verify byte sizes/SHA-256 of frozen study artifacts and structure of live catalogs."""
     errors: list[str] = []
     pins = (
         (
@@ -710,16 +705,6 @@ def verify_local_study_pins(repo_root: Path = ROOT) -> list[str]:
             EXPECTED_EPIGENETIC_AUDIT_BYTES,
             EXPECTED_EPIGENETIC_AUDIT_SHA256,
         ),
-        (
-            EXPECTED_FOUNDATION_MODELS_REL,
-            EXPECTED_FOUNDATION_MODELS_BYTES,
-            EXPECTED_FOUNDATION_MODELS_SHA256,
-        ),
-        (
-            EXPECTED_ADAPTER_REGISTRY_REL,
-            EXPECTED_ADAPTER_REGISTRY_BYTES,
-            EXPECTED_ADAPTER_REGISTRY_SHA256,
-        ),
     )
     for rel, expected_bytes, expected_sha in pins:
         path = repo_root / rel
@@ -736,6 +721,78 @@ def verify_local_study_pins(repo_root: Path = ROOT) -> list[str]:
             errors.append(
                 f"sha256 mismatch for {rel}: expected {expected_sha}, got {actual_sha}"
             )
+
+    fm_path = repo_root / EXPECTED_FOUNDATION_MODELS_REL
+    bp_path = repo_root / "config" / "research-blueprints.json"
+    reg_path = repo_root / EXPECTED_ADAPTER_REGISTRY_REL
+
+    if not fm_path.is_file():
+        errors.append(f"missing catalog: {EXPECTED_FOUNDATION_MODELS_REL}")
+    else:
+        try:
+            catalog = fmodels.load_catalog(
+                fm_path,
+                blueprints_path=bp_path if bp_path.is_file() else None,
+            )
+        except (OSError, fmodels.CatalogError, ValueError) as exc:
+            errors.append(f"invalid {EXPECTED_FOUNDATION_MODELS_REL}: {exc}")
+        else:
+            if catalog.get("schema_version") != "regen-foundation-models/1":
+                errors.append(
+                    f"invalid schema_version in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+            if not catalog.get("models"):
+                errors.append(f"empty models list in {EXPECTED_FOUNDATION_MODELS_REL}")
+            if catalog.get("evidence_tier_ceiling") != "in_silico_or_synthetic_only":
+                errors.append(
+                    f"epistemic ceiling drift in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+            if catalog.get("confirmatory_claim_allowed") is not False:
+                errors.append(
+                    f"confirmatory_claim_allowed must be False in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+            if catalog.get("clinical_or_cosmetic_intervention_authorized") is not False:
+                errors.append(
+                    f"clinical_or_cosmetic_intervention_authorized must be False in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+            if catalog.get("scientific_review") != "not_established_by_this_tool":
+                errors.append(
+                    f"scientific_review drift in {EXPECTED_FOUNDATION_MODELS_REL}"
+                )
+
+    if not reg_path.is_file():
+        errors.append(f"missing adapter registry: {EXPECTED_ADAPTER_REGISTRY_REL}")
+    else:
+        try:
+            registry = rvc.load_adapter_registry(
+                reg_path,
+                catalog_path=fm_path if fm_path.is_file() else None,
+            )
+        except (OSError, ValueError) as exc:
+            errors.append(f"invalid {EXPECTED_ADAPTER_REGISTRY_REL}: {exc}")
+        else:
+            if registry.get("schema_version") != "regen-virtual-cell-adapters/1":
+                errors.append(
+                    f"invalid schema_version in {EXPECTED_ADAPTER_REGISTRY_REL}"
+                )
+            if not registry.get("adapters"):
+                errors.append(f"empty adapters list in {EXPECTED_ADAPTER_REGISTRY_REL}")
+            if registry.get("evidence_tier_ceiling") != "in_silico_or_synthetic_only":
+                errors.append(
+                    f"epistemic ceiling drift in {EXPECTED_ADAPTER_REGISTRY_REL}"
+                )
+            if registry.get("confirmatory_claim_allowed") is not False:
+                errors.append(
+                    f"confirmatory_claim_allowed must be False in {EXPECTED_ADAPTER_REGISTRY_REL}"
+                )
+            if registry.get("clinical_or_cosmetic_intervention_authorized") is not False:
+                errors.append(
+                    f"clinical_or_cosmetic_intervention_authorized must be False in {EXPECTED_ADAPTER_REGISTRY_REL}"
+                )
+            if registry.get("scientific_review") != "not_established_by_this_tool":
+                errors.append(
+                    f"scientific_review drift in {EXPECTED_ADAPTER_REGISTRY_REL}"
+                )
     return errors
 
 
