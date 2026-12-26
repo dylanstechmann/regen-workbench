@@ -572,9 +572,19 @@ def adapt_iris_desk_receipt(
     receipt_bytes: int,
     receipt_filename: str | None = None,
 ) -> dict[str, Any]:
-    """Validate and normalize ``iris-color-without-contacts/desk-receipt/1``."""
-    _require_exact_str(doc, "schema", "iris-color-without-contacts/desk-receipt/1", "receipt")
-    _require_exact_str(doc, "project", "iris-color-without-contacts", "receipt")
+    """Validate and normalize ``iris-color-without-contacts/desk-receipt/1`` or ``reversible-iris-color-change/desk-receipt/2``."""
+    schema = doc.get("schema")
+    expected_by_schema = {
+        "iris-color-without-contacts/desk-receipt/1": "iris-color-without-contacts",
+        "reversible-iris-color-change/desk-receipt/2": "reversible-iris-color-change",
+    }
+    if schema not in expected_by_schema:
+        raise CrossProjectReceiptError(
+            "receipt.schema must be 'iris-color-without-contacts/desk-receipt/1' "
+            f"or 'reversible-iris-color-change/desk-receipt/2', got {schema!r}"
+        )
+    expected_project = expected_by_schema[schema]
+    _require_exact_str(doc, "project", expected_project, "receipt")
     _require_exact_bool(doc, "synthetic_only", True, "receipt")
 
     # Enforce mandatory isotope readout, non-intervention, and non-review at both top-level and guardrails.
@@ -735,9 +745,9 @@ def adapt_iris_desk_receipt(
         }
 
     return _base_intake(
-        adapter="iris-color-without-contacts/desk-receipt/1",
-        source_repo="iris-color-without-contacts",
-        source_schema="iris-color-without-contacts/desk-receipt/1",
+        adapter=schema,
+        source_repo=expected_project,
+        source_schema=schema,
         domain="iris_pigment_washout_simulation",
         receipt_sha256=receipt_sha256,
         receipt_bytes=receipt_bytes,
@@ -3866,6 +3876,7 @@ def adapt_iris_scenario_coverage_audit(
 ADAPTERS = {
     "baseevidence-desk-receipt/1": adapt_base_editing_receipt,
     "iris-color-without-contacts/desk-receipt/1": adapt_iris_desk_receipt,
+    "reversible-iris-color-change/desk-receipt/2": adapt_iris_desk_receipt,
     "organoid-oxygen-lab/mesh-sensitivity/1": adapt_oxygen_mesh_sensitivity,
     "organoid-oxygen-lab/phenotyping-size-sensitivity/1": adapt_oxygen_phenotyping_size_sensitivity,
     "bioprinting-workbench/inert-custody-receipt/1": adapt_bioprint_inert_custody,

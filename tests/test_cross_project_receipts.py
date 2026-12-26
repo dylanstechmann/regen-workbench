@@ -94,6 +94,23 @@ class CrossProjectReceiptAdapterTests(unittest.TestCase):
         self.assertIs(intake["enforced_boundaries"]["isotope_readout_mandatory"], True)
         self.assertIs(intake["enforced_boundaries"]["human_intervention_authorized"], False)
 
+        # Dual-slug v2 receipt (canonical reversible-iris-color-change)
+        v2_doc = _load_study_json("iris-desk-receipt.json")
+        v2_doc["schema"] = "reversible-iris-color-change/desk-receipt/2"
+        v2_doc["project"] = "reversible-iris-color-change"
+        v2_doc["legacy_project_id"] = "iris-color-without-contacts"
+        v2_raw = _encode(v2_doc)
+        v2_intake = cpr.verify_receipt_bytes(v2_raw, receipt_filename="iris-desk-receipt-v2.json")
+        self._assert_common_intake_invariants(
+            v2_intake, raw=v2_raw, expected_schema="reversible-iris-color-change/desk-receipt/2"
+        )
+        self.assertEqual(v2_intake["source_repo"], "reversible-iris-color-change")
+
+        mismatch_v2 = dict(v2_doc)
+        mismatch_v2["project"] = "iris-color-without-contacts"
+        with self.assertRaises(cpr.CrossProjectReceiptError):
+            cpr.verify_receipt_bytes(_encode(mismatch_v2))
+
         base = _load_study_json("iris-desk-receipt.json")
         tamper_cases = [
             ("isotope_mandatory_top_false", lambda d: d.__setitem__("isotope_readout_mandatory", False)),
