@@ -59,7 +59,7 @@ When `habitat-resource-sandbox` is checked out alongside this repository,
 read-only hub validation runs with:
 
 ```bash
-python3 -B /workspace/habitat-resource-sandbox/settlement_multisite.py validate-contribution examples/settlement-002/contribution.json
+python3 -B ../habitat-resource-sandbox/settlement_multisite.py validate-contribution examples/settlement-002/contribution.json
 ```
 
 ## 7-Site Research Desk Resource Accounting

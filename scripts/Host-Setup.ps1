@@ -1,4 +1,4 @@
-# Host-Setup.ps1 — Run on the LAPTOP (not inside a container). GPU checks are optional.
+﻿# Host-Setup.ps1 — Run on the LAPTOP (not inside a container). GPU checks are optional.
 # Usage: .\scripts\Host-Setup.ps1 [-Gpu]
 param(
     [switch]$Gpu,
@@ -22,7 +22,11 @@ Write-Host "== Regen workbench host checks =="
 $docker = Get-Command docker -ErrorAction SilentlyContinue
 if ($docker) {
     $version = & docker --version 2>&1
-    Pass "docker $version"
+    if ($LASTEXITCODE -eq 0) {
+        Pass "docker $version"
+    } else {
+        Fail "docker command failed ($version)"
+    }
 } else {
     Fail "Install Docker Engine or Docker Desktop"
 }
@@ -30,7 +34,11 @@ if ($docker) {
 # Docker Compose v2
 try {
     $composeVersion = & docker compose version --short 2>&1
-    Pass "docker compose $composeVersion"
+    if ($LASTEXITCODE -eq 0) {
+        Pass "docker compose $composeVersion"
+    } else {
+        Fail "Need Docker Compose v2 (docker compose)"
+    }
 } catch {
     Fail "Need Docker Compose v2 (docker compose)"
 }
@@ -57,7 +65,7 @@ if ($Gpu) {
 
     # GPU container test
     try {
-        $gpuTest = & docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi 2>&1
+        $gpuTest = & docker run --rm --gpus all nvidia/cuda:12.8.1-base-ubuntu22.04 nvidia-smi 2>&1
         if ($LASTEXITCODE -eq 0) {
             Pass "GPU visible inside a CUDA container"
         } else {

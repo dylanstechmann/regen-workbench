@@ -1,7 +1,7 @@
 """Offline tests for the virtual-cell & structural foundation-model catalog, CLI, MCP resource, and Desk route."""
 from __future__ import annotations
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 import copy
 import http.client
 from http.server import ThreadingHTTPServer

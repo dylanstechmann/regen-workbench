@@ -42,11 +42,28 @@ function el(tag, text, className) {
   return node;
 }
 function safeLink(title, url) {
+  if (url === undefined || url === null || !String(url).trim()) return el('span', title);
   const link = el('a', title);
-  try { const parsed = new URL(url, location.origin); if (['http:', 'https:'].includes(parsed.protocol)) link.href = parsed.href; } catch {}
+  try {
+    const parsed = new URL(url, location.origin);
+    if (['http:', 'https:'].includes(parsed.protocol)) link.href = parsed.href;
+    else return el('span', title);
+  } catch {
+    return el('span', title);
+  }
   link.target = '_blank'; link.rel = 'noreferrer'; return link;
 }
 function badge(text, cls = '') { return el('span', text, `tag ${cls}`); }
+function wrapTable(table, label) {
+  const wrap = el('div', null, 'table-wrap');
+  wrap.tabIndex = 0;
+  wrap.setAttribute('role', 'region');
+  if (label) wrap.setAttribute('aria-label', label);
+  wrap.append(table);
+  return wrap;
+}
+function thCol(label) { const cell = el('th', label); cell.scope = 'col'; return cell; }
+function thRow(label) { const cell = el('th', label); cell.scope = 'row'; return cell; }
 
 // @test-export:progress:start
 function renderProgress() {
@@ -120,8 +137,35 @@ async function refreshProgress() {
   }
 }
 // @test-export:progress:end
-function notice(message, error = false) { $('#notice').textContent = message; $('#notice').hidden = false; $('#notice').className = error ? 'error' : ''; }
-function task(fn) { return async (event) => { try { await fn(event); } catch (error) { notice(error.message, true); } }; }
+function clearNotice() {
+  const box = $('#notice');
+  if (!box) return;
+  box.textContent = '';
+  box.className = '';
+  box.setAttribute('role', 'status');
+  box.setAttribute('aria-live', 'polite');
+}
+function notice(message, error = false) {
+  const box = $('#notice');
+  if (!box) return;
+  box.setAttribute('role', error ? 'alert' : 'status');
+  box.setAttribute('aria-live', error ? 'assertive' : 'polite');
+  box.className = error ? 'error' : '';
+  box.textContent = message;
+  const rect = box.getBoundingClientRect ? box.getBoundingClientRect() : null;
+  if (error || (rect && (rect.top < 0 || rect.bottom > window.innerHeight))) {
+    box.scrollIntoView?.({ block: 'nearest' });
+  }
+}
+function task(fn) {
+  return async (event) => {
+    const busyTarget = event?.submitter || (event?.currentTarget?.tagName === 'BUTTON' ? event.currentTarget : event?.currentTarget?.querySelector?.('button[type="submit"]'));
+    if (busyTarget?.setAttribute) busyTarget.setAttribute('aria-busy', 'true');
+    try { await fn(event); }
+    catch (error) { notice(error.message, true); }
+    finally { if (busyTarget?.removeAttribute) busyTarget.removeAttribute('aria-busy'); }
+  };
+}
 async function api(path, data) {
   const response = await fetch(path, data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const result = await response.json();
@@ -434,6 +478,7 @@ function renderStudyRecords() {
 }
 async function loadResearchRecords(page=0) {
   const blueprintAtStart=selected,params=new URLSearchParams({blueprint_id:selected,offset:String(page*20),limit:'20'});
+  $('#research-records').replaceChildren(el('p','Loading study design records…','empty'));
   const result=await api(`/api/research-records?${params}`);
   if(selected!==blueprintAtStart)return;
   researchRecordBlueprint=selected;researchRecordPage=page;researchRecords=result.records;researchRecordTotal=result.total;renderStudyRecords();
@@ -511,11 +556,12 @@ function parseModelTrajectory(text) {
   return rows;
 }
 function drawModelTrajectory(canvas, rows) {
-  const cardWidth = canvas.closest('.model-bench-card')?.clientWidth || canvas.clientWidth || 760;
-  const width = Math.max(480, Math.floor(cardWidth - 36)), height = 260;
+  const measuredWidth = canvas.clientWidth || canvas.parentElement?.clientWidth || (canvas.closest('.model-bench-card')?.clientWidth ? canvas.closest('.model-bench-card').clientWidth - 36 : 0) || 760;
+  const width = Math.max(240, Math.floor(measuredWidth)), height = 260;
   const scale = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale);
   canvas.style.height = `${height}px`;
+  canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label','Dimensionless synthetic sensor readings over time. Shaded intervals indicate backup power or no power.');
   const context = canvas.getContext('2d');
   context.setTransform(scale,0,0,scale,0,0);
@@ -565,23 +611,40 @@ function drawModelTrajectory(canvas, rows) {
   return {scheduled:rows.filter(row=>row.sampled).length,usable:readings.length,missing:rows.filter(row=>row.sampled&&row.reading===null).length};
 }
 async function showModelTrajectory(bundleId, section, button) {
-  if (!section.hidden) { section.hidden=true; button.textContent='Show synthetic trajectory'; return; }
-  button.disabled=true;
+  if (!section.hidden) {
+    section.hidden = true;
+    button.textContent = 'Show synthetic trajectory';
+    button.setAttribute('aria-expanded', 'false');
+    return;
+  }
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
   try {
-    let rows=trajectoryCache.get(bundleId);
+    let rows = trajectoryCache.get(bundleId);
     if (!rows) {
-      const response=await fetch(`/api/ectogenesis/model-artifact/${encodeURIComponent(bundleId)}/trajectory.csv`);
+      const response = await fetch(`/api/ectogenesis/model-artifact/${encodeURIComponent(bundleId)}/trajectory.csv`);
       if (!response.ok) throw new Error(`Trajectory could not be loaded (${response.status}).`);
-      const csv=await response.text();
-      if (csv.length>12_000_000) throw new Error('Trajectory exceeds the 12 MB display limit.');
-      rows=parseModelTrajectory(csv); trajectoryCache.set(bundleId,rows);
+      const csv = await response.text();
+      if (csv.length > 12_000_000) throw new Error('Trajectory exceeds the 12 MB display limit.');
+      rows = parseModelTrajectory(csv); trajectoryCache.set(bundleId, rows);
     }
     section.replaceChildren();
-    const canvas=el('canvas',null,'model-bench-chart');
-    const summary=drawModelTrajectory(canvas,rows);
-    section.append(canvas,el('p',`${summary.usable} of ${summary.scheduled} scheduled readings were usable · ${summary.missing} gaps. Values and time are dimensionless; light blue marks backup power and light red marks no power.`,'boundary'));
-    section.hidden=false; button.textContent='Hide synthetic trajectory';
-  } finally { button.disabled=false; }
+    const canvas = el('canvas', null, 'model-bench-chart');
+    const summaryEl = el('p', '', 'boundary');
+    section.append(canvas, summaryEl);
+    section.hidden = false;
+    const summary = drawModelTrajectory(canvas, rows);
+    summaryEl.textContent = `${summary.usable} of ${summary.scheduled} scheduled readings were usable · ${summary.missing} gaps. Values and time are dimensionless; light blue marks backup power and light red marks no power.`;
+    button.textContent = 'Hide synthetic trajectory';
+    button.setAttribute('aria-expanded', 'true');
+  } catch (error) {
+    section.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    throw error;
+  } finally {
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
 }
 function renderModelBench() {
   const state = modelArtifactState, status = $('#model-bench-status'), container = $('#model-bench-cards');
@@ -618,33 +681,36 @@ function renderModelBench() {
       if (summary.reviewed_on) card.append(el('p',`Ledger review date: ${summary.reviewed_on}. Review and update it before relying on a source card.`,'boundary'));
       const intervalComponents=Array.isArray(summary.interval_components)?summary.interval_components:[];
       if(intervalComponents.length){
-        const table=el('table',null,'model-bench-verification-table'),head=el('tr');
-        for(const label of ['Claim / source','Axis','Claim bounds'])head.append(el('th',label));
-        table.append(head);
+        const table=el('table',null,'model-bench-verification-table'),thead=el('thead'),head=el('tr'),tbody=el('tbody');
+        for(const label of ['Claim / source','Axis','Claim bounds'])head.append(thCol(label));
+        thead.append(head);
         for(const component of intervalComponents){
           const row=el('tr');
           const label=`${component.claim_id||'claim'} · ${component.source_ids||'source not recorded'}`;
           const bounds=`${modelNumber(component.minimum)}–${modelNumber(component.maximum)} ${component.unit||'unit not recorded'}`;
-          for(const value of [label,component.axis,bounds])row.append(el('td',String(value??'not reported')));
-          table.append(row);
+          row.append(thRow(label),el('td',String(component.axis??'not reported')),el('td',bounds));
+          tbody.append(row);
         }
-        card.append(table);
+        table.append(thead,tbody);
+        card.append(wrapTable(table,'Structured interval components'));
         if(summary.interval_components_truncated)card.append(el('p','Showing the first 100 structured interval components. Open the receipt-verified evidence report for the complete ledger.','boundary'));
         card.append(el('p','The desk checks that claim bounds stay inside linked source bounds on the same axis and exact unit. This validates curated ledger structure; it does not verify transcription against the publication.','boundary'));
       }
       const transitions=Array.isArray(summary.transitions)?summary.transitions:[];
       if(transitions.length){
         card.append(el('h4','Developmental stage transitions'));
-        const table=el('table',null,'model-bench-verification-table'),head=el('tr');
-        for(const label of ['Transition','Species / model','Same-unit continuity','Source unit IDs','Source locator','Evidence needed','Boundary'])head.append(el('th',label));
-        table.append(head);
+        const table=el('table',null,'model-bench-verification-table'),thead=el('thead'),head=el('tr'),tbody=el('tbody');
+        for(const label of ['Transition','Species / model','Same-unit continuity','Source unit IDs','Source locator','Evidence needed','Boundary'])head.append(thCol(label));
+        thead.append(head);
         for(const item of transitions){
           const row=el('tr');
           const values=[`${item.from_stage||item.from_stage_id} → ${item.to_stage||item.to_stage_id}`,item.species,String(item.continuity_state||'not reported').replaceAll('_',' '),item.unit_ids||'not reported',item.source_locations||item.source_ids||'no source linked',item.required_observation,item.boundary];
-          for(const value of values)row.append(el('td',String(value??'not reported')));
-          table.append(row);
+          row.append(thRow(String(values[0]??'not reported')));
+          for(const value of values.slice(1))row.append(el('td',String(value??'not reported')));
+          tbody.append(row);
         }
-        card.append(table);
+        table.append(thead,tbody);
+        card.append(wrapTable(table,'Developmental stage transitions'));
         if(summary.transitions_truncated)card.append(el('p','Showing the first 100 transition edges. Open the receipt-verified report for the complete map.','boundary'));
         card.append(el('p','The desk checks stage, species, source-class, locator, claim and unit-ID bindings. This does not verify source transcription or establish a complete gestation path.','boundary'));
       }else{
@@ -659,15 +725,18 @@ function renderModelBench() {
       card.append(el('p',`Analysis eligibility: ${summary.analysis_eligibility || 'requires source-specific review'}. Identifier counts do not verify biological units, and this intake did not perform an assay or pool measurements.`,'boundary'));
       const groups = Array.isArray(summary.groups) ? summary.groups : [];
       if (groups.length) {
-        const table=el('table',null,'model-bench-verification-table'),head=el('tr');
-        for(const label of ['Species','Stage / interval','Endpoint / reported unit','Source file','Records','Distinct unit keys'])head.append(el('th',label));
-        table.append(head);
+        const table=el('table',null,'model-bench-verification-table'),thead=el('thead'),head=el('tr'),tbody=el('tbody');
+        for(const label of ['Species','Stage / interval','Endpoint / reported unit','Source file','Records','Distinct unit keys'])head.append(thCol(label));
+        thead.append(head);
         for(const group of groups.slice(0,100)){
           const row=el('tr');
-          for(const value of [group.species,`${group.stage_track} · ${group.interval_label} (${group.interval_unit})`,`${group.endpoint} · ${group.unit}`,group.source_artifact_id,group.n_records,group.n_distinct_reported_unit_keys])row.append(el('td',String(value ?? 'not reported')));
-          table.append(row);
+          const vals=[group.species,`${group.stage_track} · ${group.interval_label} (${group.interval_unit})`,`${group.endpoint} · ${group.unit}`,group.source_artifact_id,group.n_records,group.n_distinct_reported_unit_keys];
+          row.append(thRow(String(vals[0] ?? 'not reported')));
+          for(const value of vals.slice(1))row.append(el('td',String(value ?? 'not reported')));
+          tbody.append(row);
         }
-        card.append(table);
+        table.append(thead,tbody);
+        card.append(wrapTable(table,'Exact comparison groups'));
         if(summary.groups_truncated)card.append(el('p',`Showing 100 of ${summary.n_exact_comparison_groups} groups. Download the complete CSV for review.`,'boundary'));
       }
       if(Array.isArray(summary.warnings))summary.warnings.forEach(item=>card.append(el('p',String(item),'boundary')));
@@ -678,7 +747,7 @@ function renderModelBench() {
       card.append(el('p',`Largest accounting residual: ${modelNumber(maxResidual)}`,'model-bench-metric'));
       card.append(el('p','Accounting consistency is a property of this fixture; it is not a physiological validation.','boundary'));
       if ((bundle.outputs || []).includes('trajectory.csv')) {
-        const plotButton=el('button','Show synthetic trajectory'); plotButton.type='button';
+        const plotButton=el('button','Show synthetic trajectory'); plotButton.type='button'; plotButton.setAttribute('aria-expanded','false');
         const plotSection=el('section',null,'model-bench-plot'); plotSection.hidden=true;
         plotButton.addEventListener('click',task(()=>showModelTrajectory(bundle.bundle_id,plotSection,plotButton)));
         card.append(plotButton,plotSection);
@@ -712,15 +781,16 @@ function renderModelBench() {
           : 'No event-timing contrast was needed because the source fixture contains no outage or monitor-fault intervals.';
       card.append(el('p',`The primary forecast trains on scheduled, unbiased readings through 70% of elapsed dimensionless duration, propagates the fitted state forward without later readings, and compares with a last-reading baseline. The older balance residual uses endpoint readings in its predictors and is shown only as a consistency diagnostic. Seeded runs share one generated fixture, so these are software sensitivity results. ${faultBoundary} ${timingBoundary}`,'boundary'));
       const fields = el('div',null,'model-bench-sweep-controls');
-      const faultSelect = el('select'); faultSelect.setAttribute('aria-label','Filter monitor-fault profile');
+      const faultSelect = el('select'); faultSelect.setAttribute('aria-label','Monitor-fault profile');
       [...new Set(designSummaries.map(item=>item.monitor_fault_profile || 'not reported'))].forEach(value=>{const option=el('option',value);option.value=value;faultSelect.append(option);});
-      const timingSelect = el('select'); timingSelect.setAttribute('aria-label','Filter event-timing profile');
+      const timingSelect = el('select'); timingSelect.setAttribute('aria-label','Event timing');
       [...new Set(designSummaries.map(item=>item.event_timing_profile || 'not reported'))].forEach(value=>{const option=el('option',value);option.value=value;timingSelect.append(option);});
-      const metricSelect = el('select'); metricSelect.setAttribute('aria-label','Sweep metric');
+      const metricSelect = el('select'); metricSelect.setAttribute('aria-label','Metric (sweep metric)');
       sweepMetricOptions.forEach(([value,label])=>{const option=el('option',label);option.value=value;metricSelect.append(option);});
       for (const [label,control] of [['Monitor-fault profile',faultSelect],['Event timing',timingSelect],['Metric',metricSelect]]) { const wrapper=el('label',label);wrapper.append(control);fields.append(wrapper); }
       card.append(fields);
-      const matrixContainer = el('div',null,'model-bench-sweep-matrix');
+      const matrixContainer = el('div',null,'model-bench-sweep-matrix table-wrap');
+      matrixContainer.tabIndex = 0; matrixContainer.setAttribute('role','region'); matrixContainer.setAttribute('aria-label','Design-sweep metric matrix');
       const drawMatrix = () => {
         const filtered=designSummaries.filter(item=>(item.monitor_fault_profile || 'not reported')===faultSelect.value&&(item.event_timing_profile || 'not reported')===timingSelect.value);
         if(!filtered.length){
@@ -733,9 +803,10 @@ function renderModelBench() {
         const metric=metricSelect.value, meta=sweepMetricMeta[metric]||{estimableCount:'prospective_forecast_estimable_replicates',polarity:'lower_is_better'};
         const values=filtered.map(item=>item[metric]).filter(value=>typeof value==='number'&&Number.isFinite(value));
         const low=values.length?Math.min(...values):0, high=values.length?Math.max(...values):0;
-        const table=el('table',null,'model-bench-sweep-table'), header=el('tr');header.append(el('th','Cadence × baseline step'));
-        noises.forEach(noise=>header.append(el('th',`${modelNumber(noise)}× noise`)));table.append(header);
-        for(const cadence of cadences){const row=el('tr');row.append(el('th',`${modelNumber(cadence)}× cadence · step ${modelNumber(filtered.find(item=>item.cadence_factor_requested===cadence)?.actual_output_step)}`));for(const noise of noises){const item=byCell.get(`${cadence}|${noise}`),cell=el('td');if(!item){cell.textContent='—';}else{const value=item[metric];const estimable=item[meta.estimableCount]??item.prospective_forecast_estimable_replicates??item.cross_replicate_holdout_estimable_replicates??item.temporal_holdout_estimable_replicates??'—';cell.textContent=`${modelNumber(value)}\n${estimable} / ${item.replicates ?? '—'} estimable`;if(typeof value==='number'&&Number.isFinite(value)){const t=high===low?0.5:(value-low)/(high-low);cell.style.backgroundColor=meta.polarity==='neutral'?`hsl(205 ${Math.round(18+30*t)}% ${Math.round(95-12*t)}%)`:`hsl(${125-115*t} 36% 91%)`;}}row.append(cell);}table.append(row);}
+        const table=el('table',null,'model-bench-sweep-table'), thead=el('thead'), header=el('tr'), tbody=el('tbody');header.append(thCol('Cadence × baseline step'));
+        noises.forEach(noise=>header.append(thCol(`${modelNumber(noise)}× noise`)));thead.append(header);
+        for(const cadence of cadences){const row=el('tr');row.append(thRow(`${modelNumber(cadence)}× cadence · step ${modelNumber(filtered.find(item=>item.cadence_factor_requested===cadence)?.actual_output_step)}`));for(const noise of noises){const item=byCell.get(`${cadence}|${noise}`),cell=el('td');if(!item){cell.textContent='—';}else{const value=item[metric];const estimable=item[meta.estimableCount]??item.prospective_forecast_estimable_replicates??item.cross_replicate_holdout_estimable_replicates??item.temporal_holdout_estimable_replicates??'—';cell.textContent=`${modelNumber(value)}\n${estimable} / ${item.replicates ?? '—'} estimable`;if(typeof value==='number'&&Number.isFinite(value)){const t=high===low?0.5:(value-low)/(high-low);cell.style.backgroundColor=meta.polarity==='neutral'?`hsl(205 ${Math.round(18+30*t)}% ${Math.round(95-12*t)}%)`:`hsl(${125-115*t} 36% 91%)`;}}row.append(cell);}tbody.append(row);}
+        table.append(thead,tbody);
         matrixContainer.replaceChildren(table);
       };
       for(const select of [faultSelect,timingSelect,metricSelect])select.addEventListener('change',drawMatrix);
@@ -752,38 +823,40 @@ function renderModelBench() {
       const method=(summary.reference_method || 'Reference method not recorded').replace(/[.!?]+$/,'');
       card.append(el('p',`${method}. All errors and time values are dimensionless numerical diagnostics for this fixture.`,'boundary'));
       const table=el('table',null,'model-bench-verification-table'),header=el('tr');
-      for(const label of ['Step factor','Requested step','Actual max step','Max state error','State RMSE','Observed order'])header.append(el('th',label));
+      for(const label of ['Step factor','Requested step','Actual max step','Max state error','State RMSE','Observed order'])header.append(thCol(label));
       const thead=el('thead');thead.append(header);const body=el('tbody');
       for(const item of summary.convergence || []){
         const row=el('tr');
-        for(const value of [modelNumber(item.refinement_factor),modelNumber(item.requested_step),modelNumber(item.actual_max_step),modelNumber(item.max_abs_state_error),modelNumber(item.state_rmse),modelNumber(item.observed_order)])row.append(el('td',value));
+        row.append(thRow(modelNumber(item.refinement_factor)));
+        for(const value of [modelNumber(item.requested_step),modelNumber(item.actual_max_step),modelNumber(item.max_abs_state_error),modelNumber(item.state_rmse),modelNumber(item.observed_order)])row.append(el('td',value));
         body.append(row);
       }
-      table.append(thead,body);card.append(table);
+      table.append(thead,body);card.append(wrapTable(table,'Transport numerical verification'));
     } else if (bundle.bundle_kind === 'dimensionless_transport_parameter_matrix_numerical_verification') {
       const method=(summary.reference_method || 'Reference method not recorded').replace(/[.!?]+$/,'');
       card.append(el('p',`${summary.n_scenarios ?? '—'} deterministic rate regimes · ${summary.n_refinement_levels ?? '—'} refinement levels · ${summary.n_total_timepoints ?? '—'} total dimensionless timepoints.`));
       card.append(el('p',`${method}. Each curve compares forward Euler with the same closed-form two-state reference; profiles are software stress cases, not biological parameter estimates.`,'boundary'));
       const table=el('table',null,'model-bench-verification-table'),header=el('tr');
-      for(const label of ['Regime','Exchange','Transfer','Loss','Requested step','Stability product','Finest max error'])header.append(el('th',label));
+      for(const label of ['Regime','Exchange','Transfer','Loss','Requested step','Stability product','Finest max error'])header.append(thCol(label));
       const thead=el('thead');thead.append(header);const body=el('tbody');
       for(const item of summary.scenarios || []){
         const row=el('tr'),rates=item.rates || {};
-        for(const value of [item.name,modelNumber(rates.boundary_exchange),modelNumber(rates.intercompartment_transport),modelNumber(rates.loss),modelNumber(item.requested_step),modelNumber(item.stability_product),modelNumber(item.finest_max_abs_state_error)])row.append(el('td',value));
+        row.append(thRow(String(item.name ?? 'not reported')));
+        for(const value of [modelNumber(rates.boundary_exchange),modelNumber(rates.intercompartment_transport),modelNumber(rates.loss),modelNumber(item.requested_step),modelNumber(item.stability_product),modelNumber(item.finest_max_abs_state_error)])row.append(el('td',value));
         body.append(row);
       }
-      table.append(thead,body);card.append(table);
+      table.append(thead,body);card.append(wrapTable(table,'Transport parameter matrix'));
     } else if (bundle.bundle_kind === 'dimensionless_mechanics_numerical_verification') {
       const method=(summary.reference_method || 'Reference method not recorded').replace(/[.!?]+$/,'');
       const errors=summary.errors || {};
       card.append(el('p',`${summary.n_timepoints ?? '—'} timepoints · ${summary.n_load_boundaries ?? '—'} load boundaries compared with a closed-form reference.`));
       card.append(el('p',`${method}. Maximum scaled error ${modelNumber(summary.maximum_scaled_error)} against tolerance ${modelNumber(summary.relative_tolerance)}; ${summary.verification_passed ? 'verification passed' : 'verification status unavailable'}. All values are dimensionless software diagnostics.`,'boundary'));
       const table=el('table',null,'model-bench-verification-table'),header=el('tr');
-      for(const label of ['Maximum absolute error','RMSE','Maximum boundary error'])header.append(el('th',label));
+      for(const label of ['Maximum absolute error','RMSE','Maximum boundary error'])header.append(thCol(label));
       const row=el('tr');
       for(const value of [modelNumber(errors.max_absolute),modelNumber(errors.rmse),modelNumber(errors.max_boundary_absolute)])row.append(el('td',value));
       const thead=el('thead');thead.append(header);const body=el('tbody');body.append(row);
-      table.append(thead,body);card.append(table);
+      table.append(thead,body);card.append(wrapTable(table,'Mechanics numerical verification'));
     }
     if (Array.isArray(summary.limitations) && summary.limitations.length) {
       const limits=el('details',null,'model-bench-limitations');
@@ -816,8 +889,8 @@ function renderModelBenchComparison(verified) {
   title.id = 'model-bench-comparison-title';
   panel.append(title,el('p','Select two receipt-verified reports to compare matching dimensionless design conditions. Input hashes and complete coordinates must match; implementation-hash changes are called out. The difference is B−A between reported medians, with no pooling, model ranking, or biological inference.','boundary'));
   const fields = el('div',null,'model-bench-sweep-controls model-bench-comparison-controls');
-  const selectA = el('select'); selectA.setAttribute('aria-label','First design-sweep bundle');
-  const selectB = el('select'); selectB.setAttribute('aria-label','Second design-sweep bundle');
+  const selectA = el('select'); selectA.setAttribute('aria-label','Report A (first design-sweep bundle)');
+  const selectB = el('select'); selectB.setAttribute('aria-label','Report B (second design-sweep bundle)');
   const compatiblePair = (()=>{
     const coordinateSet=bundle=>{
       const rows=bundle.summary?.design_summaries;
@@ -838,7 +911,7 @@ function renderModelBenchComparison(verified) {
     sweeps.forEach((bundle,i)=>{const option=el('option',`${bundle.bundle_id} · ${bundle.package_version || 'version not recorded'}`);option.value=bundle.bundle_id;select.append(option);});
     select.selectedIndex = Math.min(index,sweeps.length-1);
   }
-  const metric = el('select'); metric.setAttribute('aria-label','Comparison metric');
+  const metric = el('select'); metric.setAttribute('aria-label','Metric (comparison metric)');
   sweepMetricOptions.forEach(([value,label])=>{const option=el('option',label);option.value=value;metric.append(option);});
   for (const [label,control] of [['Report A',selectA],['Report B',selectB],['Metric',metric]]) {const wrapper=el('label',label);wrapper.append(control);fields.append(wrapper);}
   const resultPanel=el('div',null,'model-bench-comparison-result');
@@ -856,13 +929,14 @@ function renderModelBenchComparison(verified) {
       const versions=`Report A ${result.bundle_a.bundle_id} (${result.bundle_a.package_version || 'version not recorded'}, ${result.bundle_a.n_synthetic_runs} seeded runs); Report B ${result.bundle_b.bundle_id} (${result.bundle_b.package_version || 'version not recorded'}, ${result.bundle_b.n_synthetic_runs} seeded runs).`;
       resultPanel.append(el('p',`${versions} Implementation hashes ${result.implementation_hashes_match ? 'match' : 'differ'}. Input SHA-256: ${result.input_sha256}.`,'model-bench-id'));
       const table=el('table',null,'model-bench-comparison-table'),head=el('tr');
-      for(const label of ['Design condition',`A · ${result.metric_label}`,'A estimable / total',`B · ${result.metric_label}`,'B estimable / total','B − A'])head.append(el('th',label));
+      for(const label of ['Design condition',`A · ${result.metric_label}`,'A estimable / total',`B · ${result.metric_label}`,'B estimable / total','B − A'])head.append(thCol(label));
       const thead=el('thead');thead.append(head);const body=el('tbody');
       for(const row of result.rows){
         const c=row.coordinate, timing=c.event_timing_profile || 'timing not reported';
         const condition=`${c.monitor_fault_profile} · ${timing} · ${modelNumber(c.cadence_factor_requested)}× cadence · ${modelNumber(c.noise_multiplier_requested)}× noise`;
         const tr=el('tr');
-        for(const value of [condition,modelNumber(row.value_a),`${row.estimable_a ?? '—'} / ${row.replicates_a ?? '—'}`,modelNumber(row.value_b),`${row.estimable_b ?? '—'} / ${row.replicates_b ?? '—'}`,modelNumber(row.delta_b_minus_a)])tr.append(el('td',value));
+        tr.append(thRow(condition));
+        for(const value of [modelNumber(row.value_a),`${row.estimable_a ?? '—'} / ${row.replicates_a ?? '—'}`,modelNumber(row.value_b),`${row.estimable_b ?? '—'} / ${row.replicates_b ?? '—'}`,modelNumber(row.delta_b_minus_a)])tr.append(el('td',value));
         body.append(tr);
       }
       table.append(thead,body);
@@ -874,7 +948,7 @@ function renderModelBenchComparison(verified) {
         link.download=`${result.bundle_a.bundle_id}_vs_${result.bundle_b.bundle_id}_${result.metric}.json`;
         link.click();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
       });
-      resultPanel.append(table,download,el('p',result.interpretation,'boundary'));
+      resultPanel.append(wrapTable(table,'Design-sweep comparison'),download,el('p',result.interpretation,'boundary'));
     } catch(error) { if(thisRequest===requestNumber)resultPanel.replaceChildren(el('p',error.message || 'Comparison could not be loaded.','boundary')); }
   };
   for(const control of [selectA,selectB,metric])control.addEventListener('change',draw);
@@ -925,22 +999,23 @@ function renderExperiments(records = experimentRecords) {
     const assays = el('div',null,'experiment-assays');
     assays.append(el('h4','Assay inventory'));
     if (study.assays?.length) {
-      const table = el('table'), header = el('tr');
-      ['Status','Assay','Endpoint','Unit','Experimental unit','Source n'].forEach(label => header.append(el('th',label)));
-      table.append(header);
+      const table = el('table'), thead = el('thead'), header = el('tr'), tbody = el('tbody');
+      ['Status','Assay','Endpoint','Unit','Experimental unit','Source n'].forEach(label => header.append(thCol(label)));
+      thead.append(header);
       for (const assay of study.assays) {
         const row = el('tr');
         const assayStatus = assay.status || 'measured';
         const statusCell = el('td'); statusCell.append(badge(assayStatus,assayStatus === 'measured' ? 'complete' : 'unreviewed'));
         row.append(statusCell);
         [assay.name,assay.endpoint,assay.unit,assay.experimental_unit,assay.source_n].forEach(value => row.append(el('td',value)));
-        table.append(row);
+        tbody.append(row);
         if (assay.notes) {
           const notes = el('tr'), cell = el('td',assay.notes,'boundary'); cell.colSpan = 6;
-          notes.append(cell); table.append(notes);
+          notes.append(cell); tbody.append(notes);
         }
       }
-      assays.append(table);
+      table.append(thead,tbody);
+      assays.append(wrapTable(table,'Assay inventory'));
     } else assays.append(el('p','No assay entries.','empty'));
     card.append(assays);
     const outcomes = el('div',null,'experiment-outcomes');
@@ -948,8 +1023,8 @@ function renderExperiments(records = experimentRecords) {
     for (const endpoint of study.validation_endpoints || []) {
       const row = el('div',null,'experiment-outcome');
       row.append(el('strong',endpoint.role.replaceAll('_',' ')),badge(endpoint.status,endpoint.status === 'measured' ? 'complete' : 'unreviewed'));
-      if (endpoint.rationale) row.append(el('span',endpoint.rationale));
-      if (endpoint.assay_id) row.append(badge(`assay ${endpoint.assay_id}`));
+      row.append(el('span',endpoint.rationale || '','experiment-outcome-rationale'));
+      if (endpoint.assay_id) row.append(badge(`assay ${endpoint.assay_id}`,'experiment-outcome-assay'));
       outcomes.append(row);
     }
     card.append(outcomes);
@@ -1014,15 +1089,17 @@ function renderExperiments(records = experimentRecords) {
       const measured = el('div',null,'experiment-evidence');
       measured.append(el('h4','Locally recomputed group summaries'));
       measured.append(badge('Descriptive; source workbook values have no vessel IDs','unreviewed'));
-      const table = el('table'), header = el('tr');
-      ['Group','Week','Source values','Mean','SD'].forEach(label => header.append(el('th',label)));
-      table.append(header);
+      const table = el('table'), thead = el('thead'), header = el('tr'), tbody = el('tbody');
+      ['Group','Week','Source values','Mean','SD'].forEach(label => header.append(thCol(label)));
+      thead.append(header);
       for (const item of study.summary.summaries) {
         const row = el('tr');
-        [item.group,`week ${item.week}`,item.n_source_values,item.mean,item.sd].forEach(value => row.append(el('td',value)));
-        table.append(row);
+        row.append(thRow(String(item.group ?? '')));
+        [`week ${item.week}`,item.n_source_values,item.mean,item.sd].forEach(value => row.append(el('td',value)));
+        tbody.append(row);
       }
-      measured.append(table);
+      table.append(thead,tbody);
+      measured.append(wrapTable(table,'Locally recomputed group summaries'));
       const author = study.summary.author_reported_model;
       if (author) {
         measured.append(badge(`Author-reported ${author.method || 'analysis'} · not locally refit`,'unreviewed'));
@@ -1044,15 +1121,16 @@ function renderExperiments(records = experimentRecords) {
       const details = el('details',null,'experiment-table-details');
       details.append(el('summary',`Linked observation table · ${dataTable.total_rows} rows${dataTable.truncated ? ' (first 100 shown)' : ''}`));
       details.append(el('p',`Declared artifact: ${dataTable.artifact_id}. Blank identifiers are shown as “Not reported”; rows remain observations, not independent donors.`,'boundary'));
-      const table = el('table'), header = el('tr');
-      dataTable.columns.forEach(column => header.append(el('th',column)));
-      table.append(header);
+      const table = el('table'), thead = el('thead'), header = el('tr'), tbody = el('tbody');
+      dataTable.columns.forEach(column => header.append(thCol(column)));
+      thead.append(header);
       for (const values of dataTable.rows) {
         const row = el('tr');
         dataTable.columns.forEach(column => row.append(el('td',values[column])));
-        table.append(row);
+        tbody.append(row);
       }
-      details.append(table); card.append(details);
+      table.append(thead,tbody);
+      details.append(wrapTable(table,`Observation table ${dataTable.artifact_id}`)); card.append(details);
     }
     const calibration = study.calibration || {};
     if (study.environmental_conditions?.length) {
@@ -1099,7 +1177,7 @@ function renderRecords() {
   const kind = $('#source-filter').value, filter = $('#record-filter').value.toLowerCase();
   const unique = new Map();
   for (const h of currentHits) {
-    const category = ['brave','exa'].includes(h.provider) ? 'web' : h.provider === 'trials' ? 'trials' : 'literature';
+    const category = ['brave','exa'].includes(h.provider) ? 'web' : h.provider === 'trials' ? 'trials' : h.provider === 'cellxgene' ? 'datasets' : 'literature';
     if ((kind !== 'all' && kind !== category) || !h.title.toLowerCase().includes(filter)) continue;
     const key = h.duplicate_key;
     if (!unique.has(key)) unique.set(key, {...h, providers:[h.provider]});
@@ -1123,7 +1201,7 @@ function renderRecords() {
     if (h.is_retracted === true || h.is_retracted === 'Y') body.append(badge('RETRACTED','error'));
     if (h.abstract || h.snippet) { const details = el('details'); details.append(el('summary',h.abstract ? 'Abstract' : 'Search excerpt'),el('p',(h.abstract || h.snippet).replace(/<[^>]*>/g,''))); body.append(details); }
     const add = el('button','Add claim');
-    add.addEventListener('click',() => { const form = $('#note-form'); form.elements.title.value = h.title; form.elements.url.value = h.url; form.elements.kind.value = (h.publication_types || []).some(t => /preprint/i.test(t)) ? 'preprint' : ['brave','exa','trials'].includes(h.provider) ? 'other' : 'paper'; $('#note-details').open = true; $('#note-details').scrollIntoView({behavior:'smooth',block:'center'}); form.elements.claim.focus(); });
+    add.addEventListener('click',() => { const form = $('#note-form'); form.elements.title.value = h.title; form.elements.url.value = h.url; form.elements.kind.value = (h.publication_types || []).some(t => /preprint/i.test(t)) ? 'preprint' : ['brave','exa','trials','cellxgene'].includes(h.provider) ? 'other' : 'paper'; $('#note-details').open = true; $('#note-details').scrollIntoView({behavior:'smooth',block:'center'}); form.elements.claim.focus(); });
     row.append(source,body,add); $('#records').append(row);
   }
   if (!unique.size) $('#records').append(el('div','No matching source records.','empty'));
@@ -1174,8 +1252,10 @@ function renderChemistry() {
   const molecules = result.molecules || [];
   if (!$('#reference-smiles').value && molecules[0]) setReference(molecules[0]);
   const grid = el('div',null,'molecule-grid');
+  let shown = 0;
   for (const row of molecules) {
     if ($('#passing-only').checked && row.passes_constraints === false) continue;
+    shown++;
     const card = el('article',null,'molecule-card');
     if (row.image) { const img = el('img'); img.src = row.image; img.alt = `${row.label} chemical structure`; img.loading = 'lazy'; card.append(img); }
     card.append(el('h3',row.label));
@@ -1192,17 +1272,23 @@ function renderChemistry() {
       card.append(el('p',`PAINS alerts: ${row.pains?.length || 0} · Unspecified stereo: ${row.unspecified_stereo || 0}`,'method-note'));
     } else card.append(el('p',row.status || 'Descriptors unavailable','method-note'));
     const actions = el('div',null,'row');
-    const ref = el('button','Set reference'); ref.addEventListener('click',() => setReference(row));
+    const ref = el('button','Set reference'); ref.addEventListener('click',() => { setReference(row); notice('Reference structure selected.'); });
     const variant = el('button','Set variant'); variant.addEventListener('click',() => { $('#candidate-smiles').value = row.smiles; notice('Variant selected for comparison.'); });
     actions.append(ref,variant); card.append(actions); grid.append(card);
   }
-  $('#molecule-results').append(grid);
+  if (molecules.length && !shown) {
+    $('#molecule-results').append(el('p','No molecules pass the current run constraints. Clear "Pass run constraints" to view all molecules.','empty'));
+  } else {
+    $('#molecule-results').append(grid);
+  }
   for (const compound of result.compounds || []) {
     const section = el('div'); section.append(el('h3',`Conformer result: ${compound.status}`),el('p',`${compound.conformers_converged || 0}/${compound.conformers_generated || 0} conformers converged. Energies refer only to this molecular representation.`,'method-note'));
-    const table = el('table');
-    const head = el('tr'); ['Conformer','Converged','Relative kcal/mol','Optimizer code'].forEach(s => head.append(el('th',s))); table.append(head);
-    for (const c of compound.conformers || []) { const tr = el('tr'); [c.id,c.converged ? 'Yes':'No',c.relative_energy_kcal_mol === null ? 'Excluded':c.relative_energy_kcal_mol.toFixed(3),c.optimizer_status].forEach(s => tr.append(el('td',String(s)))); table.append(tr); }
-    const wrap = el('div',null,'table-wrap'); wrap.append(table); section.append(wrap);
+    const table = el('table'), thead = el('thead'), head = el('tr'), tbody = el('tbody');
+    ['Conformer','Converged','Relative kcal/mol','Optimizer code'].forEach(s => head.append(thCol(s)));
+    thead.append(head);
+    for (const c of compound.conformers || []) { const tr = el('tr'); tr.append(thRow(String(c.id))); [c.converged ? 'Yes':'No',c.relative_energy_kcal_mol === null ? 'Excluded':c.relative_energy_kcal_mol.toFixed(3),c.optimizer_status].forEach(s => tr.append(el('td',String(s)))); tbody.append(tr); }
+    table.append(thead,tbody);
+    section.append(wrapTable(table,'Conformer energies'));
     if (compound.sdf_file) section.append(safeLink('Download all conformers (SDF)',`/api/artifact/${chemistryRun.id}/conformers/${compound.sdf_file}`));
     $('#conformer-results').append(section);
   }
@@ -1212,30 +1298,38 @@ function renderRuns() {
   $('#run-count').textContent = historyTotal;
   const container = $('#run-list'); container.replaceChildren();
   if (!historyTotal) { container.append(el('p','No runs in this blueprint.','empty')); $('#run-pagination').replaceChildren(); return; }
-  const wrap = el('div',null,'table-wrap'), table = el('table'), header = el('tr');
-  ['Started','Operation','Status','Result',''].forEach(s => header.append(el('th',s))); table.append(header);
+  const table = el('table'), thead = el('thead'), header = el('tr'), tbody = el('tbody');
+  ['Started','Operation','Status','Result','Actions'].forEach(s => header.append(thCol(s))); thead.append(header);
   for (const run of runs) {
     const row = el('tr'); row.append(el('td',new Date(run.created_utc).toLocaleString()),el('td',run.kind));
     const status = el('td'); status.append(badge(run.status,run.status)); row.append(status,el('td',run.summary || run.error || 'Pending'));
     const cell = el('td'), open = el('button','Inspect');
     open.addEventListener('click',task(async () => {
       const full = await getRun(run.id,run.status); const detail = el('div',null,'run-detail');
-      detail.append(el('h3',`${full.kind} · ${full.id.slice(0,12)}`));
+      const heading = el('h3',`${full.kind} · ${full.id.slice(0,12)}`); heading.tabIndex = -1;
+      detail.append(heading);
       const links = el('div',null,'row'); links.append(safeLink('Run JSON',`/api/artifact/${run.id}/run.json`));
       if (full.artifacts?.submission) links.append(safeLink('Submission snapshot',`/api/artifact/${run.id}/submission.json`));
       if (full.artifacts?.manifest) links.append(safeLink('Manifest',`/api/artifact/${run.id}/manifest.json`));
       if (full.result && full.artifacts?.result) links.append(safeLink('Results',`/api/artifact/${run.id}/result.json`));
       if (full.kind === 'docking' && full.result) {
         links.append(safeLink('Docked poses',full.result.output_artifact));
-        for (const file of full.result.input_artifacts || []) links.append(safeLink('Prepared input',file));
+        for (const file of full.result.input_artifacts || []) {
+          const base = String(file).split('/').pop() || '';
+          const inputLabel = /receptor/i.test(base) ? `Receptor input (${base})` : /ligand/i.test(base) ? `Ligand input (${base})` : `Prepared input (${base || 'file'})`;
+          links.append(safeLink(inputLabel,file));
+        }
       }
       if (!['search','docking'].includes(full.kind) && full.result) { const show = el('button','Open molecule results'); show.addEventListener('click',() => { chemistryRun = full; if (full.result.molecules?.[0]) setReference(full.result.molecules[0]); renderChemistry(); switchTab('molecules'); }); links.append(show); }
       detail.append(links,el('pre',JSON.stringify({parameters:full.parameters,status:full.status,error:full.error,submission_sha256:full.submission_sha256,providers:full.result?.providers,metrics:full.result?.metrics,interpretation:full.result?.interpretation},null,2)));
       $('#run-detail').replaceChildren(detail);
+      detail.scrollIntoView?.({ block: 'nearest' });
+      heading.focus();
     }));
-    cell.append(open); row.append(cell); table.append(row);
+    cell.append(open); row.append(cell); tbody.append(row);
   }
-  wrap.append(table); container.append(wrap);
+  table.append(thead,tbody);
+  container.append(wrapTable(table,'Run history'));
   const pagination = $('#run-pagination'); pagination.replaceChildren();
   const pages = Math.max(1,Math.ceil(historyTotal / runPageSize));
   const previous = el('button','Previous'); previous.disabled = runPage === 0; previous.addEventListener('click',task(async () => { await loadRunPage(runPage - 1); }));
@@ -1267,7 +1361,8 @@ async function renderArea() {
   $('#area-category').textContent = b.area; $('#area-title').textContent = b.title; $('#area-question').textContent = b.question;
   $('#query').value = b.query || ''; $('#reference-smiles').value = ''; $('#candidate-smiles').value = '';
   $('#reference-visual').replaceChildren(el('span','No structure selected'));
-  $('#run-detail').replaceChildren(); $('#notice').hidden = true;
+  $('#run-detail').replaceChildren(); clearNotice();
+  $('#study-design-count').textContent = workspace.research_record_counts?.[selected] || '';
   selectedCampaignId = null; $('#link-campaign').checked = false;
   clearResearchRevision(true);
   const bpSelect = $('#bioprint-blueprint');
@@ -1303,6 +1398,38 @@ function updateCampaignLink() {
   toggle.disabled = !campaign;
   if (!campaign) toggle.checked = false;
   $('#campaign-link-target').textContent = campaign ? campaign.title : 'Select a saved campaign to link runs';
+  const molStatus = $('#molecule-campaign-status');
+  if (molStatus) {
+    molStatus.textContent = campaign && toggle.checked
+      ? `Linked to campaign: ${campaign.title}`
+      : campaign
+        ? `Campaign "${campaign.title}" selected (check "Link future searches and compound runs" on Evidence to attach runs).`
+        : 'Not linked to a campaign.';
+  }
+}
+function updateProviderCap() {
+  const boxes = $$('#providers input[type="checkbox"]');
+  const checked = boxes.filter(box => box.checked).length;
+  for (const box of boxes) {
+    const keyMissing = box.dataset.keyMissing === 'true';
+    box.disabled = keyMissing || (!box.checked && checked >= 8);
+  }
+  const hint = $('#provider-cap-hint');
+  if (hint) {
+    hint.textContent = checked === 0
+      ? 'Select 1–8 providers per search (0 selected).'
+      : checked >= 8
+        ? '8 of 8 providers selected (maximum reached).'
+        : `${checked} of 8 providers selected (1–8 allowed).`;
+  }
+}
+function updateRdkitControls() {
+  const available = Boolean(workspace?.rdkit_available);
+  const note = $('#rdkit-unavailable-note');
+  if (note) note.hidden = available;
+  for (const selector of ['#compound-form button', '#variant-form button', '#compare-form button', '#conformer-form button']) {
+    for (const button of $$(selector)) button.disabled = !available;
+  }
 }
 function renderEvidenceAxes(campaign, preset = []) {
   const container = $('#campaign-evidence'); container.className='evidence-matrix';container.replaceChildren();
@@ -1376,7 +1503,7 @@ function renderEvidenceRecords(records=[]) {
       else{control=el('input');control.type=field==='source_url'?'url':'text';}
       control.dataset.recordField=field;control.maxLength=(field==='notes'||field==='source_url')?3000:800;control.value=record[field] || (field==='status'?'not assessed':field==='direction'?'unclear':field==='source_type'?'publication':'');wrapper.append(control);grid.append(wrapper);
     }
-    fieldset.append(grid);const remove=el('button','Remove source observation');remove.type='button';remove.addEventListener('click',()=>{const remaining=collectCampaignEvidenceRecords();remaining.splice([...container.querySelectorAll('.evidence-record')].indexOf(fieldset),1);renderEvidenceRecords(remaining);});fieldset.append(remove);container.append(fieldset);
+    fieldset.append(grid);const remove=el('button','Remove source observation');remove.type='button';remove.addEventListener('click',()=>{const idx=[...container.querySelectorAll('.evidence-record')].indexOf(fieldset);const remaining=collectCampaignEvidenceRecords();remaining.splice(idx,1);renderEvidenceRecords(remaining);const remainingRemove=[...container.querySelectorAll('.evidence-record > button')];if(remainingRemove.length)remainingRemove[Math.min(idx,remainingRemove.length-1)].focus();else container.querySelector('.evidence-record-heading button')?.focus();});fieldset.append(remove);container.append(fieldset);
   }
 }
 function collectCampaignEvidenceRecords() {
@@ -1415,7 +1542,21 @@ function renderCampaign() {
   if (!tools.vina && tools.gnina) engine.value = 'gnina';
   else if (tools.vina && engine.selectedOptions[0]?.disabled) engine.value = 'vina';
   $('#docking-status').textContent = `Vina ${tools.vina ? 'available' : 'unavailable'} · GNINA ${tools.gnina ? 'available' : 'unavailable'}`;
-  $('#docking-form button[type="submit"]').disabled = !campaign || (!tools.vina && !tools.gnina);
+  const dockDisabled = !campaign || (!tools.vina && !tools.gnina);
+  $('#docking-form button[type="submit"]').disabled = dockDisabled;
+  const dockReason = $('#docking-disable-reason');
+  if (dockReason) {
+    if (!tools.vina && !tools.gnina && !campaign) dockReason.textContent = 'Disabled: save a campaign and install AutoDock Vina or GNINA to run docking.';
+    else if (!tools.vina && !tools.gnina) dockReason.textContent = 'Disabled: neither AutoDock Vina nor GNINA is available in this environment.';
+    else if (!campaign) dockReason.textContent = 'Disabled: save the target campaign above before docking.';
+    else dockReason.textContent = '';
+  }
+  const bundleLabel = $('#model-bundle-ids-label-text');
+  if (bundleLabel) {
+    bundleLabel.textContent = selected === 'ectogenesis'
+      ? 'Linked model bundle IDs'
+      : 'Linked model bundle IDs (artificial-womb model bench only)';
+  }
   updateCampaignLink();
   renderCampaignRuns();
 }
@@ -1436,12 +1577,34 @@ function renderCampaignRuns() {
   const runs = workspace.runs.filter(r => r.campaign_id === selectedCampaignId);
   container.replaceChildren();
   if (!selectedCampaignId || !runs.length) { container.append(el('p',selectedCampaignId ? 'No runs linked to this campaign.' : 'Save a campaign to start attaching runs.','empty')); return; }
-  const wrap = el('div',null,'table-wrap'), table = el('table'), header = el('tr');
-  ['Started','Operation','Status','Result'].forEach(label => header.append(el('th',label))); table.append(header);
-  for (const run of runs) {
-    const row = el('tr'); row.append(el('td',new Date(run.created_utc).toLocaleString()),el('td',run.kind),el('td',run.status),el('td',run.summary || run.error || 'Pending')); table.append(row);
-  }
-  wrap.append(table); container.append(wrap);
+  const controlRoles = new Set(['known_active', 'known_inactive', 'reference_pose']);
+  const isControlRun = run => {
+    if (run.role) return controlRoles.has(run.role);
+    return run.kind === 'docking' && /\b(known active|known inactive|reference pose)\b/i.test(run.summary || '');
+  };
+  const renderGroup = (title, items, emptyText) => {
+    const group = el('div', null, 'campaign-runs-group');
+    group.append(el('h3', title));
+    if (!items.length) { group.append(el('p', emptyText, 'method-note')); return group; }
+    const table = el('table'), thead = el('thead'), header = el('tr'), tbody = el('tbody');
+    ['Started','Operation','Status','Result'].forEach(label => header.append(thCol(label)));
+    thead.append(header);
+    for (const run of items) {
+      const row = el('tr'), statusCell = el('td');
+      statusCell.append(badge(run.status, run.status));
+      row.append(el('td',new Date(run.created_utc).toLocaleString()),el('td',run.kind),statusCell,el('td',run.summary || run.error || 'Pending'));
+      tbody.append(row);
+    }
+    table.append(thead, tbody);
+    group.append(wrapTable(table, title));
+    return group;
+  };
+  const controls = runs.filter(isControlRun);
+  const candidates = runs.filter(r => !isControlRun(r));
+  container.append(
+    renderGroup('Control docking runs', controls, 'No control docking runs (known active, known inactive, or bound reference pose) recorded for this campaign yet.'),
+    renderGroup('Candidate and linked runs', candidates, 'No candidate docking, search, or chemistry runs recorded for this campaign yet.'),
+  );
 }
 $$('[data-tab]').forEach(button => button.addEventListener('click',task(async () => {
   switchTab(button.dataset.tab);
@@ -1494,10 +1657,21 @@ $('#chemistry-run').addEventListener('change',task(async event => {
   if (loaded.result?.molecules?.[0]) setReference(loaded.result.molecules[0]);
   renderChemistry();
 }));
-$('#search-form').addEventListener('submit',task(async event => { event.preventDefault(); await submitJob({kind:'search',query:$('#query').value,limit:Number($('#limit').value),providers:$$('#providers input:checked').map(n => n.value)}); }));
+$('#search-form').addEventListener('submit',task(async event => {
+  event.preventDefault();
+  const providers = $$('#providers input:checked').map(n => n.value);
+  if (!providers.length) throw new Error('Select at least 1 provider before searching.');
+  await submitJob({kind:'search',query:$('#query').value,limit:Number($('#limit').value),providers});
+}));
 $('#campaign-select').addEventListener('change',task(async event => { selectedCampaignId = event.target.value || null; $('#link-campaign').checked = false; renderCampaign(); }));
 $('#new-campaign').addEventListener('click',() => { selectedCampaignId = null; renderCampaign(); $('#campaign-form [name=title]').focus(); });
 $('#campaign-starter').addEventListener('change',event => {
+  if (!event.target.value) {
+    selectedCampaignId = null; $('#link-campaign').checked = false;
+    renderCampaign();
+    notice('Campaign form reset to blank.');
+    return;
+  }
   const starter = (workspace.campaign_starters?.[selected] || []).find(item => item.id === event.target.value);
   if (!starter) return;
   selectedCampaignId = null; $('#link-campaign').checked = false;
@@ -1513,6 +1687,7 @@ $('#campaign-starter').addEventListener('change',event => {
 });
 $('#link-campaign').addEventListener('change',() => {
   if ($('#link-campaign').checked && !campaignById()) $('#link-campaign').checked = false;
+  updateCampaignLink();
 });
 $('#campaign-form').addEventListener('submit',task(async event => { event.preventDefault(); await saveCampaign(); }));
 $('#docking-form').addEventListener('submit',task(async event => {
@@ -1522,7 +1697,12 @@ $('#docking-form').addEventListener('submit',task(async event => {
   await saveCampaign();
   await submitJob({kind:'docking',campaign_id:selectedCampaignId,...values,exhaustiveness:Number(values.exhaustiveness),num_modes:Number(values.num_modes),cpu:Number(values.cpu),seed:Number(values.seed)});
 }));
-$('#compound-form').addEventListener('submit',task(async event => { event.preventDefault(); chemistryRun = null; $('#reference-smiles').value = ''; await submitJob({kind:event.submitter.value,name:$('#compound-name').value,threshold:Number($('#threshold').value)}); }));
+$('#compound-form').addEventListener('submit',task(async event => {
+  event.preventDefault();
+  await submitJob({kind:event.submitter.value,name:$('#compound-name').value,threshold:Number($('#threshold').value)});
+  chemistryRun = null;
+  $('#reference-smiles').value = '';
+}));
 $('#variant-form').addEventListener('submit',task(async event => { event.preventDefault(); await submitJob({kind:'variants',smiles:$('#reference-smiles').value,max_mw:Number($('#max-mw').value),max_tpsa:Number($('#max-tpsa').value)}); }));
 $('#compare-form').addEventListener('submit',task(async event => { event.preventDefault(); await submitJob({kind:'compare',smiles:$('#reference-smiles').value,candidate:$('#candidate-smiles').value}); }));
 $('#conformer-form').addEventListener('submit',task(async event => { event.preventDefault(); await submitJob({kind:'conformers',smiles:$('#reference-smiles').value,conformers:Number($('#conformer-count').value),seed:Number($('#seed').value)}); }));
@@ -1571,15 +1751,21 @@ async function init() {
     } finally { refreshing = false; }
   }),2000);
   $('#compute-status').textContent = workspace.rdkit_available ? 'RDKit available · CPU' : 'RDKit unavailable';
+  updateRdkitControls();
   for (const provider of workspace.providers) {
     const label = el('label'), input = el('input'); input.type = 'checkbox'; input.value = provider.id;
+    const keyMissing = Boolean(provider.key_required && !provider.key_configured);
+    input.dataset.keyMissing = String(keyMissing);
     input.checked = ['pubmed','europepmc','trials'].includes(provider.id);
-    input.disabled = provider.key_required && !provider.key_configured;
+    input.disabled = keyMissing;
+    input.addEventListener('change', updateProviderCap);
     label.append(input,document.createTextNode(provider.name));
     if (provider.key_configured) label.append(el('small','key set'));
-    if (input.disabled) label.append(el('small','key missing'));
+    if (keyMissing) label.append(el('small','key missing'));
     $('#providers').append(label);
   }
+  updateProviderCap();
+  switchTab(activeTab);
   await progressLoad;
   await renderArea();
 }

@@ -1,5 +1,4 @@
 """Loopback-only exchange integration: no providers or submissions."""
-import copy
 import http.client
 import io
 import json

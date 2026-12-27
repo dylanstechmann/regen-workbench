@@ -36,11 +36,12 @@ def _resolve_input(
     roots: list[Path],
     suffixes: set[str],
     *,
+    workbench_root: Path | None = None,
     max_bytes=MAX_FILE_BYTES,
     relative_to: Path | None = None,
 ) -> Path:
     raw = Path(value)
-    root = roots[0].parent
+    root = workbench_root if workbench_root is not None else roots[0].parent
     candidates = [raw] if raw.is_absolute() else [root / raw]
     if relative_to is not None and not raw.is_absolute():
         candidates.append(relative_to / raw)
@@ -98,6 +99,8 @@ def _read_rows(manifest: Path, workbench_root: Path, roots: list[Path]) -> tuple
         for line_number, raw in enumerate(reader, start=2):
             if line_number > MAX_ROWS + 1:
                 raise ValueError(f"input CSV exceeds the {MAX_ROWS}-row limit")
+            if None in raw or any(v is None for v in raw.values()):
+                raise ValueError(f"row {line_number}: column count does not match CSV header")
             compound_id = (raw.get("compound_id") or "").strip()
             role = (raw.get("role") or "").strip()
             if not compound_id or len(compound_id) > 128 or any(ord(c) < 32 for c in compound_id):
@@ -138,16 +141,16 @@ def _read_rows(manifest: Path, workbench_root: Path, roots: list[Path]) -> tuple
             if pose_value:
                 if Path(pose_value).is_absolute() or Path(reference_value).is_absolute():
                     raise ValueError(f"row {line_number}: SDF paths must be relative workbench paths, not absolute paths")
-                pose = _resolve_input(pose_value, f"row {line_number} pose_sdf", roots, {".sdf"}, relative_to=manifest.parent)
-                reference = _resolve_input(reference_value, f"row {line_number} reference_sdf", roots, {".sdf"}, relative_to=manifest.parent)
-                pose_hash, reference_hash = sha256_file(pose), sha256_file(reference)
-                for path, digest, role_name in ((pose, pose_hash, "pose"), (reference, reference_hash, "reference")):
+                pose = _resolve_input(pose_value, f"row {line_number} pose_sdf", roots, {".sdf"}, workbench_root=workbench_root, relative_to=manifest.parent)
+                reference = _resolve_input(reference_value, f"row {line_number} reference_sdf", roots, {".sdf"}, workbench_root=workbench_root, relative_to=manifest.parent)
+                for path, role_name in ((pose, "pose"), (reference, "reference")):
                     key = str(path)
                     if key not in inputs:
-                        total_bytes += path.stat().st_size
+                        file_bytes = path.stat().st_size
+                        total_bytes += file_bytes
                         if total_bytes > MAX_TOTAL_INPUT_BYTES:
                             raise ValueError("total CSV and SDF inputs exceed the 200 MiB report limit")
-                        inputs[key] = {"path": path, "sha256": digest, "bytes": path.stat().st_size, "role": role_name}
+                        inputs[key] = {"path": path, "sha256": sha256_file(path), "bytes": file_bytes, "role": role_name}
                 row["pose_sdf"] = str(pose)
                 row["reference_sdf"] = str(reference)
                 for column, target in (("pose_index", "pose_index"), ("reference_index", "reference_index")):
@@ -221,8 +224,13 @@ def _symmetry_aware_pose_rmsd(rows: list[dict[str, Any]], snapshots: dict[str, P
     except ImportError as exc:
         raise ValueError("RDKit is required when pose_sdf/reference_sdf columns are used") from exc
 
+    supplier_cache: dict[Path, Any] = {}
+
     def load(path: Path, index: int):
-        supplier = Chem.SDMolSupplier(str(path), removeHs=True, sanitize=True, strictParsing=True)
+        supplier = supplier_cache.get(path)
+        if supplier is None:
+            supplier = Chem.SDMolSupplier(str(path), removeHs=True, sanitize=True, strictParsing=True)
+            supplier_cache[path] = supplier
         if index >= len(supplier):
             raise IndexError("requested SDF record index is outside the file")
         molecule = supplier[index]
@@ -277,7 +285,7 @@ def create_report(
     if direction not in {"lower", "higher"}:
         raise ValueError("direction must be lower or higher")
     roots = [data_root.resolve(strict=False), (workbench_root / "projects").resolve(strict=False)]
-    manifest = _resolve_input(input_arg, "input CSV", roots, {".csv"}, max_bytes=10 * 1024 * 1024)
+    manifest = _resolve_input(input_arg, "input CSV", roots, {".csv"}, workbench_root=workbench_root, max_bytes=10 * 1024 * 1024)
     destination = _output_path(output_arg, data_root, workbench_root)
     rows, source_inputs = _read_rows(manifest, workbench_root, roots)
 
@@ -314,14 +322,11 @@ def create_report(
                 for field in ("pose_sdf", "reference_sdf"):
                     value = (raw.get(field) or "").strip()
                     if value:
-                        source = _resolve_input(value, field, roots, {".sdf"}, relative_to=manifest.parent)
-                        raw[field] = f"inputs/{sha256_file(source)}.sdf"
+                        source = _resolve_input(value, field, roots, {".sdf"}, workbench_root=workbench_root, relative_to=manifest.parent)
+                        digest = source_inputs[str(source)]["sha256"]
+                        raw[field] = f"inputs/{digest}.sdf"
                 writer.writerow(raw)
 
-        for row in rows:
-            if row["pose_sdf"]:
-                row["pose_sdf"] = str(_resolve_input(row["pose_sdf"], "pose_sdf", roots, {".sdf"}, relative_to=manifest.parent))
-                row["reference_sdf"] = str(_resolve_input(row["reference_sdf"], "reference_sdf", roots, {".sdf"}, relative_to=manifest.parent))
         pose_snapshots = {path: snapshot for path, snapshot in snapshots.items()}
         pose_metrics = _symmetry_aware_pose_rmsd(rows, pose_snapshots)
         metrics = _ranking_metrics(rows, direction)
@@ -329,8 +334,8 @@ def create_report(
         snapshot_by_hash = {entry["sha256"]: entry["snapshot"] for entry in input_records if entry["role"] != "manifest"}
         for rank, row in enumerate(ranked, start=1):
             row["rank"] = rank
-            row["pose_sdf"] = snapshot_by_hash.get(sha256_file(Path(row["pose_sdf"])), "") if row["pose_sdf"] else ""
-            row["reference_sdf"] = snapshot_by_hash.get(sha256_file(Path(row["reference_sdf"])), "") if row["reference_sdf"] else ""
+            row["pose_sdf"] = snapshot_by_hash.get(source_inputs[row["pose_sdf"]]["sha256"], "") if row["pose_sdf"] else ""
+            row["reference_sdf"] = snapshot_by_hash.get(source_inputs[row["reference_sdf"]]["sha256"], "") if row["reference_sdf"] else ""
 
         metrics_doc = {
             "schema_version": 1,

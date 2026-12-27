@@ -46,7 +46,7 @@ def verify_manifest(manifest_path: Path, candidate: Path) -> dict[str, Any]:
     contents = json.loads(manifest.read_text(encoding="utf-8"))
     if not isinstance(contents, dict):
         raise ValueError("manifest must be a JSON object")
-    fields = [name for name in ("output_files", "files", "outputs") if name in contents]
+    fields = [name for name in ("output_files", "files", "outputs", "structures") if name in contents]
     if len(fields) != 1:
         raise ValueError("manifest must declare exactly one output hash list")
     files = contents[fields[0]]
@@ -187,6 +187,10 @@ def compare(
     manifest = verify_manifest(manifest_path, candidate) if manifest_path is not None else None
     ref_chain, ref_seq, ref_residues, ref_models = _protein_chain(reference, reference_chain, reference_model)
     pred_chain, pred_seq, pred_residues, pred_models = _protein_chain(candidate, candidate_chain, candidate_model)
+    if reference_partner_chain is not None and reference_partner_chain == ref_chain:
+        raise ValueError("reference partner chain must differ from the receptor chain")
+    if candidate_partner_chain is not None and candidate_partner_chain == pred_chain:
+        raise ValueError("candidate partner chain must differ from the receptor chain")
 
     metrics, ca_pairs = _align_chains(ref_seq, pred_seq, ref_residues, pred_residues, min_identity, min_coverage)
     superimposer = Superimposer()
@@ -242,7 +246,7 @@ def compare(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="regen compare-structures", description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--reference-chain")

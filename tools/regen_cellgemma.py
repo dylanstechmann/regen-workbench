@@ -366,7 +366,7 @@ def validate_endpoint_url(url: object, provider: str) -> str:
 def _validate_api_key(value: object, env_name: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{env_name} is not configured in the process environment")
-    if any((ord(ch) < 32 and ch != " ") or ord(ch) > 126 for ch in value):
+    if any(ord(ch) < 32 or ord(ch) > 126 for ch in value):
         raise CellGemmaError(f"{env_name} contains unsafe header characters")
     key = value.strip()
     if any(ord(ch) < 33 or ord(ch) > 126 for ch in key):
@@ -469,17 +469,21 @@ def _send(
         with opener.open(req, timeout=seconds) as response:
             status = getattr(response, "status", response.getcode())
             if status != 200:
+                uncertain = status in (202, 408, 429) or 500 <= status <= 599
+                suffix = "; submission status is unknown" if uncertain else ""
                 raise CellGemmaError(
-                    f"CellGemma {provider} endpoint returned HTTP {status}",
+                    f"CellGemma {provider} endpoint returned HTTP {status}{suffix}",
                     http_status=status,
+                    submission_unknown=uncertain,
                 )
             blob = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as exc:
         code = exc.code
         uncertain = code in (408, 429) or 500 <= code <= 599
         exc.close()
+        suffix = "; submission status is unknown" if uncertain else ""
         raise CellGemmaError(
-            f"CellGemma {provider} endpoint returned HTTP {code}",
+            f"CellGemma {provider} endpoint returned HTTP {code}{suffix}",
             http_status=code,
             submission_unknown=uncertain,
         ) from None
@@ -507,11 +511,17 @@ def _send(
     return result, blob
 
 
-def validate_response(result: Any, canonical_request: dict[str, Any]) -> dict[str, Any]:
+def validate_response(
+    result: Any,
+    canonical_request: dict[str, Any],
+    *,
+    _bounds_checked: bool = False,
+) -> dict[str, Any]:
     """Validate bounded CellGemma endpoint response JSON without overclaiming."""
     if not isinstance(result, dict):
         raise CellGemmaError("CellGemma endpoint returned an invalid result object")
-    _check_finite_json(result)
+    if not _bounds_checked:
+        _check_finite_json(result)
 
     req_id = canonical_request["request_id"]
     if result.get("request_id") not in (None, req_id):
@@ -597,18 +607,33 @@ def _receipt(
     files: list[Path],
     *,
     http_status: int | None = None,
+    request_id: str | None = None,
 ) -> Path:
     data_root = Path(os.environ.get("REGEN_DATA", Path(__file__).resolve().parents[1] / "data"))
+    data_root_resolved = data_root.resolve()
     provenance = data_root / "provenance"
     provenance.mkdir(parents=True, exist_ok=True)
     outputs = []
     for path in files:
         blob = path.read_bytes()
+        try:
+            rel_path = path.resolve().relative_to(data_root_resolved).as_posix()
+        except ValueError:
+            rel_path = path.name
         outputs.append({
-            "path": path.name,
+            "path": rel_path,
             "sha256": hashlib.sha256(blob).hexdigest(),
             "bytes": len(blob),
         })
+    try:
+        run_rel = output_dir.resolve().relative_to(data_root_resolved).as_posix()
+    except ValueError:
+        run_rel = output_dir.name
+    if request_id is None:
+        try:
+            request_id = json.loads(request_path.read_bytes()).get("request_id")
+        except (OSError, ValueError):
+            request_id = None
     record = {
         "action": "cellgemma-predict",
         "when": datetime.now(timezone.utc).isoformat(),
@@ -616,9 +641,11 @@ def _receipt(
             "provider": provider,
             "model": MODEL_ID,
             "status": status,
+            "request_id": request_id,
             "request_sha256": hashlib.sha256(request_path.read_bytes()).hexdigest(),
             "http_status": http_status,
             "run_name": output_dir.name,
+            "run_path": run_rel,
             "receipt_origin": "run",
             "evidence_tier": EVIDENCE_TIER,
             "confirmatory_claim_allowed": False,
@@ -649,15 +676,17 @@ def predict(
     canonical_request = json.loads(encoded.decode("utf-8"))
     seconds = _timeout(timeout)
 
-    if endpoint is None and api_key is None:
-        resolved_endpoint, resolved_key = resolve_provider_config(provider, environ=environ)
+    if provider not in ALLOWED_PROVIDERS:
+        raise ValueError(f"provider must be one of {list(ALLOWED_PROVIDERS)}")
+    env = os.environ if environ is None else environ
+    raw_endpoint = env.get("CELLGEMMA_ENDPOINT_URL", "") if endpoint is None else endpoint
+    resolved_endpoint = validate_endpoint_url(raw_endpoint, provider)
+    key_env = PROVIDER_KEY_ENV[provider]
+    if key_env is not None:
+        raw_key = env.get(key_env, "") if api_key is None else api_key
+        resolved_key: str | None = _validate_api_key(raw_key, key_env)
     else:
-        resolved_endpoint = validate_endpoint_url(endpoint, provider)
-        key_env = PROVIDER_KEY_ENV[provider]
-        if key_env is not None:
-            resolved_key = _validate_api_key(api_key, key_env)
-        else:
-            resolved_key = None
+        resolved_key = None
 
     if resolved_key and resolved_key.encode("utf-8") in encoded:
         raise ValueError("request contains credential material")
@@ -677,6 +706,19 @@ def predict(
         try:
             if send is not None:
                 result, raw = send(resolved_endpoint, encoded, resolved_key, seconds)
+                if not isinstance(raw, bytes) or len(raw) > MAX_RESPONSE_BYTES:
+                    raise CellGemmaError("CellGemma endpoint response exceeds the 32 MiB limit")
+                if resolved_key and resolved_key.encode("utf-8") in raw:
+                    raise CellGemmaError("CellGemma endpoint response contained credential material")
+                try:
+                    raw_decoded = _decode_json(raw)
+                except ValueError:
+                    raise CellGemmaError("CellGemma endpoint returned invalid JSON") from None
+                if raw_decoded != result:
+                    raise CellGemmaError("CellGemma response bytes and decoded object do not agree")
+                if resolved_key and _decoded_contains_credential(result, resolved_key):
+                    raise CellGemmaError("CellGemma endpoint response contained credential material")
+                validated = validate_response(result, canonical_request, _bounds_checked=True)
             else:
                 result, raw = _send(
                     resolved_endpoint,
@@ -686,19 +728,7 @@ def predict(
                     provider=provider,
                     opener_factory=opener_factory,
                 )
-            if not isinstance(raw, bytes) or len(raw) > MAX_RESPONSE_BYTES:
-                raise CellGemmaError("CellGemma endpoint response exceeds the 32 MiB limit")
-            if resolved_key and resolved_key.encode("utf-8") in raw:
-                raise CellGemmaError("CellGemma endpoint response contained credential material")
-            try:
-                raw_decoded = _decode_json(raw)
-            except ValueError:
-                raise CellGemmaError("CellGemma endpoint returned invalid JSON") from None
-            if raw_decoded != result:
-                raise CellGemmaError("CellGemma response bytes and decoded object do not agree")
-            if resolved_key and _decoded_contains_credential(result, resolved_key):
-                raise CellGemmaError("CellGemma endpoint response contained credential material")
-            validated = validate_response(result, canonical_request)
+                validated = validate_response(result, canonical_request, _bounds_checked=True)
             manifest = {
                 "schema_version": 1,
                 "provider": provider,
@@ -770,6 +800,7 @@ def predict(
                 failure["status"],
                 [destination / "request.json", destination / "status.json"],
                 http_status=exc.http_status,
+                request_id=canonical_request["request_id"],
             )
             raise CellGemmaError(
                 message,
@@ -795,6 +826,7 @@ def predict(
             "complete",
             final_files,
             http_status=200,
+            request_id=canonical_request["request_id"],
         )
         return {
             "status": "complete",
@@ -895,6 +927,10 @@ def main(argv: list[str] | None = None) -> int:
             )
     except (ValueError, CellGemmaError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
+        if args.command == "predict" and isinstance(exc, CellGemmaError):
+            status_artifact = args.out / "status.json"
+            if status_artifact.is_file():
+                print(f"status artifact: {status_artifact}", file=sys.stderr)
         return 1
     print(json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
     return 0

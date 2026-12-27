@@ -208,10 +208,9 @@ class NvidiaFoldTests(unittest.TestCase):
         request_file = self.root / "request.json"
         request_file.write_text(json.dumps(self.request))
         with patch.dict(nvidia.os.environ, {"REGEN_DATA": str(self.root / "data")}), \
-             contextlib.redirect_stderr(io.StringIO()), \
-             self.assertRaises(SystemExit) as caught:
-            nvidia.main(["predict", str(request_file), "--out", str(self.root / "examples" / "output")])
-        self.assertEqual(caught.exception.code, 1)
+             contextlib.redirect_stderr(io.StringIO()):
+            code = nvidia.main(["predict", str(request_file), "--out", str(self.root / "examples" / "output")])
+        self.assertEqual(code, 1)
         self.assertFalse((self.root / "examples" / "output").exists())
 
     def test_cli_predict_dispatches_under_data_structures(self) -> None:
@@ -226,7 +225,8 @@ class NvidiaFoldTests(unittest.TestCase):
              patch.object(nvidia, "load_api_key", return_value="test-only-secret"), \
              patch.object(nvidia, "_send", return_value=response) as send, \
              contextlib.redirect_stdout(io.StringIO()) as output:
-            nvidia.main(["predict", str(request_file), "--out", str(output_dir)])
+            code = nvidia.main(["predict", str(request_file), "--out", str(output_dir)])
+        self.assertEqual(code, 0)
         self.assertEqual(send.call_count, 1)
         self.assertTrue((output_dir / "manifest.json").is_file())
         self.assertEqual(json.loads(output.getvalue())["outputs"], [str(output_dir / "sample-01.cif")])

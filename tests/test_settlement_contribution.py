@@ -356,8 +356,8 @@ class SettlementContributionTests(unittest.TestCase):
         link = self.tmp / "link.json"
         try:
             link.symlink_to(target)
-        except OSError:
-            return
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlink creation unavailable: {exc}")
         err_buf = io.StringIO()
         with redirect_stderr(err_buf):
             rc = sc.main(["emit", "--out", str(link)])

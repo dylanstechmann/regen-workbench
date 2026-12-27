@@ -1384,27 +1384,21 @@ def predict(
     canonical_request = json.loads(encoded.decode("utf-8"))
     seconds = vc.check_timeout(timeout)
 
-    if endpoint is None and api_key is None:
-        resolved_endpoint, resolved_key = vc.resolve_endpoint_and_key(
-            p_spec.endpoint_env,
-            p_spec.key_env,
-            allow_loopback_http=p_spec.allow_loopback_http,
-            require_key=p_spec.require_key,
-            environ=environ,
-        )
-    else:
-        resolved_endpoint = vc.validate_endpoint_url(
-            endpoint,
-            p_spec.endpoint_env,
-            allow_loopback_http=p_spec.allow_loopback_http,
-        )
-        if p_spec.key_env is not None:
-            if p_spec.require_key or (isinstance(api_key, str) and api_key.strip()):
-                resolved_key = vc.validate_api_key(api_key, p_spec.key_env)
-            else:
-                resolved_key = None
+    env = os.environ if environ is None else environ
+    raw_endpoint = env.get(p_spec.endpoint_env, "") if endpoint is None else endpoint
+    resolved_endpoint = vc.validate_endpoint_url(
+        raw_endpoint,
+        p_spec.endpoint_env,
+        allow_loopback_http=p_spec.allow_loopback_http,
+    )
+    if p_spec.key_env is not None:
+        raw_key = env.get(p_spec.key_env, "") if api_key is None else api_key
+        if p_spec.require_key or (isinstance(raw_key, str) and raw_key.strip()):
+            resolved_key: str | None = vc.validate_api_key(raw_key, p_spec.key_env)
         else:
             resolved_key = None
+    else:
+        resolved_key = None
 
     def _execute() -> tuple[dict[str, Any], bytes, int, dict[str, Any]]:
         remote_job_id: str | None = None
@@ -1456,7 +1450,8 @@ def predict(
                 polls_completed=polls_completed,
             )
         try:
-            vc.check_json_bounds(res_obj, exc_type=vc.VirtualCellError, label=f"{adapter_id} response")
+            if send is not None:
+                vc.check_json_bounds(res_obj, exc_type=vc.VirtualCellError, label=f"{adapter_id} response")
             validated_summary = spec.response_validator(res_obj, canonical_request)
         except vc.VirtualCellError as exc:
             if remote_job_id is not None and exc.remote_job_id is None:
@@ -1480,6 +1475,7 @@ def predict(
         action=f"vc-{adapter_id}-predict",
         execute_fn=_execute,
         interpretation=spec.interpretation,
+        raw_already_verified=(send is None),
     )
 
 
@@ -1837,6 +1833,10 @@ def main_vc(argv: list[str] | None = None) -> int:
         return 0
     except (ValueError, vc.VirtualCellError, regen_cellgemma.CellGemmaError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
+        if args.command == "predict" and isinstance(exc, (vc.VirtualCellError, regen_cellgemma.CellGemmaError)):
+            status_artifact = args.out / "status.json"
+            if status_artifact.is_file():
+                print(f"status artifact: {status_artifact}", file=sys.stderr)
         return 1
 
 
@@ -1876,6 +1876,10 @@ def main_omtx(argv: list[str] | None = None) -> int:
         return 0
     except (ValueError, vc.VirtualCellError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
+        if args.command == "predict" and isinstance(exc, vc.VirtualCellError):
+            status_artifact = args.out / "status.json"
+            if status_artifact.is_file():
+                print(f"status artifact: {status_artifact}", file=sys.stderr)
         return 1
 
 

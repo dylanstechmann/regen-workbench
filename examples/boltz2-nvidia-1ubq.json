@@ -1,0 +1,14 @@
+{
+  "polymers": [
+    {
+      "id": "A",
+      "molecule_type": "protein",
+      "sequence": "MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"
+    }
+  ],
+  "recycling_steps": 3,
+  "sampling_steps": 50,
+  "diffusion_samples": 1,
+  "step_scale": 1.638,
+  "output_format": "mmcif"
+}

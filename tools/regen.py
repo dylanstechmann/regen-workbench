@@ -131,6 +131,31 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _redact(text: str) -> str:
+    if not text:
+        return text
+    secrets: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for name, value in (("NCBI_API_KEY", NCBI_KEY), ("OPENALEX_API_KEY", OPENALEX_KEY)):
+        if value:
+            secrets.append((name, value))
+            seen.add(name)
+    for name, value in sorted(os.environ.items()):
+        if name in seen or not value or len(value) < 5:
+            continue
+        upper = name.upper()
+        if any(part in upper for part in ("API_KEY", "TOKEN", "SECRET")):
+            secrets.append((name, value))
+    secrets.sort(key=lambda item: len(item[1]), reverse=True)
+    for name, value in secrets:
+        replacement = f"[REDACTED_{name}]"
+        text = text.replace(value, replacement)
+        encoded = quote(value, safe="")
+        if encoded != value:
+            text = text.replace(encoded, replacement)
+    return text
+
+
 def probe_executable(path: str | Path | None, expected_sha256: str | None = None) -> dict[str, Any]:
     if not path:
         return {"available": False, "path": None, "version": None, "sha256": None, "error": "not installed"}
@@ -142,16 +167,23 @@ def probe_executable(path: str | Path | None, expected_sha256: str | None = None
         return {"available": False, "path": str(executable), "version": None, "sha256": digest, "error": "binary SHA-256 does not match pinned release"}
     try:
         completed = subprocess.run([str(executable), "--version"], capture_output=True, text=True, timeout=15, check=False)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return {"available": False, "path": str(executable), "version": None, "sha256": digest, "error": f"runtime probe failed: {exc.__class__.__name__}"}
+    except subprocess.TimeoutExpired:
+        return {"available": False, "path": str(executable), "version": None, "sha256": digest, "error": "runtime probe failed: TimeoutExpired"}
+    except OSError as exc:
+        detail = exc.strerror or exc.__class__.__name__
+        return {"available": False, "path": str(executable), "version": None, "sha256": digest, "error": f"runtime probe failed: {exc.__class__.__name__}: {detail}"}
     version = (completed.stdout or completed.stderr).strip()
     if completed.returncode != 0 or not version:
+        stderr_line = (completed.stderr or "").strip().splitlines()[0][:200] if (completed.stderr or "").strip() else ""
+        err_msg = f"runtime probe failed with status {completed.returncode}"
+        if stderr_line:
+            err_msg = f"{err_msg}: {stderr_line}"
         return {"available": False, "path": str(executable), "version": version.splitlines()[0][:200] if version else None,
-                "sha256": digest, "error": f"runtime probe failed with status {completed.returncode}"}
+                "sha256": digest, "error": err_msg}
     return {"available": True, "path": str(executable), "version": version.splitlines()[0][:200], "sha256": digest, "error": None}
 
 
-def record(action: str, payload: dict[str, Any], outputs: list[Path] | None = None) -> Path:
+def record(action: str, payload: dict[str, Any], outputs: list[Path] | None = None, *, quiet: bool = False) -> Path:
     ensure_dirs()
     rec = {
         "action": action,
@@ -167,8 +199,9 @@ def record(action: str, payload: dict[str, Any], outputs: list[Path] | None = No
     # Nanosecond time avoids same-action receipts overwriting each other when
     # two MCP clients/tools run concurrently within one wall-clock second.
     dest = PROV / f"{time.time_ns()}_{action.replace(' ', '_')}.json"
-    dest.write_text(json.dumps(rec, indent=2))
-    print(f"# provenance {dest}")
+    dest.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+    if not quiet:
+        print(f"# provenance {dest}", file=sys.stderr)
     return dest
 
 
@@ -194,8 +227,10 @@ def _http_with_retry(
     from urllib.error import HTTPError, URLError
 
     opener = urlopen if urlopen is not _DEFAULT_URLOPEN else _NO_REDIRECT_OPENER.open
+    netloc = urlsplit(req.full_url).netloc or "host"
     last_exc: Exception | None = None
     for attempt in range(_MAX_RETRIES + 1):
+        retry_after_header = ""
         try:
             response = opener(req, timeout=timeout)
             if read_fn is None:
@@ -205,15 +240,25 @@ def _http_with_retry(
         except HTTPError as exc:
             if exc.code not in _RETRYABLE_HTTP_CODES:
                 raise
+            if exc.headers:
+                retry_after_header = str(exc.headers.get("Retry-After", "") or "").strip()
             exc.close()
             last_exc = exc
         except (URLError, OSError, http.client.HTTPException) as exc:
             last_exc = exc
         if attempt < _MAX_RETRIES:
-            delay = _BACKOFF_BASE_SECONDS * (2 ** attempt)
+            if retry_after_header.isdigit():
+                delay = min(30.0, max(1.0, float(retry_after_header)))
+            else:
+                delay = _BACKOFF_BASE_SECONDS * (2 ** attempt)
+            reason = (
+                f"HTTP {last_exc.code}"
+                if isinstance(last_exc, HTTPError)
+                else type(last_exc).__name__
+            )
             print(
-                f"# retry {attempt + 1}/{_MAX_RETRIES} after "
-                f"{type(last_exc).__name__}, waiting {delay:.0f}s",
+                f"# retry {attempt + 1}/{_MAX_RETRIES} ({netloc}) after "
+                f"{reason}, waiting {delay:.0f}s",
                 file=sys.stderr,
             )
             time.sleep(delay)
@@ -308,7 +353,7 @@ def cmd_pubmed(args: list[str]) -> None:
             )
     dest = Path(ns.out) if ns.out else DATA / "literature" / f"pubmed_{time.time_ns()}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps({"query": ns.query, "hits": summaries}, indent=2))
+    dest.write_text(json.dumps({"query": ns.query, "hits": summaries}, indent=2), encoding="utf-8")
     for h in summaries:
         print(f"{h['pmid']}\t{h.get('pubdate','')}\t{h.get('title','')}")
     record("pubmed", {"query": ns.query, "n": len(summaries)}, [dest])
@@ -327,8 +372,9 @@ def cmd_uniprot(args: list[str]) -> None:
     safe_acc = re.sub(r"[^A-Za-z0-9._-]+", "_", acc).strip("._-") or "accession"
     meta_path = DATA / "sequences" / f"{safe_acc}_{stamp}.uniprot.json"
     fa_path = DATA / "sequences" / f"{safe_acc}_{stamp}.fasta"
-    meta_path.write_text(json.dumps(meta, indent=2))
-    fa_path.write_text(fasta)
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+    meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    fa_path.write_text(fasta, encoding="utf-8")
     rec = meta.get("proteinDescription", {}).get("recommendedName", {}).get("fullName", {}).get("value", acc)
     org = meta.get("organism", {}).get("scientificName", "")
     length = meta.get("sequence", {}).get("length")
@@ -406,7 +452,7 @@ def cmd_string(args: list[str]) -> None:
     )
     data = http_json(url)
     out = snapshot_path(DATA / "sequences", f"string_{ns.protein}_{ns.species}", ".json")
-    out.write_text(json.dumps(data, indent=2))
+    out.write_text(json.dumps(data, indent=2), encoding="utf-8")
     print(f"{len(data)} edges -> {out}")
     record("string", {"protein": ns.protein, "species": ns.species}, [out])
 
@@ -424,8 +470,8 @@ def cmd_chembl(args: list[str]) -> None:
     )
     data = http_json(url)
     out = DATA / "literature" / f"chembl_{time.time_ns()}.json"
-    out.write_text(json.dumps(data, indent=2))
-    molecules = data.get("molecules") or data.get("page_meta") and data.get("molecules", [])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, indent=2), encoding="utf-8")
     if isinstance(data, dict):
         mols = data.get("molecules", [])
     else:
@@ -445,7 +491,8 @@ def cmd_pubchem(args: list[str]) -> None:
     data = http_json(url)
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", ns.name).strip("._-") or "compound"
     out = DATA / "literature" / f"pubchem_{safe_name}_{time.time_ns()}.json"
-    out.write_text(json.dumps(data, indent=2))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, indent=2), encoding="utf-8")
     print(json.dumps(data.get("PropertyTable", {}), indent=2)[:2000])
     record("pubchem", {"name": ns.name}, [out])
 
@@ -544,7 +591,8 @@ def cmd_rdkit(args: list[str]) -> None:
         )
     print(json.dumps(info, indent=2))
     out = DATA / "literature" / f"rdkit_{time.time_ns()}.json"
-    out.write_text(json.dumps(info, indent=2))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(info, indent=2), encoding="utf-8")
     record("rdkit", info, [out])
 
 
@@ -620,7 +668,7 @@ def cmd_openalex(args: list[str]) -> None:
     results = data.get("results", [])[: ns.limit]
     out = DATA / "literature" / f"openalex_{time.time_ns()}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, indent=2))
+    out.write_text(_redact(json.dumps(data, indent=2)), encoding="utf-8")
     for r in results:
         print(f"{r.get('publication_year')}\t{r.get('cited_by_count')}\t{r.get('display_name')}")
     record("openalex", {"query": ns.query, "n": len(results)}, [out])
@@ -638,7 +686,7 @@ def cmd_europepmc(args: list[str]) -> None:
     results = data.get("resultList", {}).get("result", [])[: ns.limit]
     out = DATA / "literature" / f"europepmc_{time.time_ns()}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, indent=2))
+    out.write_text(json.dumps(data, indent=2), encoding="utf-8")
     for r in results:
         print(f"{r.get('pmid') or r.get('id')}\t{r.get('pubYear') or r.get('firstPublicationDate')}\t{r.get('title')}")
     record("europepmc", {"query": ns.query, "n": len(results)}, [out])
@@ -683,7 +731,7 @@ def cmd_interpro(args: list[str]) -> None:
     data["pages_fetched"] = pages
     out = snapshot_path(DATA / "sequences", f"interpro_{acc}", ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, indent=2))
+    out.write_text(json.dumps(data, indent=2), encoding="utf-8")
     if not entries:
         print(f"no InterPro entries for {acc}")
     for e in entries:
@@ -710,7 +758,7 @@ def cmd_ensembl(args: list[str]) -> None:
         die(f"no Ensembl record for {record_id}")
     out = snapshot_path(DATA / "sequences", f"ensembl_{record_id}", ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, indent=2))
+    out.write_text(json.dumps(data, indent=2), encoding="utf-8")
     location = ""
     if data.get("seq_region_name"):
         location = f"{data.get('seq_region_name')}:{data.get('start')}-{data.get('end')}"
@@ -737,9 +785,9 @@ def cmd_fold_route(args: list[str]) -> None:
             "If an experimental structure exists, try: regen pdb PDBID.",
             "If designed / orphan / no good homologs: ESMFold on this laptop for ~<600 aa.",
             "If natural sequence with homologs: colabfold sibling image + public MSA server.",
-            "For a modest non-covalent protein-ligand co-folding hypothesis: optional OpenFold3 preview or Boltz; neither is a docking-score substitute.",
-            "For a known binding site and prepared small-molecule PDBQT inputs: regen dock-vina; compare poses/scores with independent methods.",
-            "If it OOMs or is a large multimer: Tamarind academic job or Colab paid GPU — do not fight the card.",
+            "For hosted OpenFold3 or Boltz-2 structure/co-folding hypotheses: regen fold-japanfold, regen fold-nvidia, or regen boltz2; compare outputs with regen compare-structures (see docs/COMPUTE_PROVIDERS.md).",
+            "For a known binding site and prepared small-molecule PDBQT inputs: regen dock-vina or regen dock-gnina; compare poses/scores with independent methods.",
+            "If it OOMs or is a large multimer: hosted compute routes in docs/COMPUTE_PROVIDERS.md or Colab GPU — do not fight the 16 GB card.",
         ],
         "local_commands": {
             "afdb": f"regen afdb {q}",
@@ -753,6 +801,12 @@ def cmd_fold_route(args: list[str]) -> None:
                 "--query-json=/data/structures/query.json "
                 "--output-dir=/data/structures/openfold3/run-01"
             ),
+            "fold_japanfold": "regen fold-japanfold submit --fasta examples/ubiquitin-1ubq.fasta --out data/structures/openfold3/japanfold-run",
+            "fold_nvidia": "regen fold-nvidia predict examples/openfold3-nvidia-1ubq.json --out data/structures/openfold3/nvidia-run",
+            "boltz2": "regen boltz2 predict examples/boltz2-nvidia-1ubq.json --out data/structures/boltz2/run-01",
+            "compare_structures": "regen compare-structures data/structures/reference.cif data/structures/prediction.cif",
+            "dock_gnina": "regen dock-gnina receptor.pdbqt ligand.pdbqt --center_x 0 --center_y 0 --center_z 0 --size_x 20 --size_y 20 --size_z 20 -o data/structures/gnina.sdf",
+            "compute_providers_doc": "docs/COMPUTE_PROVIDERS.md",
         },
         "model_notes": [
             "OpenFold3 is a separate optional Docker profile; current upstream inference is a preview.",
@@ -860,6 +914,7 @@ def _record_docking_failure(
     replacements: tuple[tuple[str, str], ...] = (),
     started: float,
     raise_on_error: bool = False,
+    quiet: bool = False,
 ) -> None:
     settings.update({
         "status": "failed",
@@ -867,7 +922,7 @@ def _record_docking_failure(
         "transcript": _docking_transcript(stdout, stderr, replacements),
         "elapsed_seconds": round(time.monotonic() - started, 3),
     })
-    receipt_path = record(action, settings)
+    receipt_path = record(action, settings, quiet=quiet or raise_on_error)
     if raise_on_error:
         raise DockingError(message, payload_path=receipt_path)
     die(message)
@@ -1061,6 +1116,7 @@ def _run_pdbqt_docking(
                 ),
                 started=started,
                 raise_on_error=raise_on_error,
+                quiet=not emit_stdout,
             )
         except OSError as exc:
             _record_docking_failure(
@@ -1069,6 +1125,7 @@ def _run_pdbqt_docking(
                 f"could not start {engine}: {exc.__class__.__name__}",
                 started=started,
                 raise_on_error=raise_on_error,
+                quiet=not emit_stdout,
             )
         replacements = (
             (str(staged_receptor), str(receptor)),
@@ -1087,6 +1144,7 @@ def _run_pdbqt_docking(
                 replacements=replacements,
                 started=started,
                 raise_on_error=raise_on_error,
+                quiet=not emit_stdout,
             )
         if not temp_output.is_file() or temp_output.stat().st_size == 0:
             _record_docking_failure(
@@ -1098,9 +1156,10 @@ def _run_pdbqt_docking(
                 replacements=replacements,
                 started=started,
                 raise_on_error=raise_on_error,
+                quiet=not emit_stdout,
             )
         try:
-            file_descriptor = os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            os.link(temp_output, dest)
         except FileExistsError:
             _record_docking_failure(
                 action,
@@ -1111,16 +1170,36 @@ def _run_pdbqt_docking(
                 replacements=replacements,
                 started=started,
                 raise_on_error=raise_on_error,
+                quiet=not emit_stdout,
             )
-        os.close(file_descriptor)
-        temp_output.replace(dest)
+        except OSError:
+            try:
+                file_descriptor = os.open(dest, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            except FileExistsError:
+                _record_docking_failure(
+                    action,
+                    settings,
+                    "--out was created by another run; existing results are never overwritten",
+                    stdout=completed.stdout,
+                    stderr=completed.stderr,
+                    replacements=replacements,
+                    started=started,
+                    raise_on_error=raise_on_error,
+                    quiet=not emit_stdout,
+                )
+            try:
+                with os.fdopen(file_descriptor, "wb") as handle, temp_output.open("rb") as src:
+                    shutil.copyfileobj(src, handle)
+            except BaseException:
+                dest.unlink(missing_ok=True)
+                raise
 
     settings.update({
         "status": "succeeded",
         "elapsed_seconds": round(time.monotonic() - started, 3),
         "transcript": transcript,
     })
-    record(action, settings, [dest])
+    record(action, settings, [dest], quiet=not emit_stdout)
     result = {**settings, "output": str(dest), "transcript": transcript[-12000:]}
     if emit_stdout:
         print(json.dumps(result, indent=2))
@@ -1303,6 +1382,12 @@ def cmd_docking_benchmark(args: list[str]) -> None:
 
 
 def cmd_doctor(args: list[str]) -> None:
+    import argparse
+
+    argparse.ArgumentParser(
+        prog="regen doctor",
+        description="Report installed workbench tools, Python imports, and visible GPU.",
+    ).parse_args(args)
     ensure_dirs()
     bins = [
         "python", "jupyter", "pymol", "obabel", "mafft", "muscle", "clustalo",
@@ -1335,9 +1420,14 @@ def cmd_doctor(args: list[str]) -> None:
     print("\n== gpu ==")
     gpu_visible = False
     try:
-        out = subprocess.check_output(["nvidia-smi", "-L"], text=True, stderr=subprocess.STDOUT)
+        out = subprocess.check_output(
+            ["nvidia-smi", "-L"], text=True, stderr=subprocess.STDOUT, timeout=15
+        )
         print(out.strip())
         gpu_visible = bool(out.strip())
+    except subprocess.CalledProcessError as e:
+        detail = (e.output or "").strip()[:200]
+        print(f"nvidia-smi not visible: {e}" + (f" ({detail})" if detail else ""))
     except Exception as e:
         print("nvidia-smi not visible:", e)
     print("\n== container isolation ==")
@@ -1409,7 +1499,9 @@ def cmd_fold_japanfold(argv: list[str]) -> None:
 def cmd_fold_nvidia(argv: list[str]) -> None:
     from regen_nvidia import main as nvidia_main
 
-    nvidia_main(argv)
+    status = nvidia_main(argv)
+    if isinstance(status, int) and status:
+        raise SystemExit(status)
 
 
 def cmd_boltz2(argv: list[str]) -> None:
@@ -1525,7 +1617,8 @@ COMMANDS = {
 
 
 def main(argv: list[str] | None = None) -> None:
-    ensure_dirs()
+    from urllib.error import HTTPError, URLError
+
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help"):
         cmd_help([])
@@ -1533,7 +1626,18 @@ def main(argv: list[str] | None = None) -> None:
     cmd = argv[0]
     if cmd not in COMMANDS:
         die(f"unknown command {cmd}. Try: regen help")
-    COMMANDS[cmd](argv[1:])
+    if cmd != "help" and not any(tok in ("-h", "--help") for tok in argv[1:]):
+        ensure_dirs()
+    try:
+        COMMANDS[cmd](argv[1:])
+    except HTTPError as exc:
+        code = exc.code
+        exc.close()
+        die(_redact(f"HTTP {code}: {exc.reason}"))
+    except URLError as exc:
+        die(_redact(f"network error: {exc.reason}"))
+    except subprocess.CalledProcessError as exc:
+        die(_redact(f"subprocess failed with exit status {exc.returncode}"))
 
 
 if __name__ == "__main__":

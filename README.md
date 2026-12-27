@@ -76,11 +76,11 @@ docker compose -f compose.research.yaml up -d --build
 ```
 
 Open [http://127.0.0.1:8092](http://127.0.0.1:8092). This lightweight service
-does not require the full scientific/folding image. Runs and saved
-observations stay under `data/research-desk/`; fetch receipts remain under
-`data/provenance/`. The default priorities are somatic mutation repair,
-engineered tissues and nanomedicine, followed by organs, senescence and
-structural restoration.
+runs standalone and does not require the full scientific/folding image or sibling
+repository checkouts. Runs and saved observations stay under
+`data/research-desk/`; fetch receipts remain under `data/provenance/`. The
+default priorities are somatic mutation repair, engineered tissues and
+nanomedicine, followed by organs, senescence and structural restoration.
 
 ### CZI BioHub / CELLxGENE public metadata
 
@@ -230,6 +230,16 @@ charges, and inference results were not observed. Any future live use requires
 private key rotation and prior terms/data-flow review; see [DOCKING.md](DOCKING.md)
 and [MANUAL_ACCOUNTS.md](MANUAL_ACCOUNTS.md).
 
+Read-only virtual-cell and structural foundation-model routing is available via
+`regen models catalog|route|check` (`config/foundation-models.json`), paired
+with opt-in, pure-stdlib CLI request validators and adapters (`regen cellgemma`,
+`regen vc`, and `regen omtx` backed by `config/virtual-cell-adapters.json` and
+offline dry-run fixtures under `examples/virtual_cells/`). All model adapters
+read endpoints and API keys strictly from explicit process environment variables
+(never `.env`), confine outputs under ignored `data/virtual_cells/`, are never
+invoked by MCP or ResearchDesk browser buttons, and remain bounded to
+`in_silico_or_synthetic_only` (`scientific_review: not_established_by_this_tool`).
+
 The mutation-repair pilot includes a deterministic regeneration script for
 selected body-map, skin, and NanoSeq supplementary-table summaries. It verifies
 all six workbook snapshots against pinned sizes and SHA-256 values before
@@ -322,6 +332,24 @@ newly integrated sibling longevity repositories (`anagen`,
 `senolytic-likeness-screen`) while keeping `BG-001..015` UNRESOLVED,
 `sustainability: not_assessed`, `physical_flight_ready: false`, and
 `habitability_assessed: false`.
+
+Subsequent synthetic operations and longevity waves extend the same
+`evidence_desk` contract (`BG-001..015` UNRESOLVED, `sustainability: not_assessed`,
+`scientific_review: not_established_by_this_tool`, zero `E4_human_or_lifespan`
+claims):
+- [settlement-005](docs/settlement-005.md) (`tools/settlement_005_contribution.py`,
+  `operations-contribution/3`): adds `13` pending-review longevity links and
+  negative-control/denominator-audit tracking across `14` active repos (`6`
+  retired recorded read-only).
+- [settlement-006](docs/settlement-006.md) (`tools/settlement_006_contribution.py`,
+  `operations-contribution/4`): adds read-only virtual-cell catalog routing,
+  epigenetic safety-denominator locking (`E1_in_vitro_or_correlative`), and the
+  non-authorizing `examples/settlement-006/owner-s3-worksheet.json`.
+- [settlement-007](docs/settlement-007.md) (`tools/settlement_007_contribution.py`,
+  `operations-contribution/5`): adds `9` `in_silico_or_synthetic_only`
+  `virtual_cell_tool_hooks` (`wet_lab_validation_required: true`,
+  `clinical_or_therapeutic_authorized: false`) without elevating empirical
+  `longevity_links`.
 
 ## What you get after bootstrap
 
@@ -472,13 +500,24 @@ image. From this repository in the shared workspace, run:
 docker compose -f ../compose.yaml run --rm --no-deps dev python3 -B -m unittest discover -s regen-workbench/tests -v
 ```
 
-For a standalone checkout with Python 3.11 available, run
-`python -B -m unittest discover -s tests -v` from the repository root.
+For a standalone checkout with Python 3.11+ available, run
+`python -B -m unittest discover -s tests -v` from the repository root. The core
+CLI and MCP suites use only the Python standard library; optional schema,
+configuration, and chemistry tests additionally use `jsonschema`, `PyYAML`, and
+`rdkit` when installed (skipped cleanly when absent).
 
 The MCP server returns protocol errors for malformed resource requests and
 unreadable resource files, keeping the session available for later requests.
 Oversized input lines are discarded in bounded chunks. Individual resource
 files are read only up to the output limit before a truncation marker is added.
+
+Implementation notes: the signed Fridman score subtracts independently
+control-adjusted raw DOWN expression from raw UP expression; training folds
+normalize that contrast only after subtraction, matching the standalone
+scorer's direction convention. Stage 3 honors the requested expression-bin count
+and marker pseudocount. Simulation manifests validate in any sibling workspace,
+while standalone contract tests require no sibling clone. Experiment manifest
+version 1.0 remains supported; environmental fields require version 1.1.
 
 ## Frozen cohort check
 
@@ -501,12 +540,3 @@ Scripts in this folder are CC0. Third-party tools keep their own licenses
 (RDKit BSD, PyMOL BSD-like open-source build, ColabFold / AF2 weights
 Apache + DeepMind terms, Boltz separate, NCBI data use policies).
 Read those before you publish a paper off this stack.
-
-
-The signed Fridman score subtracts independently control-adjusted raw DOWN
-expression from raw UP expression; training folds normalize that contrast only
-after subtraction, matching the standalone scorer's direction convention.
-Stage 3 honors the requested expression-bin count and marker pseudocount.
-Simulation manifests validate in any sibling workspace, while standalone
-contract tests require no sibling clone. Experiment manifest version 1.0
-remains supported; environmental fields require version 1.1.

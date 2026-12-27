@@ -240,9 +240,10 @@ in [EXPLORATION.md](EXPLORATION.md). They accept existing files under
 an exported `.zip` under `/lab/data` or `/lab/projects` read-only using the
 Python standard library without making network requests or rerunning analyses.
 
-- Revoke the GitHub token that was pasted into the earlier conversation. Do
-  not put a replacement in `.env`, MCP config, the container, or chat. Use the
-  host's GitHub CLI/device login or host SSH agent for Git push/pull.
+- Never paste GitHub tokens, API keys, or secrets into chat, `.env`, MCP
+  config, or containers. If a credential is ever exposed, revoke and rotate it
+  immediately, and use the host's GitHub CLI/device login (`gh auth login`) or
+  host SSH agent for Git push/pull.
 - `.env` is read by Compose to provide optional NCBI API key/contact settings
   to the workbench containers. It is ignored by Git. Only put database API
   keys there; do not place agent-provider or GitHub credentials there. Keep

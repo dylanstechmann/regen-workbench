@@ -39,7 +39,7 @@ fit on 16 GB VRAM. Do these once, then point agents at the resulting keys via
 | GNINA | Optional CNN-scoring dock engine | Install the checksum-pinned v1.3.3 binary into shared cache with `regen install-gnina`; runner is CPU-only |
 | DiffDock | Separate deep-learning docking environment and model weights | Not installed; evaluate as an independent local backend before adding it |
 | Rowan / DFT vendors | Quantum chemistry credits | One calculation for a paper figure, not a subscription |
-| Modal | Self-hosted GPU/NIM overflow without owning a machine | $30/month Starter credit then per-second billing; see [compute routes](docs/COMPUTE_PROVIDERS.md) | A controlled NIM deployment, not a one-off fold |
+| Modal | Self-hosted GPU/NIM overflow without owning a machine; best for a controlled NIM deployment rather than a one-off fold | $30/month Starter credit then per-second billing; see [compute routes](docs/COMPUTE_PROVIDERS.md) |
 | Adaptyv Bio | Wet-lab protein orders | Hundreds of $ per protein; only after computational triage |
 | Inductive / commercial ADMET | Sales-gated | Use RDKit + public Chemprop weights first |
 | Full AF2 genetic DBs (~2 TB+) | Disk + days of download | Use ColabFold MSA server instead |
@@ -93,10 +93,11 @@ hosted structural providers, without bundling weights or enabling MCP/browser ex
   remote URLs (allowing `http://127.0.0.1` / `http://localhost` ONLY for
   `local_sglang`), and never reads `.env`.
 - **Arc Institute State (`ST-Tahoe`, `SE-600M`) & Stack (`Stack-Large-Aligned`):**
-  Cataloged link-and-route only under **Arc Research Institute Non-Commercial
-  Licenses** (`license_review_required: true`). `SE-600M` fits local 16 GB
-  inference; `ST-Tahoe` and `Stack-Large-Aligned` are tight or better run on
-  short-lived cloud GPUs after reviewing non-commercial terms.
+  Cataloged with opt-in offline request validators and CLI adapters
+  (`regen vc --adapter arc-state-st|arc-state-se|arc-stack`) under **Arc
+  Research Institute Non-Commercial Licenses** (`license_review_required: true`).
+  `SE-600M` fits local 16 GB inference; `ST-Tahoe` and `Stack-Large-Aligned` are
+  tight or better run on short-lived cloud GPUs after reviewing non-commercial terms.
 - **Tahoe-x1 (`tahoebio/Tahoe-x1`: `Tx1-70M`, `Tx1-1B`, `Tx1-3B`):** Apache-2.0
   weights (`license_review_required: true`); pretrained on Tahoe-100M (largely
   cancer cell lines, requiring primary non-transformed cell controls and

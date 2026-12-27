@@ -10,7 +10,7 @@ from pathlib import Path
 STUDY_DIR = Path(__file__).resolve().parents[1] / "studies" / "periodontal-attachment-restoration-2026-10-11"
 sys.path.insert(0, str(STUDY_DIR))
 
-from analyze_fixture_compliance import GROUP_FIELDS, REQUIRED_FIELDS, load_criteria, load_measurements, summarize  # noqa: E402
+from analyze_fixture_compliance import REQUIRED_FIELDS, load_criteria, load_measurements, summarize  # noqa: E402
 
 
 class FixtureComplianceTests(unittest.TestCase):

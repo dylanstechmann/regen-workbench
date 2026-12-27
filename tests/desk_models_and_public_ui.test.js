@@ -466,6 +466,60 @@ describe('Public Desk filter UI (tools/public_desk/app.js)', () => {
     assert.equal(env.cards[0].hidden, false);
     assert.deepEqual({ ...env.cards[0].scrolledIntoView }, { block: 'start' });
   });
+  it('excludes repeated boilerplate from search when data-search is populated on cards', () => {
+    const cards = [
+      Object.assign(makeNode('article', 'Senolytic carnosine glycation assay Byte verification: 1 of 1 artifact digests match at export'), {
+        id: 'card-glycation',
+        dataset: { topic: 'Glycation', kind: 'illustrative_model', search: 'Glycation Senolytic carnosine glycation assay' },
+      }),
+      Object.assign(makeNode('article', 'Kidney tubuloid cyst imaging Byte verification: 1 of 1 artifact digests match at export'), {
+        id: 'card-tissues',
+        dataset: { topic: 'Tissues', kind: 'measured_study', search: 'Tissues Kidney tubuloid cyst imaging' },
+      }),
+    ];
+    const makeSelect = (values) => {
+      const select = makeNode('select');
+      select.options = values.map((v) => ({ value: v }));
+      Object.defineProperty(select, 'selectedIndex', {
+        get() { return this.options.findIndex((o) => o.value === this.value); },
+      });
+      return select;
+    };
+    const topic = makeSelect(['', 'Glycation', 'Tissues']);
+    const kind = makeSelect(['', 'illustrative_model', 'measured_study']);
+    const query = makeNode('input');
+    const count = makeNode('span');
+    const empty = makeNode('p');
+    const clear = makeNode('button');
+    const filters = Object.assign(makeNode('div'), { hidden: true });
+    const parsedInitial = new URL('https://example.org/desk/');
+    const location = { href: parsedInitial.href, search: parsedInitial.search, hash: parsedInitial.hash };
+    const selectorMap = { '#topic': topic, '#kind': kind, '#query': query, '#result-count': count, '#no-results': empty, '#clear': clear, '#filters': filters };
+    const context = {
+      URL, URLSearchParams, location,
+      history: { replaceState() {} },
+      document: {
+        querySelector: (sel) => selectorMap[sel] || null,
+        querySelectorAll: (sel) => (sel === '.research-card' ? cards : []),
+      },
+      window: { addEventListener() {} },
+    };
+    vm.createContext(context);
+    vm.runInContext(publicAppSource, context);
+
+    query.value = 'verification';
+    query.trigger('input');
+    assert.equal(cards[0].hidden, true);
+    assert.equal(cards[1].hidden, true);
+    assert.equal(count.textContent, '0 of 2 entries');
+    assert.equal(empty.hidden, false);
+
+    query.value = 'tubuloid';
+    query.trigger('input');
+    assert.equal(cards[0].hidden, true);
+    assert.equal(cards[1].hidden, false);
+    assert.equal(count.textContent, '1 of 2 entries');
+  });
 });
 
 describe('ResearchDesk HTML structure and accessibility contracts', () => {
@@ -475,12 +529,18 @@ describe('ResearchDesk HTML structure and accessibility contracts', () => {
   );
 
   it('places bioprint-exchange inside <main> before <footer> with labeled file input and polite status region', () => {
-    const mainStart = html.indexOf('<main>');
+    const mainStart = html.search(/<main\b/);
     const bioprintIdx = html.indexOf('<section id="bioprint-exchange"');
     const footerIdx = html.indexOf('<footer>');
     const mainEnd = html.indexOf('</main>');
     assert.ok(mainStart !== -1 && bioprintIdx > mainStart);
     assert.ok(footerIdx > bioprintIdx && mainEnd > footerIdx);
+    assert.match(html, /<a class="skip" href="#main">/);
+    assert.match(html, /<main id="main">/);
+    assert.match(html, /<span class="brand-mark" aria-hidden="true">/);
+    assert.match(html, /<option value="datasets">Datasets<\/option>/);
+    assert.match(html, /id="provider-cap-hint"/);
+    assert.match(html, /id="docking-disable-reason"/);
     assert.match(html, /<label>[^<]*<input[^>]*id="bioprint-file"/);
     assert.match(html, /<pre id="bioprint-status"[^>]*role="status"[^>]*aria-live="polite"/);
   });

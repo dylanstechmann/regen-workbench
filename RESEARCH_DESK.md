@@ -402,8 +402,9 @@ Four curated `illustrative_model` cards summarize agent-run synthetic habitat
 comparisons: local water collection, one shared site electricity bus, a
 three-level construction-stock comparison, and a dimensionless support-interface
 handoff. Each card pins its exact study bytes under
-`studies/habitat-closed-loop-2026-11-28/`; the catalog now has 27 entries and
-49 artifacts.
+`studies/habitat-closed-loop-2026-11-28/`; the catalog currently has 29 entries
+and 52 pinned artifacts. `compose.research.yaml` runs standalone without
+requiring the full scientific/folding image or sibling repository checkouts.
 
 These are interval-ledger and shape checks over invented schedules. The
 collection and shared-bus outputs are opt-in alternatives to independent site

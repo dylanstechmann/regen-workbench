@@ -13,10 +13,15 @@ for arg in "$@"; do
       echo "Usage: $0 [--gpu] [--pull-colabfold]"
       exit 0
       ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      echo "Usage: $0 [--gpu] [--pull-colabfold]" >&2
+      exit 2
+      ;;
   esac
 done
 
-mkdir -p projects data cache/colabfold cache/boltz cache/huggingface cache/torch
+mkdir -p projects data cache/colabfold cache/boltz cache/gnina cache/openfold3 cache/huggingface cache/torch
 touch data/.gitkeep projects/.gitkeep
 
 if [[ ! -f .env ]]; then

@@ -10,6 +10,7 @@ stderr.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import signal
@@ -17,8 +18,10 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 _STDLIB_SUBPROCESS_RUN = subprocess.run
 
@@ -366,8 +369,6 @@ def _bounded_int(
 def _bounded_float(
     args: dict[str, Any], key: str, minimum: float, maximum: float
 ) -> float:
-    import math
-
     value = args.get(key)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ToolInputError(f"'{key}' must be a number")
@@ -409,7 +410,6 @@ def _validate_arguments(name: str, args: Any) -> dict[str, Any]:
         raise ToolInputError(f"unknown argument(s): {', '.join(sorted(extra))}")
 
     if name in {"regen_expression_contrast", "regen_compound_screen", "regen_pipeline"}:
-        import math
         result = {}
         for field in (["matrix", "samples"] if name in {"regen_expression_contrast", "regen_pipeline"} else ["input"]):
             source = _contained_path(_require_string(args, field, max_length=1000), must_exist=True)
@@ -613,27 +613,87 @@ def _validate_arguments(name: str, args: Any) -> dict[str, Any]:
 
 def _cli_args(name: str, values: dict[str, Any]) -> list[str]:
     command = name.removeprefix("regen_").replace("_", "-")
-    result = [command]
+    flags: list[str] = []
+    positionals: list[str] = []
     for key, value in values.items():
         if key.startswith("--"):
             if isinstance(value, bool):
                 if value:
-                    result.append(key)
+                    flags.append(key)
             else:
-                result.extend([key, str(value)])
+                flags.extend([key, str(value)])
         elif key.startswith("-"):
-            result.extend([key, str(value)])
+            flags.extend([key, str(value)])
         else:
-            result.append(str(value))
+            positionals.append(str(value))
+    result = [command, *flags]
+    if positionals:
+        result.append("--")
+        result.extend(positionals)
     return result
 
 
+_EXPLICIT_SECRET_ENV_NAMES = (
+    "NCBI_API_KEY",
+    "OPENALEX_API_KEY",
+    "EMAIL",
+    "OPENALEX_MAILTO",
+)
+_SENSITIVE_ENV_FRAGMENTS = ("API_KEY", "TOKEN", "SECRET")
+
+
 def _redact(text: str) -> str:
-    for name in ("NCBI_API_KEY", "OPENALEX_API_KEY"):
-        api_key = os.environ.get(name, "")
-        if api_key:
-            text = text.replace(api_key, f"[REDACTED_{name}]")
+    if not text:
+        return text
+    candidates: list[tuple[str, str]] = []
+    seen_names: set[str] = set()
+    for name in _EXPLICIT_SECRET_ENV_NAMES:
+        value = os.environ.get(name, "")
+        if value and (name in ("NCBI_API_KEY", "OPENALEX_API_KEY") or len(value) >= 5):
+            candidates.append((name, value))
+            seen_names.add(name)
+    for name, value in sorted(os.environ.items()):
+        if name in seen_names or not value or len(value) < 5:
+            continue
+        upper = name.upper()
+        if any(fragment in upper for fragment in _SENSITIVE_ENV_FRAGMENTS):
+            candidates.append((name, value))
+    candidates.sort(key=lambda item: len(item[1]), reverse=True)
+    for name, value in candidates:
+        replacement = f"[REDACTED_{name}]"
+        text = text.replace(value, replacement)
+        encoded = quote(value, safe="")
+        if encoded != value:
+            text = text.replace(encoded, replacement)
     return text
+
+
+def _log_mcp_event(
+    event: str,
+    *,
+    request_id: Any = None,
+    tool: str | None = None,
+    elapsed_s: float | None = None,
+    outcome: str,
+    detail: str = "",
+) -> None:
+    parts = [
+        datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        f"event={event}",
+        f"outcome={outcome}",
+    ]
+    if request_id is not None:
+        parts.append(f"request_id={request_id}")
+    if tool is not None:
+        parts.append(f"tool={tool}")
+    if elapsed_s is not None:
+        parts.append(f"elapsed_s={elapsed_s:.3f}")
+    if detail:
+        clean = " ".join(_redact(detail).split())
+        if len(clean) > 500:
+            clean = clean[:500] + "..."
+        parts.append(f"detail={clean}")
+    print(" ".join(parts), file=sys.stderr, flush=True)
 
 
 def _bounded_timeout_tail(raw: str | bytes | None) -> str:
@@ -713,6 +773,8 @@ def run_regen(name: str, args: list[str]) -> str:
     if returncode != 0:
         detail = stderr.strip() or output or f"regen exited with status {returncode}"
         raise RegenExecutionError(f"regen command failed ({returncode}): {detail}")
+    if stderr.strip():
+        _log_mcp_event("child_stderr", tool=name, outcome="ok", detail=stderr.strip())
     if not output:
         output = "Command completed successfully."
     if len(output) > MAX_OUTPUT_CHARS:
@@ -791,53 +853,36 @@ def _list_resources() -> list[dict[str, Any]]:
     ]
 
 
+def _read_config_resource(uri: str, filename: str, mime_type: str) -> dict[str, Any]:
+    path = CONFIG_DIR / filename
+    if not path.is_file():
+        missing_text = (
+            f"# {filename} not found"
+            if mime_type == "text/yaml"
+            else json.dumps({"error": f"{filename} not found"})
+        )
+        return {"contents": [{"uri": uri, "text": missing_text, "mimeType": mime_type}]}
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        text = handle.read(MAX_OUTPUT_CHARS + 1)
+    effective_mime = mime_type
+    if len(text) > MAX_OUTPUT_CHARS:
+        marker = "\n# [truncated]" if mime_type == "text/yaml" else "\n[truncated]"
+        text = text[:MAX_OUTPUT_CHARS] + marker
+        if mime_type == "application/json":
+            effective_mime = "text/plain"
+    return {"contents": [{"uri": uri, "text": text, "mimeType": effective_mime}]}
+
+
 def _read_resource(uri: str) -> dict[str, Any]:
     """Read the content of a known resource URI."""
-    if uri == "regen://config/tools.yaml":
-        tools_yaml = CONFIG_DIR / "tools.yaml"
-        if not tools_yaml.is_file():
-            return {"contents": [{"uri": uri, "text": "# tools.yaml not found", "mimeType": "text/yaml"}]}
-        with tools_yaml.open(encoding="utf-8", errors="replace") as handle:
-            text = handle.read(MAX_OUTPUT_CHARS + 1)
-        if len(text) > MAX_OUTPUT_CHARS:
-            text = text[:MAX_OUTPUT_CHARS] + "\n# [truncated]"
-        return {"contents": [{"uri": uri, "text": text, "mimeType": "text/yaml"}]}
-
-    if uri == "regen://config/foundation-models.json":
-        catalog_json = CONFIG_DIR / "foundation-models.json"
-        if not catalog_json.is_file():
-            return {
-                "contents": [
-                    {
-                        "uri": uri,
-                        "text": json.dumps({"error": "foundation-models.json not found"}),
-                        "mimeType": "application/json",
-                    }
-                ]
-            }
-        with catalog_json.open(encoding="utf-8", errors="replace") as handle:
-            text = handle.read(MAX_OUTPUT_CHARS + 1)
-        if len(text) > MAX_OUTPUT_CHARS:
-            text = text[:MAX_OUTPUT_CHARS] + "\n[truncated]"
-        return {"contents": [{"uri": uri, "text": text, "mimeType": "application/json"}]}
-
-    if uri == "regen://config/virtual-cell-adapters.json":
-        adapters_json = CONFIG_DIR / "virtual-cell-adapters.json"
-        if not adapters_json.is_file():
-            return {
-                "contents": [
-                    {
-                        "uri": uri,
-                        "text": json.dumps({"error": "virtual-cell-adapters.json not found"}),
-                        "mimeType": "application/json",
-                    }
-                ]
-            }
-        with adapters_json.open(encoding="utf-8", errors="replace") as handle:
-            text = handle.read(MAX_OUTPUT_CHARS + 1)
-        if len(text) > MAX_OUTPUT_CHARS:
-            text = text[:MAX_OUTPUT_CHARS] + "\n[truncated]"
-        return {"contents": [{"uri": uri, "text": text, "mimeType": "application/json"}]}
+    config_resources = {
+        "regen://config/tools.yaml": ("tools.yaml", "text/yaml"),
+        "regen://config/foundation-models.json": ("foundation-models.json", "application/json"),
+        "regen://config/virtual-cell-adapters.json": ("virtual-cell-adapters.json", "application/json"),
+    }
+    if uri in config_resources:
+        filename, mime_type = config_resources[uri]
+        return _read_config_resource(uri, filename, mime_type)
 
     if uri == "regen://data/provenance":
         provenance_dir = DATA_DIR / "provenance"
@@ -845,8 +890,7 @@ def _read_resource(uri: str) -> dict[str, Any]:
             return {"contents": [{"uri": uri, "text": "[]", "mimeType": "application/json"}]}
         files = sorted(provenance_dir.glob("*.json"), key=lambda p: p.name, reverse=True)[:100]
         listing = [{"name": f.name, "bytes": f.stat().st_size} for f in files]
-        import json as _json
-        return {"contents": [{"uri": uri, "text": _json.dumps(listing, indent=2), "mimeType": "application/json"}]}
+        return {"contents": [{"uri": uri, "text": json.dumps(listing, indent=2), "mimeType": "application/json"}]}
 
     if uri.startswith("regen://data/provenance/") and uri.endswith(".json"):
         filename = uri.removeprefix("regen://data/provenance/")
@@ -861,9 +905,13 @@ def _read_resource(uri: str) -> dict[str, Any]:
             return {"contents": [{"uri": uri, "text": "receipt not found", "mimeType": "text/plain"}]}
         with receipt_path.open(encoding="utf-8", errors="replace") as handle:
             text = handle.read(MAX_OUTPUT_CHARS + 1)
+        effective_mime = "application/json"
         if len(text) > MAX_OUTPUT_CHARS:
-            text = text[:MAX_OUTPUT_CHARS] + "\n[truncated]"
-        return {"contents": [{"uri": uri, "text": text, "mimeType": "application/json"}]}
+            text = _redact(text[:MAX_OUTPUT_CHARS]) + "\n[truncated]"
+            effective_mime = "text/plain"
+        else:
+            text = _redact(text)
+        return {"contents": [{"uri": uri, "text": text, "mimeType": effective_mime}]}
 
     return {"contents": [{"uri": uri, "text": f"unknown resource: {uri}", "mimeType": "text/plain"}]}
 
@@ -949,14 +997,33 @@ def handle_message(message: Any, state: dict[str, bool]) -> dict[str, Any] | Non
         name = params.get("name")
         if not isinstance(name, str) or name not in TOOL_BY_NAME:
             return _error(request_id, -32602, f"Unknown tool: {name}")
+        started = time.monotonic()
         try:
             text = call_tool(name, params.get("arguments", {}))
             result = {"content": [{"type": "text", "text": text}], "isError": False}
-        except (ToolInputError, RegenExecutionError, subprocess.TimeoutExpired) as exc:
+        except ToolInputError as exc:
+            result = _tool_error(_redact(str(exc))[:MAX_OUTPUT_CHARS])
+        except (RegenExecutionError, subprocess.TimeoutExpired) as exc:
+            elapsed = time.monotonic() - started
+            _log_mcp_event(
+                "tool_error",
+                request_id=request_id,
+                tool=name,
+                elapsed_s=elapsed,
+                outcome=type(exc).__name__,
+                detail=str(exc),
+            )
             result = _tool_error(_redact(str(exc))[:MAX_OUTPUT_CHARS])
         except Exception as exc:  # keep an implementation detail off the wire
-            detail = _redact(str(exc))
-            print(f"MCP tool {name} failed: {type(exc).__name__}: {detail}", file=sys.stderr)
+            elapsed = time.monotonic() - started
+            _log_mcp_event(
+                "tool_exception",
+                request_id=request_id,
+                tool=name,
+                elapsed_s=elapsed,
+                outcome=type(exc).__name__,
+                detail=str(exc),
+            )
             result = _tool_error(f"Tool failed: {type(exc).__name__}")
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
     return _error(request_id, -32601, f"Method not found: {method}") if has_id else None

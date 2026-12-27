@@ -520,6 +520,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     """Build the regen-workbench settlement-003 CLI parser."""
     parser = argparse.ArgumentParser(
+        prog="settlement_operations_contribution",
         description=(
             "Emit and validate regen-workbench settlement-003 operations and "
             "longevity contributions (operations-contribution/1)."

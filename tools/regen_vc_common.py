@@ -457,7 +457,7 @@ def validate_api_key(value: object, env_name: str) -> str:
     """Validate an API key header value without ever echoing it in exceptions."""
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{env_name} is not configured in the process environment")
-    if any((ord(ch) < 32 and ch != " ") or ord(ch) > 126 for ch in value):
+    if any(ord(ch) < 32 or ord(ch) > 126 for ch in value):
         raise VirtualCellError(f"{env_name} contains unsafe header characters")
     key = value.strip()
     if any(ord(ch) < 33 or ord(ch) > 126 for ch in key):
@@ -587,9 +587,10 @@ def _send_json(
         with opener.open(req, timeout=seconds) as response:
             status = int(getattr(response, "status", response.getcode()))
             if status not in accepted_statuses:
-                uncertain = status in (408, 429) or 500 <= status <= 599
+                uncertain = status in (202, 408, 429) or 500 <= status <= 599
+                suffix = "; submission status is unknown" if uncertain else ""
                 raise VirtualCellError(
-                    f"{adapter_label} endpoint returned HTTP {status}",
+                    f"{adapter_label} endpoint returned HTTP {status}{suffix}",
                     http_status=status,
                     submission_unknown=uncertain,
                 )
@@ -598,8 +599,9 @@ def _send_json(
         code = int(exc.code)
         uncertain = code in (408, 429) or 500 <= code <= 599
         exc.close()
+        suffix = "; submission status is unknown" if uncertain else ""
         raise VirtualCellError(
-            f"{adapter_label} endpoint returned HTTP {code}",
+            f"{adapter_label} endpoint returned HTTP {code}{suffix}",
             http_status=code,
             submission_unknown=uncertain,
         ) from None
@@ -696,18 +698,28 @@ def write_provenance_receipt(
     http_status: int | None = None,
     extra_payload: Mapping[str, Any] | None = None,
 ) -> Path:
-    """Write a provenance receipt under $REGEN_DATA/provenance/ using basenames only."""
+    """Write a provenance receipt under $REGEN_DATA/provenance/ using data-root-relative POSIX paths."""
     safe_action = re.sub(r"[^A-Za-z0-9._-]+", "-", action).strip("-") or "vc-predict"
-    provenance = resolve_data_root() / "provenance"
+    data_root = resolve_data_root()
+    data_root_resolved = data_root.resolve()
+    provenance = data_root / "provenance"
     provenance.mkdir(parents=True, exist_ok=True)
     outputs = []
     for path in files:
         blob = path.read_bytes()
+        try:
+            rel_path = path.resolve().relative_to(data_root_resolved).as_posix()
+        except ValueError:
+            rel_path = path.name
         outputs.append({
-            "path": path.name,
+            "path": rel_path,
             "sha256": hashlib.sha256(blob).hexdigest(),
             "bytes": len(blob),
         })
+    try:
+        run_rel = output_dir.resolve().relative_to(data_root_resolved).as_posix()
+    except ValueError:
+        run_rel = output_dir.name
     payload: dict[str, Any] = {
         "adapter_id": adapter_id,
         "provider": provider,
@@ -716,6 +728,7 @@ def write_provenance_receipt(
         "request_sha256": hashlib.sha256(request_path.read_bytes()).hexdigest(),
         "http_status": http_status,
         "run_name": output_dir.name,
+        "run_path": run_rel,
         "receipt_origin": "run",
         **epistemic_stamp(),
     }
@@ -748,6 +761,7 @@ def stage_and_publish(
     action: str,
     execute_fn: Callable[[], tuple[dict[str, Any], bytes, int, dict[str, Any]]],
     interpretation: str,
+    raw_already_verified: bool = False,
 ) -> dict[str, Any]:
     """Atomically stage, execute, publish manifest/status, and write provenance receipt."""
     if resolved_key and resolved_key.encode("utf-8") in encoded_request:
@@ -766,20 +780,21 @@ def stage_and_publish(
     try:
         try:
             result, raw, http_status, summary_metrics = execute_fn()
-            if not isinstance(raw, bytes) or len(raw) > MAX_RESPONSE_BYTES:
-                raise VirtualCellError(f"{adapter_id} endpoint response exceeds the 32 MiB limit")
-            if resolved_key and resolved_key.encode("utf-8") in raw:
-                raise VirtualCellError(f"{adapter_id} endpoint response contained credential material")
-            raw_decoded = decode_json(
-                raw,
-                max_bytes=MAX_RESPONSE_BYTES,
-                exc_type=VirtualCellError,
-                label=f"{adapter_id} response",
-            )
-            if raw_decoded != result:
-                raise VirtualCellError(f"{adapter_id} response bytes and decoded object do not agree")
-            if resolved_key and _decoded_contains_credential(result, resolved_key):
-                raise VirtualCellError(f"{adapter_id} endpoint response contained credential material")
+            if not raw_already_verified:
+                if not isinstance(raw, bytes) or len(raw) > MAX_RESPONSE_BYTES:
+                    raise VirtualCellError(f"{adapter_id} endpoint response exceeds the 32 MiB limit")
+                if resolved_key and resolved_key.encode("utf-8") in raw:
+                    raise VirtualCellError(f"{adapter_id} endpoint response contained credential material")
+                raw_decoded = decode_json(
+                    raw,
+                    max_bytes=MAX_RESPONSE_BYTES,
+                    exc_type=VirtualCellError,
+                    label=f"{adapter_id} response",
+                )
+                if raw_decoded != result:
+                    raise VirtualCellError(f"{adapter_id} response bytes and decoded object do not agree")
+                if resolved_key and _decoded_contains_credential(result, resolved_key):
+                    raise VirtualCellError(f"{adapter_id} endpoint response contained credential material")
 
             manifest: dict[str, Any] = {
                 "schema_version": 1,

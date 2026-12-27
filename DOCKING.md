@@ -277,9 +277,12 @@ positional "best" sample. These are model outputs, never measured IC50, Ki,
 or Kd, and do not establish binding, target engagement, efficacy, or safety.
 
 ```bash
-regen boltz2 predict REQUEST.json \
+regen boltz2 predict examples/boltz2-nvidia-1ubq.json \
   --out data/structures/boltz2/NEW_DIR
 ```
+
+See [examples/boltz2-nvidia-1ubq.json](examples/boltz2-nvidia-1ubq.json) for a
+minimal single-protein (`1UBQ` chain `A`) request matching the MVP schema.
 
 The canonical request is at most 8 MiB. Responses are read once up to 100 MiB,
 each inline structure is limited to 32 MiB, and the 1–3600 second timeout

@@ -110,10 +110,10 @@ class McpProtocolTests(unittest.TestCase):
                 "regen_ensembl", {"id": "ENSG00000141510"}
             )
         expected = [
-            ("regen_openalex", ["openalex", "cellular reprogramming", "--limit", "5"]),
-            ("regen_europepmc", ["europepmc", "senescence biomarker", "--limit", "10"]),
-            ("regen_interpro", ["interpro", "P04637"]),
-            ("regen_ensembl", ["ensembl", "ENSG00000141510"]),
+            ("regen_openalex", ["openalex", "--limit", "5", "--", "cellular reprogramming"]),
+            ("regen_europepmc", ["europepmc", "--limit", "10", "--", "senescence biomarker"]),
+            ("regen_interpro", ["interpro", "--", "P04637"]),
+            ("regen_ensembl", ["ensembl", "--", "ENSG00000141510"]),
         ]
         for call, (tool, argv) in zip(run.call_args_list, expected):
             self.assertEqual(call.args, (tool, argv))
@@ -192,14 +192,14 @@ class McpProtocolTests(unittest.TestCase):
             )
         self.assertEqual(result, "ok")
         run.assert_called_once_with(
-            "regen_pubmed", ["pubmed", "A; touch /tmp/owned", "--retmax", "4"]
+            "regen_pubmed", ["pubmed", "--retmax", "4", "--", "A; touch /tmp/owned"]
         )
 
     def test_pubmed_option_is_a_named_cli_flag(self) -> None:
         with patch.object(regen_mcp, "run_regen", return_value="ok") as run:
             regen_mcp.call_tool("regen_pubmed", {"query": "stem cell", "retmax": 8})
         run.assert_called_once_with(
-            "regen_pubmed", ["pubmed", "stem cell", "--retmax", "8"]
+            "regen_pubmed", ["pubmed", "--retmax", "8", "--", "stem cell"]
         )
 
     def test_tool_arguments_map_to_fixed_cli_subcommands(self) -> None:
@@ -208,11 +208,11 @@ class McpProtocolTests(unittest.TestCase):
             regen_mcp.call_tool("regen_rdkit", {"smiles": "CCO", "descriptors": True})
         self.assertEqual(
             run.call_args_list[0].args,
-            ("regen_string", ["string", "TP53", "--species", "9606"]),
+            ("regen_string", ["string", "--species", "9606", "--", "TP53"]),
         )
         self.assertEqual(
             run.call_args_list[1].args,
-            ("regen_rdkit", ["rdkit", "CCO", "--descriptors"]),
+            ("regen_rdkit", ["rdkit", "--descriptors", "--", "CCO"]),
         )
 
     def test_docking_benchmark_maps_only_confined_paths(self) -> None:
@@ -223,8 +223,9 @@ class McpProtocolTests(unittest.TestCase):
             self.assertEqual(regen_mcp.call_tool("regen_docking_benchmark", args), "ok")
         self.assertEqual(run.call_args.args, (
             "regen_docking_benchmark",
-            ["docking-benchmark", str(source.resolve()), "--direction", "higher",
-             "--out", str((regen_mcp.WORKBENCH_ROOT / "data" / "benchmark-report").resolve())],
+            ["docking-benchmark", "--direction", "higher",
+             "--out", str((regen_mcp.WORKBENCH_ROOT / "data" / "benchmark-report").resolve()),
+             "--", str(source.resolve())],
         ))
         with self.assertRaises(regen_mcp.ToolInputError):
             regen_mcp._validate_arguments("regen_docking_benchmark", {**args, "output": "/etc/report"})
@@ -253,11 +254,12 @@ class McpProtocolTests(unittest.TestCase):
             (
                 "regen_dock_vina",
                 [
-                    "dock-vina", str(receptor.resolve()), str(ligand.resolve()),
+                    "dock-vina",
                     "-o", str((regen_mcp.WORKBENCH_ROOT / "data" / "docked.pdbqt").resolve()),
                     "--center_x", "1.0", "--center_y", "2.5", "--center_z", "-3.0",
                     "--size_x", "20.0", "--size_y", "21.0", "--size_z", "22.0",
                     "--exhaustiveness", "8", "--num_modes", "9", "--cpu", "4", "--seed", "7",
+                    "--", str(receptor.resolve()), str(ligand.resolve()),
                 ],
             ),
         )
@@ -315,12 +317,13 @@ class McpProtocolTests(unittest.TestCase):
             (
                 "regen_dock_gnina",
                 [
-                    "dock-gnina", str(receptor.resolve()), str(ligand.resolve()),
+                    "dock-gnina",
                     "-o", str((regen_mcp.WORKBENCH_ROOT / "data" / "gnina-docked.sdf").resolve()),
                     "--center_x", "1.0", "--center_y", "2.5", "--center_z", "-3.0",
                     "--size_x", "20.0", "--size_y", "21.0", "--size_z", "22.0",
                     "--exhaustiveness", "8", "--num_modes", "9", "--cpu", "4", "--seed", "7",
                     "--cnn_scoring", "rescore",
+                    "--", str(receptor.resolve()), str(ligand.resolve()),
                 ],
             ),
         )

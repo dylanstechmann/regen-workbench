@@ -223,9 +223,12 @@ class RegenCliTests(unittest.TestCase):
         with patch("regen_japanfold.main", return_value=0) as japanfold:
             regen.main(["fold-japanfold", "submit", "--fasta", "public.fasta", "--out", "run"])
             japanfold.assert_called_once_with(["submit", "--fasta", "public.fasta", "--out", "run"])
-        with patch("regen_nvidia.main") as nvidia:
+        with patch("regen_nvidia.main", return_value=0) as nvidia:
             regen.main(["fold-nvidia", "predict", "public.json", "--out", "run"])
             nvidia.assert_called_once_with(["predict", "public.json", "--out", "run"])
+        with patch("regen_nvidia.main", return_value=1), self.assertRaises(SystemExit) as error:
+            regen.main(["fold-nvidia", "predict", "public.json", "--out", "run"])
+        self.assertEqual(error.exception.code, 1)
 
     def test_biohub_dispatches_exact_argv_and_preserves_failure(self) -> None:
         with patch("regen_cellxgene.main", return_value=0) as biohub:

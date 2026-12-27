@@ -18,12 +18,27 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
+
+import archive_collector as ac
+import bioprint_exchange
+import frozen_evaluation as fe
+import regen
+import regen_foundation_models
+import regen_virtual_cells
+import research_progress
+from regen_cellxgene import CellxGeneError, public_get as cellxgene_public_get, search_collections
+from regen_compute import compound_screen, manifest, write_json
 
 
 def _download_failure(kind):
@@ -37,19 +52,6 @@ def _download_failure(kind):
     if kind not in messages:
         raise ValueError("Unknown download failure kind")
     return messages[kind]
-from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
-
-import archive_collector as ac
-import frozen_evaluation as fe
-import regen
-import regen_foundation_models
-import regen_virtual_cells
-import research_progress
-from regen_cellxgene import CellxGeneError, public_get as cellxgene_public_get, search_collections
-from regen_compute import compound_screen, manifest, write_json
 
 HOME = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).with_name("desk")
@@ -330,15 +332,24 @@ def research_record_hash(record_type, title, content):
     return fe.record_hash(record_type, title, content)
 
 
+_EXPERIMENT_MANIFEST_TOOLS = None
+
+
 def experiment_manifest_tools():
-    """Load the shared experiment validator without adding a methods package here."""
-    path = HOME / "tools" / "validate_experiment_manifest.py"
-    spec = importlib.util.spec_from_file_location("regen_experiment_manifest_validator", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("Shared experiment manifest validator is unavailable")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    """Load the shared experiment validator once without repeated exec_module."""
+    global _EXPERIMENT_MANIFEST_TOOLS
+    if _EXPERIMENT_MANIFEST_TOOLS is None:
+        try:
+            import validate_experiment_manifest as validator_module
+        except ImportError:
+            path = HOME / "tools" / "validate_experiment_manifest.py"
+            spec = importlib.util.spec_from_file_location("regen_experiment_manifest_validator", path)
+            if spec is None or spec.loader is None:
+                raise RuntimeError("Shared experiment manifest validator is unavailable")
+            validator_module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(validator_module)
+        _EXPERIMENT_MANIFEST_TOOLS = validator_module
+    return _EXPERIMENT_MANIFEST_TOOLS
 
 
 def text_field(data, key, default="", maximum=4000):
@@ -442,7 +453,7 @@ def public_url(value):
 def redact(value):
     encoded = json.dumps(value, ensure_ascii=True, allow_nan=False)
     for name, secret in os.environ.items():
-        if name == "EMAIL" or any(word in name for word in ("API_KEY", "TOKEN", "SECRET")):
+        if name in {"EMAIL", "OPENALEX_MAILTO"} or any(word in name for word in ("API_KEY", "TOKEN", "SECRET")):
             if len(secret) >= 5:
                 encoded = encoded.replace(json.dumps(secret)[1:-1], "[redacted]")
                 encoded = encoded.replace(quote(secret, safe=""), "[redacted]")
@@ -858,6 +869,7 @@ def _reviewed_evidence_transition_rows(detail):
 
 def ectogenesis_artifact_bundle(path):
     """Summarize a receipt-bound sibling bundle without changing its files."""
+    stage = "receipt_missing_or_unreadable"
     try:
         if path.is_symlink() or not path.is_dir():
             return None
@@ -869,6 +881,7 @@ def ectogenesis_artifact_bundle(path):
         if receipt_path.is_symlink() or not receipt_path.is_file() or receipt_path.stat().st_size > 512_000:
             raise ValueError
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        stage = "receipt_schema_invalid"
         if (not isinstance(receipt, dict) or receipt.get("schema_version") != 1
                 or isinstance(receipt.get("schema_version"), bool)):
             raise ValueError
@@ -909,6 +922,7 @@ def ectogenesis_artifact_bundle(path):
         if not isinstance(input_contract, dict) or input_contract.get("sha256") != receipt["input_sha256"]:
             raise ValueError
         bundle_bytes = 0
+        stage = "output_hash_or_size_mismatch"
         for filename, contract in outputs.items():
             if not isinstance(filename, str) or not ECTOGENESIS_ARTIFACT_NAME.fullmatch(filename):
                 raise ValueError
@@ -930,6 +944,7 @@ def ectogenesis_artifact_bundle(path):
             if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
                 raise ValueError
         summary = {}
+        stage = "summary_report_invalid"
         summary_file = {"reviewed_evidence_map": "evidence_report.json",
                         "developmental_observation_intake": "observation_intake_report.json",
                         "synthetic_exchange_software_fixture": "simulation_summary.json",
@@ -1437,8 +1452,15 @@ def ectogenesis_artifact_bundle(path):
                 "python_version": receipt.get("python_version"),
                 "implementation_sha256": receipt.get("implementation_sha256", {}),
                 "outputs": sorted(outputs), "summary": summary}
-    except (AttributeError, OSError, UnicodeError, TypeError, ValueError, OverflowError):
+    except (AttributeError, OSError, UnicodeError, TypeError, ValueError, OverflowError) as exc:
+        _log_event(
+            "ectogenesis_bundle_invalid",
+            bundle_id=path.name,
+            reason_code=stage,
+            error_type=type(exc).__name__,
+        )
         return {"bundle_id": path.name, "verified": False,
+                "reason_code": stage,
                 "label": "Artifact bundle requires review",
                 "error": "Receipt, expected scope flags or output hashes did not validate."}
 
@@ -1743,9 +1765,6 @@ def enumerate_variants(parent):
     return results
 
 
-import bioprint_exchange
-
-
 class Desk:
     def __init__(self, root=None, recover_pending=False):
         self.root = Path(root) if root else regen.DATA / "research-desk"
@@ -1873,87 +1892,88 @@ class Desk:
     def export_bioprint_archive(self, data):
         """Only stored record IDs and bounded native run JSON snapshots are selectable."""
         with self.lock:
-            state = self.store.get("bioprint_state") or bioprint_exchange.empty_state()
-            selection = {"bundleId": f"bundle-{uuid.uuid4().hex}", "createdAt": bioprint_exchange.utc_instant(), "files": []}
-            allowed = {"hypothesisIds": "hypotheses", "queryIds": "queries", "modelRunIds": "modelRuns",
-                       "evidenceIds": "evidence", "artifactIds": "artifacts"}
-            if set(data) - set(allowed) - {"deskRunIds"}:
-                raise ValueError("Export accepts stored IDs only")
-            for key, group in allowed.items():
-                ids = data.get(key, [])
-                if not isinstance(ids, list) or len(ids) > 500 or any(not isinstance(value, str) for value in ids) or len(set(ids)) != len(ids):
-                    raise ValueError("Export selection must contain bounded unique IDs")
-                records = {record["id"]: record for record in state[group]}
-                if any(value not in records for value in ids):
-                    raise ValueError("Unknown selected record")
-                selection[group] = [records[value] for value in ids]
-            if selection["artifacts"]:
-                raise ValueError("Imported artifact bytes are not stored by Desk; reselect original files in Workbench")
-            hypotheses = {record["id"]: record for record in state["hypotheses"]}
-            queries = {record["id"]: record for record in state["queries"]}
-            evidence = {record["id"]: record for record in state["evidence"]}
-            selected_hypotheses = {record["id"] for record in selection["hypotheses"]}
-            selected_queries = {record["id"] for record in selection["queries"]}
-            selected_evidence = {record["id"] for record in selection["evidence"]}
-            for run in selection["modelRuns"]:
-                if run.get("queryPlanId"):
-                    selected_queries.add(run["queryPlanId"])
-            changed = True
-            while changed:
-                before = (len(selected_hypotheses), len(selected_queries), len(selected_evidence))
-                for query_id in list(selected_queries):
-                    if query_id not in queries:
-                        raise ValueError("Missing query dependency")
-                    selected_hypotheses.add(queries[query_id]["hypothesisId"])
-                for hypothesis_id in list(selected_hypotheses):
-                    if hypothesis_id not in hypotheses:
-                        raise ValueError("Missing hypothesis dependency")
-                    card = hypotheses[hypothesis_id]
-                    selected_hypotheses.update(card["parentHypothesisIds"])
-                    selected_queries.update(card["queryPlanIds"])
-                    selected_evidence.update(card["supportingEvidenceIds"] + card["contradictingEvidenceIds"])
-                changed = before != (len(selected_hypotheses), len(selected_queries), len(selected_evidence))
-            if any(evidence_id not in evidence for evidence_id in selected_evidence):
-                raise ValueError("Missing evidence dependency")
-            selection["hypotheses"] = [record for record in state["hypotheses"] if record["id"] in selected_hypotheses]
-            selection["queries"] = [record for record in state["queries"] if record["id"] in selected_queries]
-            selection["evidence"] = [record for record in state["evidence"] if record["id"] in selected_evidence]
-            run_ids = data.get("deskRunIds", [])
-            if not isinstance(run_ids, list) or len(run_ids) > 100 or any(not isinstance(value, str) for value in run_ids) or len(set(run_ids)) != len(run_ids):
-                raise ValueError("Select at most 100 unique Desk run IDs")
-            for run_id in run_ids:
-                if not isinstance(run_id, str) or not re.fullmatch(r"[a-f0-9]{32}", run_id):
-                    raise ValueError("Invalid Desk run ID")
-                path = self.runs / run_id / "run.json"
-                if not path.exists() or path.is_symlink() or not path.resolve().is_relative_to(self.runs.resolve()):
-                    raise ValueError(_download_failure("missing-artifact"))
-                if path.stat().st_size > bioprint_exchange.MAX_ARTIFACT_BYTES:
-                    raise ValueError(_download_failure("oversize-artifact"))
-                run = json.loads(path.read_bytes())
-                native_status = run["status"]
-                status = "succeeded" if native_status == "complete" else native_status
-                if status not in bioprint_exchange.RUN_STATUSES:
-                    raise ValueError("Unsupported Desk run status")
-                snapshot = bioprint_exchange.canonical_json_bytes(redact(run))
-                filename = f"run-{run_id}.json"
-                selection["files"].append((filename, snapshot))
-                selection["modelRuns"].append({"id": f"desk-{run_id}", "modelId": "desk-search",
-                    "status": status, "note": f"Desk native status {native_status}; full redacted JSON snapshot supplied as an artifact.",
-                    "queryPlanId": None, "deskRunId": run_id})
-                selection["artifacts"].append({"id": f"artifact-{run_id}", "filename": filename,
-                    "mediaType": "application/json", "bytes": len(snapshot),
-                    "sha256": bioprint_exchange.sha256_bytes(snapshot),
-                    "provenance": {"producer": "ResearchDesk saved run snapshot (agent-run)",
-                                   "modelRunIds": [f"desk-{run_id}"], "evidenceIds": []}})
-            report = self.export_bioprint_results(selection)
+            state = copy.deepcopy(self.store.get("bioprint_state") or bioprint_exchange.empty_state())
+        selection = {"bundleId": f"bundle-{uuid.uuid4().hex}", "createdAt": bioprint_exchange.utc_instant(), "files": []}
+        allowed = {"hypothesisIds": "hypotheses", "queryIds": "queries", "modelRunIds": "modelRuns",
+                   "evidenceIds": "evidence", "artifactIds": "artifacts"}
+        if set(data) - set(allowed) - {"deskRunIds"}:
+            raise ValueError("Export accepts stored IDs only")
+        for key, group in allowed.items():
+            ids = data.get(key, [])
+            if not isinstance(ids, list) or len(ids) > 500 or any(not isinstance(value, str) for value in ids) or len(set(ids)) != len(ids):
+                raise ValueError("Export selection must contain bounded unique IDs")
+            records = {record["id"]: record for record in state[group]}
+            if any(value not in records for value in ids):
+                raise ValueError("Unknown selected record")
+            selection[group] = [records[value] for value in ids]
+        if selection["artifacts"]:
+            raise ValueError("Imported artifact bytes are not stored by Desk; reselect original files in Workbench")
+        hypotheses = {record["id"]: record for record in state["hypotheses"]}
+        queries = {record["id"]: record for record in state["queries"]}
+        evidence = {record["id"]: record for record in state["evidence"]}
+        selected_hypotheses = {record["id"] for record in selection["hypotheses"]}
+        selected_queries = {record["id"] for record in selection["queries"]}
+        selected_evidence = {record["id"] for record in selection["evidence"]}
+        for run in selection["modelRuns"]:
+            if run.get("queryPlanId"):
+                selected_queries.add(run["queryPlanId"])
+        changed = True
+        while changed:
+            before = (len(selected_hypotheses), len(selected_queries), len(selected_evidence))
+            for query_id in list(selected_queries):
+                if query_id not in queries:
+                    raise ValueError("Missing query dependency")
+                selected_hypotheses.add(queries[query_id]["hypothesisId"])
+            for hypothesis_id in list(selected_hypotheses):
+                if hypothesis_id not in hypotheses:
+                    raise ValueError("Missing hypothesis dependency")
+                card = hypotheses[hypothesis_id]
+                selected_hypotheses.update(card["parentHypothesisIds"])
+                selected_queries.update(card["queryPlanIds"])
+                selected_evidence.update(card["supportingEvidenceIds"] + card["contradictingEvidenceIds"])
+            changed = before != (len(selected_hypotheses), len(selected_queries), len(selected_evidence))
+        if any(evidence_id not in evidence for evidence_id in selected_evidence):
+            raise ValueError("Missing evidence dependency")
+        selection["hypotheses"] = [record for record in state["hypotheses"] if record["id"] in selected_hypotheses]
+        selection["queries"] = [record for record in state["queries"] if record["id"] in selected_queries]
+        selection["evidence"] = [record for record in state["evidence"] if record["id"] in selected_evidence]
+        run_ids = data.get("deskRunIds", [])
+        if not isinstance(run_ids, list) or len(run_ids) > 100 or any(not isinstance(value, str) for value in run_ids) or len(set(run_ids)) != len(run_ids):
+            raise ValueError("Select at most 100 unique Desk run IDs")
+        for run_id in run_ids:
+            if not isinstance(run_id, str) or not re.fullmatch(r"[a-f0-9]{32}", run_id):
+                raise ValueError("Invalid Desk run ID")
+            path = self.runs / run_id / "run.json"
+            if not path.exists() or path.is_symlink() or not path.resolve().is_relative_to(self.runs.resolve()):
+                raise ValueError(_download_failure("missing-artifact"))
+            if path.stat().st_size > bioprint_exchange.MAX_ARTIFACT_BYTES:
+                raise ValueError(_download_failure("oversize-artifact"))
+            run = json.loads(path.read_bytes())
+            native_status = run["status"]
+            status = "succeeded" if native_status == "complete" else native_status
+            if status not in bioprint_exchange.RUN_STATUSES:
+                raise ValueError("Unsupported Desk run status")
+            snapshot = bioprint_exchange.canonical_json_bytes(redact(run))
+            filename = f"run-{run_id}.json"
+            selection["files"].append((filename, snapshot))
+            selection["modelRuns"].append({"id": f"desk-{run_id}", "modelId": "desk-search",
+                "status": status, "note": f"Desk native status {native_status}; full redacted JSON snapshot supplied as an artifact.",
+                "queryPlanId": None, "deskRunId": run_id})
+            selection["artifacts"].append({"id": f"artifact-{run_id}", "filename": filename,
+                "mediaType": "application/json", "bytes": len(snapshot),
+                "sha256": bioprint_exchange.sha256_bytes(snapshot),
+                "provenance": {"producer": "ResearchDesk saved run snapshot (agent-run)",
+                               "modelRunIds": [f"desk-{run_id}"], "evidenceIds": []}})
+        with tempfile.TemporaryDirectory(prefix=".bioprint-zip-", dir=self.root) as tmp_dir:
+            report = bioprint_exchange.export_selected_results(selection, Path(tmp_dir) / "bundle")
             root = Path(report["manifest"]).parent
             buffer = io.BytesIO()
             with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
                 for name in ["bioprint-results.json", *report["files"]]:
-                    data = (root / name).read_bytes()
-                    if name in report["files"] and bioprint_exchange.sha256_bytes(data) != report["files"][name]:
+                    blob = (root / name).read_bytes()
+                    if name in report["files"] and bioprint_exchange.sha256_bytes(blob) != report["files"][name]:
                         raise ValueError(_download_failure("hash-mismatch"))
-                    archive.writestr(name, data)
+                    archive.writestr(name, blob)
             return buffer.getvalue()
 
     def save_store(self):
@@ -2395,7 +2415,13 @@ class Desk:
                 "research_records": [],
                 "research_record_counts": record_counts,
                 "findings": copy.deepcopy(self.seed_findings),
-                "runs": [{k: r.get(k) for k in ("id", "kind", "blueprint_id", "campaign_id", "created_utc", "status", "error", "summary")} for r in runs[:100]],
+                "runs": [
+                    {
+                        **{k: r.get(k) for k in ("id", "kind", "blueprint_id", "campaign_id", "created_utc", "status", "error", "summary")},
+                        **({"role": r["parameters"]["role"]} if isinstance(r.get("parameters"), dict) and r["parameters"].get("role") else {}),
+                    }
+                    for r in runs[:100]
+                ],
                 "providers": [{"id": k, "name": v[0], "key_configured": bool(os.environ.get(v[1], "")) if v[1] else None, "key_required": v[2]} for k, v in PROVIDERS.items()],
                 "campaign_frameworks": copy.deepcopy(self.campaign_frameworks),
                 "campaign_starters": copy.deepcopy(self.campaign_starters),
@@ -2438,7 +2464,13 @@ class Desk:
                 if run is not None:
                     rows.append(run)
         rows = sorted((r for r in rows if r.get("blueprint_id") == blueprint_id), key=lambda r: str(r.get("created_utc") or ""), reverse=True)
-        summaries = [{k: r.get(k) for k in ("id", "kind", "blueprint_id", "campaign_id", "created_utc", "status", "error", "summary")} for r in rows[offset:offset + limit]]
+        summaries = [
+            {
+                **{k: r.get(k) for k in ("id", "kind", "blueprint_id", "campaign_id", "created_utc", "status", "error", "summary")},
+                **({"role": r["parameters"]["role"]} if isinstance(r.get("parameters"), dict) and r["parameters"].get("role") else {}),
+            }
+            for r in rows[offset:offset + limit]
+        ]
         return {"runs": summaries, "offset": offset, "limit": limit, "total": len(rows)}
 
     def experiments(self):
@@ -2452,39 +2484,62 @@ class Desk:
             try:
                 manifest_path = path.resolve(strict=True)
                 manifest_path.relative_to(studies_root)
-                document = validator.validate_experiment_manifest(manifest_path, repo_root=HOME)
+                snapshot = validator.validate_experiment_manifest_snapshot(manifest_path, repo_root=HOME)
+                document = snapshot.document
+                cached_outputs = snapshot.analysis_outputs
                 artifacts = {artifact["id"]: artifact for artifact in document["artifacts"]}
                 summary = None
                 annotation_pilots = []
                 annotation_reviews = []
                 tables = []
+                artifact_warnings = []
+
+                def _warn(artifact_id, reason):
+                    artifact_warnings.append({"artifact_id": artifact_id, "reason": reason})
+                    _log_event(
+                        "study_artifact_skipped",
+                        experiment_id=document["experiment_id"],
+                        artifact_id=artifact_id,
+                        reason=reason,
+                    )
+
+                def _local_bytes(artifact):
+                    if artifact["kind"] == "analysis_output" and artifact["id"] in cached_outputs:
+                        return cached_outputs[artifact["id"]]
+                    return validator._artifact_bytes(HOME, document["repository_id"], artifact)
+
                 result_id = document["modeling"].get("result_artifact_id")
                 result_artifact = artifacts.get(result_id)
                 if result_artifact and result_artifact["kind"] == "analysis_output":
-                    raw = validator._artifact_bytes(HOME, document["repository_id"], result_artifact)
+                    raw = _local_bytes(result_artifact)
                     if raw is not None and len(raw) <= 2_000_000:
                         try:
                             summary = json.loads(raw.decode("utf-8"))
                         except (UnicodeDecodeError, json.JSONDecodeError):
                             summary = None
+                            _warn(result_artifact["id"], "result_summary_invalid_json")
                 for artifact in document["artifacts"]:
                     if (artifact.get("repository") != document["repository_id"]
                             or artifact.get("kind") != "analysis_output"
                             or not artifact.get("id", "").startswith("organoid-pilot-plan-")):
                         continue
-                    raw = validator._artifact_bytes(HOME, document["repository_id"], artifact)
+                    raw = _local_bytes(artifact)
                     if raw is None or len(raw) > 1_000_000:
+                        _warn(artifact["id"], "pilot_plan_unavailable_or_oversized")
                         continue
                     try:
                         pilot_plan = json.loads(raw.decode("utf-8"))
                     except (UnicodeDecodeError, json.JSONDecodeError):
+                        _warn(artifact["id"], "pilot_plan_invalid_json")
                         continue
                     if not isinstance(pilot_plan, dict):
+                        _warn(artifact["id"], "pilot_plan_invalid_schema")
                         continue
                     selection = pilot_plan.get("selection")
                     if (pilot_plan.get("schema_version") != 1 or not isinstance(selection, dict)
                             or pilot_plan.get("masks_generated") is not False
                             or pilot_plan.get("biological_results_generated") is not False):
+                        _warn(artifact["id"], "pilot_plan_invalid_schema")
                         continue
                     annotation_pilots.append({
                         "pilot_id": str(pilot_plan.get("pilot_id", "unidentified pilot"))[:120],
@@ -2505,12 +2560,14 @@ class Desk:
                             or artifact.get("kind") != "analysis_output"
                             or not artifact_id.startswith(prefix)):
                         continue
-                    raw = validator._artifact_bytes(HOME, document["repository_id"], artifact)
+                    raw = _local_bytes(artifact)
                     if raw is None or len(raw) > 1_000_000:
+                        _warn(artifact_id, "review_audit_unavailable_or_oversized")
                         continue
                     try:
                         report = json.loads(raw.decode("utf-8"))
                     except (UnicodeDecodeError, json.JSONDecodeError):
+                        _warn(artifact_id, "review_audit_invalid_json")
                         continue
                     audit_id = artifact_id[len(prefix):]
                     if (not isinstance(report, dict) or report.get("schema_version") != 1
@@ -2523,6 +2580,7 @@ class Desk:
                             or isinstance(report.get("n_repeat_pairs_scored"), bool)
                             or not isinstance(report.get("n_repeat_pairs_with_distinct_annotator_ids"), int)
                             or isinstance(report.get("n_repeat_pairs_with_distinct_annotator_ids"), bool)):
+                        _warn(artifact_id, "review_audit_invalid_schema")
                         continue
                     n_dispositioned = report.get("n_dispositioned_tasks", 0)
                     n_disposition_revisions = report.get("disposition_revision_count", 0)
@@ -2553,6 +2611,7 @@ class Desk:
                             or any(isinstance(value, bool) or not isinstance(value, int) or value < 0
                                    for value in disposition_counts.values())
                             or sum(disposition_counts.values()) != n_dispositioned):
+                        _warn(artifact_id, "review_audit_inconsistent_counts")
                         continue
                     annotation_reviews.append({
                         "audit_id": audit_id,
@@ -2573,8 +2632,9 @@ class Desk:
                             or Path(artifact.get("member_path", artifact["path"])).suffix.lower() != ".csv"
                             or artifact["kind"] not in {"raw_assay_data", "analysis_output"}):
                         continue
-                    raw = validator._artifact_bytes(HOME, document["repository_id"], artifact)
+                    raw = _local_bytes(artifact)
                     if raw is None or len(raw) > 2_000_000:
+                        _warn(artifact["id"], "csv_table_unavailable_or_oversized")
                         continue
                     try:
                         reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
@@ -2589,6 +2649,7 @@ class Desk:
                             tables.append({"artifact_id": artifact["id"], "columns": columns, "rows": rows,
                                            "total_rows": total_rows, "truncated": total_rows > len(rows)})
                     except (UnicodeDecodeError, csv.Error):
+                        _warn(artifact["id"], "csv_table_invalid")
                         continue
                 cards.append({
                     "experiment_id": document["experiment_id"],
@@ -2616,6 +2677,7 @@ class Desk:
                     "annotation_pilots": annotation_pilots,
                     "annotation_reviews": annotation_reviews,
                     "tables": tables,
+                    "artifact_warnings": artifact_warnings,
                     "manifest_path": manifest_path.relative_to(HOME).as_posix(),
                     "validation_status": "valid",
                 })
@@ -2649,7 +2711,13 @@ class Desk:
             try:
                 manifest_path = path.resolve(strict=True)
                 manifest_path.relative_to(studies_root)
-                document = validator.validate_experiment_manifest(manifest_path, repo_root=HOME)
+                if not manifest_path.is_file() or manifest_path.stat().st_size > 1_000_000:
+                    continue
+                preview_doc = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if not isinstance(preview_doc, dict) or preview_doc.get("experiment_id") != experiment_id:
+                    continue
+                snapshot = validator.validate_experiment_manifest_snapshot(manifest_path, repo_root=HOME)
+                document = snapshot.document
             except Exception:
                 continue
             if document["experiment_id"] != experiment_id:
@@ -2657,7 +2725,11 @@ class Desk:
             artifact = next((item for item in document["artifacts"] if item["id"] == artifact_id), None)
             if artifact is None or artifact.get("repository") != document["repository_id"]:
                 raise ValueError("Artifact is not a declared local artifact for this experiment")
-            content = validator._artifact_bytes(HOME, document["repository_id"], artifact)
+            content = (
+                snapshot.analysis_outputs[artifact_id]
+                if artifact["kind"] == "analysis_output" and artifact_id in snapshot.analysis_outputs
+                else validator._artifact_bytes(HOME, document["repository_id"], artifact)
+            )
             if content is None or len(content) > 20_000_000:
                 raise ValueError("Artifact is unavailable or exceeds the 20 MB preview limit")
             suffix = Path(artifact.get("member_path", artifact["path"])).suffix.lower()
@@ -2734,11 +2806,15 @@ class Desk:
                 raise ValueError("Search query is required")
             params.update(providers=list(dict.fromkeys(providers)), limit=bounded_int(data.get("limit", 5), 1, 10))
         elif kind in {"compound", "neighbors"}:
+            if importlib.util.find_spec("rdkit") is None:
+                raise ValueError("RDKit is not installed in this runtime; molecule tools require the scientific workbench image")
             params["name"] = text_field(data, "name", maximum=200)
             if not params["name"]:
                 raise ValueError("Compound name or CID is required")
             params["threshold"] = bounded_int(data.get("threshold", 90), 80, 99)
         else:
+            if importlib.util.find_spec("rdkit") is None:
+                raise ValueError("RDKit is not installed in this runtime; molecule tools require the scientific workbench image")
             params["smiles"] = text_field(data, "smiles", maximum=2000)
             molecule(params["smiles"])
             if kind == "compare":
@@ -2800,12 +2876,12 @@ class Desk:
         parent = molecule(params["smiles"])
         common = {"rdkit_version": rdBase.rdkitVersion, "fingerprint": "Morgan radius=2, 2048 bits, chirality enabled", "interpretation": "Computed properties and structural hypotheses; no measured activity, safety, brain exposure or rejuvenation prediction"}
         if kind == "conformers":
-            with (path / "input.csv").open("w", newline="") as handle:
+            with (path / "input.csv").open("w", encoding="utf-8", newline="") as handle:
                 writer = csv.writer(handle)
                 writer.writerow(["id", "smiles"])
                 writer.writerow(["candidate", Chem.MolToSmiles(parent)])
             compound_screen(["--input", str(path / "input.csv"), "--out", str(path / "conformers"), "--conformers", str(params["conformers"]), "--seed", str(params["seed"]), "--max-iters", "500"], regen.record)
-            result = json.loads((path / "conformers" / "compounds.json").read_text())
+            result = json.loads((path / "conformers" / "compounds.json").read_text(encoding="utf-8"))
             return {**common, **result, "molecules": self.chemical_rows(path, [(parent, "Input molecule")]),
                     "interpretation": "ETKDGv3 / MMFF94s conformer sampling. Relative energies only within this molecule; not docking, molecular dynamics or efficacy"}
         pairs = [(parent, "Reference")]
@@ -2834,27 +2910,36 @@ class Desk:
         if not records:
             raise ProviderError("PubChem returned no compound records")
         reference = records[0]
+        def _valid_cid(value):
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ProviderError("PubChem returned an invalid compound CID")
+            return value
+        ref_cid = _valid_cid(reference.get("CID"))
         if params["kind"] == "neighbors":
             if len(records) > 1:
                 raise ValueError("Name resolved to multiple structures; resolve the compound and use an exact CID for neighbor search")
-            similar = fetch_json(base + f"fastsimilarity_2d/cid/{reference['CID']}/property/{props}/JSON?" + urlencode({"Threshold": params["threshold"], "MaxRecords": 12}))
+            similar = fetch_json(base + f"fastsimilarity_2d/cid/{ref_cid}/property/{props}/JSON?" + urlencode({"Threshold": params["threshold"], "MaxRecords": 12}))
             snapshots.append(self.snapshot(path, "pubchem-neighbors", similar))
-            records = [reference] + [x for x in similar.get("PropertyTable", {}).get("Properties", []) if x.get("CID") != reference["CID"]]
+            records = [reference] + [x for x in similar.get("PropertyTable", {}).get("Properties", []) if x.get("CID") != ref_cid]
         reference_smiles = reference.get("SMILES") or reference.get("IsomericSMILES")
         try:
             parent = molecule(reference_smiles)
         except ValueError:
             parent = None
         rows = []
+        run_root = path.resolve()
         for record in records[:13]:
+            cid = _valid_cid(record.get("CID"))
             smiles = record.get("SMILES") or record.get("IsomericSMILES")
-            row = {"label": record.get("Title") or str(record["CID"]), "cid": record["CID"], "url": f"https://pubchem.ncbi.nlm.nih.gov/compound/{record['CID']}",
+            row = {"label": record.get("Title") or str(cid), "cid": cid, "url": f"https://pubchem.ncbi.nlm.nih.gov/compound/{cid}",
                    "smiles": smiles or "", "record": record, "status": "database record"}
             try:
                 mol = molecule(smiles)
                 computed = self.chemical_rows(path, [(mol, row["label"])], parent)[0]
                 old = path / "molecule-0.png"
-                dest = path / f"pubchem-{record['CID']}.png"
+                dest = path / f"pubchem-{cid}.png"
+                if dest.resolve().parent != run_root:
+                    raise ProviderError("PubChem artifact path escaped run directory")
                 old.replace(dest)
                 computed["image"] = f"/api/artifact/{path.name}/{dest.name}"
                 row.update(computed, status="computed descriptors")
@@ -3074,24 +3159,34 @@ class Desk:
 
         linked_model_bundles = []
         if bundle_ids:
-            inventory = ectogenesis_artifacts(ECTOGENESIS_MODEL_ROOT)
-            if not inventory.get("available"):
+            model_root = Path(ECTOGENESIS_MODEL_ROOT)
+            if model_root.is_symlink() or not model_root.is_dir():
                 raise ValueError("Selected artificial-womb model bundle directory is unavailable")
-            verified = {item["bundle_id"]: item for item in inventory.get("bundles", [])
-                        if item.get("verified") is True}
+            model_root_resolved = model_root.resolve(strict=True)
             for bundle_id in bundle_ids:
-                card = verified.get(bundle_id)
-                if card is None:
+                try:
+                    card = ectogenesis_artifact_bundle_by_id(model_root, bundle_id)
+                except (FileNotFoundError, ValueError):
+                    raise ValueError(f"Selected model bundle is no longer receipt-verified: {bundle_id}") from None
+                bundle_dir = (model_root / bundle_id).resolve(strict=True)
+                if bundle_dir.parent != model_root_resolved:
                     raise ValueError(f"Selected model bundle is no longer receipt-verified: {bundle_id}")
                 archived = []
-                receipt_path = ECTOGENESIS_MODEL_ROOT / bundle_id / "receipt.json"
+                receipt_path = bundle_dir / "receipt.json"
                 if receipt_path.is_symlink() or not receipt_path.is_file() or receipt_path.stat().st_size > 512_000:
                     raise ValueError(f"Selected model receipt is unavailable: {bundle_id}")
                 add_file(f"linked-research/model-bundles/{bundle_id}/receipt.json",
                          receipt_path.read_bytes(), archived)
                 for filename in card.get("outputs", []):
-                    raw, _content_type = ectogenesis_artifact_file(ECTOGENESIS_MODEL_ROOT, bundle_id, filename)
-                    add_file(f"linked-research/model-bundles/{bundle_id}/{filename}", raw, archived)
+                    if not isinstance(filename, str) or not ECTOGENESIS_ARTIFACT_NAME.fullmatch(filename):
+                        raise ValueError(f"Selected model output name is invalid: {bundle_id}")
+                    output_path = bundle_dir / filename
+                    if (output_path.is_symlink() or not output_path.is_file()
+                            or output_path.resolve(strict=True).parent != bundle_dir
+                            or output_path.stat().st_size > 12_000_000):
+                        raise ValueError(f"Selected model output is unavailable: {bundle_id}/{filename}")
+                    add_file(f"linked-research/model-bundles/{bundle_id}/{filename}",
+                             output_path.read_bytes(), archived)
                 linked_model_bundles.append({"bundle_id": bundle_id, "bundle_kind": card["bundle_kind"],
                                              "files": archived})
         return {"experiments": linked_experiments, "model_bundles": linked_model_bundles}, files
@@ -3229,7 +3324,7 @@ class Desk:
                 public_parts.append(f"- Source metadata only · {item.get('source_title') or item.get('source_url')} · {item.get('species') or 'species unreported'} / {item.get('stage_track') or 'stage unreported'} · {item.get('outcome') or 'outcome unreported'} · independent unit {item.get('independent_unit') or 'unreported'} · reported n {item.get('sample_size') or 'unreported'} · status {item.get('status')} · source {item.get('source_url') or 'not supplied'}")
         for run in runs:
             public_parts.append(f"- Run {run['id']}: {run['kind']} / {run['status']} / {run.get('summary', run.get('error', ''))}; submission snapshot hash valid: {run.get('submission_sha256_valid', False)}")
-        linked_research, _linked_files = self._verified_linked_research(campaigns)
+        linked_research, _ = self._verified_linked_research(campaigns)
         if linked_research["experiments"] or linked_research["model_bundles"]:
             parts.append("## Selected verified experiment and model artifacts")
             for experiment in linked_research["experiments"]:
@@ -3495,7 +3590,9 @@ def make_handler(desk):
         def do_GET(self):
             if not self.allowed():
                 return self.send(403, {"error": "Local same-origin requests only"})
-            route = urlsplit(self.path).path
+            parsed_url = urlsplit(self.path)
+            route = parsed_url.path
+            raw_query = parsed_url.query
             try:
                 if route == "/api/state":
                     return self.send(200, desk.state())
@@ -3504,7 +3601,7 @@ def make_handler(desk):
                 if route == "/api/research-progress":
                     return self.send(200, research_progress.catalog(HOME))
                 if route == "/api/foundation-models":
-                    query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    query = parse_qs(raw_query, keep_blank_values=True)
                     allowed_filters = {"area", "repo", "category", "status"}
                     unknown_filters = set(query) - allowed_filters
                     if unknown_filters:
@@ -3530,7 +3627,7 @@ def make_handler(desk):
                         ),
                     )
                 if route == "/api/virtual-cell-adapters":
-                    query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    query = parse_qs(raw_query, keep_blank_values=True)
                     if query:
                         raise ValueError(
                             f"Unsupported query parameter(s): {', '.join(sorted(query))}"
@@ -3543,7 +3640,7 @@ def make_handler(desk):
                         ),
                     )
                 if route == "/api/research-progress/artifact":
-                    query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    query = parse_qs(raw_query, keep_blank_values=True)
                     values = [query.get(name, []) for name in ("update_id", "artifact_id")]
                     if any(len(items) != 1 or not items[0] for items in values):
                         raise ValueError("Select one progress card and one artifact")
@@ -3560,7 +3657,7 @@ def make_handler(desk):
                         has_ectogenesis = any(item["id"] == "ectogenesis" for item in desk.store["blueprints"])
                     if not has_ectogenesis:
                         raise ValueError("The ectogenesis research area is not configured")
-                    query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    query = parse_qs(raw_query, keep_blank_values=True)
                     values = [query.get(name, []) for name in ("bundle_a", "bundle_b", "metric")]
                     if any(len(items) != 1 or not items[0] for items in values):
                         raise ValueError("Select two bundles and one design-sweep metric")
@@ -3580,13 +3677,13 @@ def make_handler(desk):
                         ECTOGENESIS_MODEL_ROOT, values[0], values[1])
                     return self.send(200, content, content_type)
                 if route == "/api/experiment/artifact":
-                    query = parse_qs(urlsplit(self.path).query)
+                    query = parse_qs(raw_query)
                     experiment_id = query.get("experiment_id", [""])[0]
                     artifact_id = query.get("artifact_id", [""])[0]
                     content, content_type = desk.experiment_artifact(experiment_id, artifact_id)
                     return self.send(200, content, content_type)
                 if route == "/api/runs":
-                    query = parse_qs(urlsplit(self.path).query)
+                    query = parse_qs(raw_query)
                     blueprint_id = query.get("blueprint_id", [""])[0]
                     with desk.lock:
                         has_blueprint = any(b["id"] == blueprint_id for b in desk.store["blueprints"])
@@ -3596,7 +3693,7 @@ def make_handler(desk):
                     limit = bounded_int(int(query.get("limit", ["50"])[0]), 1, 100)
                     return self.send(200, desk.run_page(blueprint_id, offset, limit))
                 if route == "/api/research-records":
-                    query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    query = parse_qs(raw_query, keep_blank_values=True)
                     blueprint_values = query.get("blueprint_id", [])
                     if len(blueprint_values) != 1 or not blueprint_values[0]:
                         raise ValueError("Select one research area")
@@ -3607,7 +3704,7 @@ def make_handler(desk):
                     return self.send(200, desk.run(route.rsplit("/", 1)[1]))
                 if route.startswith("/api/export/") and route.endswith(".zip"):
                     blueprint_id = route.removeprefix("/api/export/").removesuffix(".zip")
-                    include_notes = parse_qs(urlsplit(self.path).query).get("include_notes") == ["1"]
+                    include_notes = parse_qs(raw_query).get("include_notes") == ["1"]
                     return self.send(200, desk.export_archive(blueprint_id, include_notes=include_notes), "application/zip")
                 if route.startswith("/api/export/"):
                     return self.send(200, desk.export(route.rsplit("/", 1)[1]))
@@ -3687,13 +3784,14 @@ def make_handler(desk):
     return Handler
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["serve", "run"])
     parser.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1", "0.0.0.0"])
     parser.add_argument("--port", type=int, default=8092)
     parser.add_argument("--request", type=Path, help="JSON request file for a reproducible CLI run")
-    args = parser.parse_args()
+    parser.add_argument("--timeout", type=float, default=600, help="Maximum seconds to wait for a CLI run to finish (1-3600)")
+    args = parser.parse_args(argv)
     if args.command == "serve":
         server = ThreadingHTTPServer((args.host, args.port), BaseHTTPRequestHandler)
         desk = Desk(recover_pending=True)
@@ -3713,17 +3811,56 @@ def main():
     else:
         if not args.request:
             parser.error("run requires --request")
+        if not math.isfinite(args.timeout) or not 1 <= args.timeout <= 3600:
+            parser.error("--timeout must be between 1 and 3600 seconds")
         # CLI dispatches to the single running service so recovery and writes have one owner.
         endpoint = f"http://127.0.0.1:{args.port}"
-        request = Request(endpoint + "/api/jobs", data=args.request.read_bytes(), headers={"Content-Type": "application/json"})
-        with urlopen(request, timeout=15) as response:
-            finished = json.load(response)
-        while finished["status"] in {"queued", "running"}:
-            time.sleep(1)
-            with urlopen(endpoint + "/api/run/" + finished["id"], timeout=15) as response:
+        try:
+            payload = args.request.read_bytes()
+        except OSError as exc:
+            print(f"error: could not read request file: {exc.strerror or exc}", file=sys.stderr)
+            raise SystemExit(1) from None
+        deadline = time.monotonic() + float(args.timeout)
+        try:
+            request = Request(endpoint + "/api/jobs", data=payload, headers={"Content-Type": "application/json"})
+            with urlopen(request, timeout=min(15.0, float(args.timeout))) as response:
                 finished = json.load(response)
+            while finished.get("status") in {"queued", "running"}:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    print(
+                        f"error: run {finished.get('id', 'unknown')} did not finish within {args.timeout:g}s "
+                        f"(last status: {finished.get('status')})",
+                        file=sys.stderr,
+                    )
+                    raise SystemExit(1)
+                time.sleep(min(1.0, remaining))
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    continue
+                with urlopen(endpoint + "/api/run/" + finished["id"], timeout=min(15.0, remaining)) as response:
+                    finished = json.load(response)
+        except HTTPError as exc:
+            detail = ""
+            try:
+                body = json.loads(exc.read(4096).decode("utf-8", "replace"))
+                if isinstance(body, dict) and isinstance(body.get("error"), str):
+                    detail = f": {body['error']}"
+            except Exception:
+                pass
+            finally:
+                exc.close()
+            print(f"error: ResearchDesk returned HTTP {exc.code}{detail}", file=sys.stderr)
+            raise SystemExit(1) from None
+        except (URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+            print(
+                f"error: could not reach ResearchDesk at {endpoint} ({type(exc).__name__}); "
+                "ensure `regen_desk.py serve` is running",
+                file=sys.stderr,
+            )
+            raise SystemExit(1) from None
         print(json.dumps({k: finished.get(k) for k in ("id", "status", "summary", "error")}, indent=2))
-        if finished["status"] in {"failed", "interrupted"}:
+        if finished.get("status") in {"failed", "interrupted"}:
             raise SystemExit(1)
 
 

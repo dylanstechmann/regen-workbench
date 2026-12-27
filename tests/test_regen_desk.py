@@ -1013,6 +1013,23 @@ class DeskTests(unittest.TestCase):
         snap["blueprints"][0]["title"] = "Tampered state"
         self.assertNotEqual(self.desk.store["blueprints"][0]["title"], "Tampered state")
 
+    def test_submit_rejects_chemistry_job_when_rdkit_unavailable(self):
+        with patch.object(desk.importlib.util, "find_spec", return_value=None):
+            with self.assertRaisesRegex(ValueError, "RDKit"):
+                self.desk.submit({"kind": "compound", "blueprint_id": "glycation", "name": "L-carnosine"})
+
+    def test_compounds_rejects_malicious_or_non_integer_cid(self):
+        fake_rdkit = SimpleNamespace(rdBase=SimpleNamespace(rdkitVersion="0.0"))
+        run_dir = self.desk.runs / ("e" * 32)
+        run_dir.mkdir(parents=True)
+        for bad_cid in ("../escape", True, 0, -5, "123"):
+            with self.subTest(bad_cid=bad_cid):
+                fake_payload = {"PropertyTable": {"Properties": [{"CID": bad_cid, "Title": "Bad", "SMILES": "CCO"}]}}
+                with patch.dict(sys.modules, {"rdkit": fake_rdkit, "rdkit.rdBase": fake_rdkit.rdBase}), \
+                        patch.object(desk, "fetch_json", return_value=fake_payload):
+                    with self.assertRaisesRegex(desk.ProviderError, "invalid compound CID"):
+                        self.desk.compounds(run_dir, {"kind": "compound", "name": "ethanol", "threshold": 90})
+
 
 @unittest.skipUnless(importlib.util.find_spec("rdkit"), "RDKit is optional in the dev image")
 class ChemistryTests(unittest.TestCase):

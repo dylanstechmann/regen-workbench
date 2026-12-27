@@ -23,6 +23,25 @@ SSL_CTX = ssl.create_default_context()
 TIMEOUT = 45
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 UA = {"User-Agent": "agent-toolbox-web/1.0"}
+_SECRET_KEY_NAMES = (
+    "EXA_API_KEY",
+    "BRAVE_SEARCH_API_KEY",
+    "BRAVE_API_KEY",
+    "JINA_API_KEY",
+    "FIRECRAWL_API_KEY",
+)
+
+
+def _redact(text):
+    out = str(text)
+    for name in _SECRET_KEY_NAMES:
+        val = get_key(name) or ""
+        if len(val) >= 4:
+            out = out.replace(val, "[REDACTED_%s]" % name)
+            encoded = urllib.parse.quote(val, safe="")
+            if encoded != val:
+                out = out.replace(encoded, "[REDACTED_%s]" % name)
+    return out
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -295,7 +314,7 @@ def main():
                                 "isError": False})
             except Exception as exc:
                 _reply(msg_id, {"content": [{"type": "text",
-                                             "text": "%s: %s" % (type(exc).__name__, exc)}],
+                                             "text": _redact("%s: %s" % (type(exc).__name__, exc))}],
                                 "isError": True})
         elif method.startswith("notifications/"):
             pass

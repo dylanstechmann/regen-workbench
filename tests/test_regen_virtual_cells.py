@@ -656,7 +656,10 @@ class VirtualCellTransportAndSecurityTests(unittest.TestCase):
             sym_target = self.tmp / "sym-real"
             sym_target.mkdir()
             sym_out = self.data_root / "virtual_cells" / "luna" / "symlink-run"
-            sym_out.symlink_to(sym_target)
+            try:
+                sym_out.symlink_to(sym_target, target_is_directory=True)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"symlink creation unavailable: {exc}")
             with self.assertRaisesRegex(ValueError, "non-symlink"):
                 rvc.predict("luna", req, sym_out, environ=env)
 

@@ -91,13 +91,18 @@ class PublicDeskTests(unittest.TestCase):
         self.document["updates"][0]["boundary"] = "Revised scope for the synthetic fixture."
         self.save()
         valid = compare(previous, self.index, verify_after_root=self.repo)
-        self.assertEqual(valid["after_artifact_check"], {"checked": 1, "unavailable": []})
+        self.assertEqual(
+            valid["after_artifact_check"],
+            {"checked": 1, "unavailable": [], "artifact_failures": {}},
+        )
         self.assertIn("boundary", valid["changed_entries"][0]["changed_fields"])
         self.report.write_bytes(self.report.read_bytes().replace(b"Example", b"example", 1))
         stale = compare(previous, self.index, verify_after_root=self.repo)
         self.assertEqual(stale["changed_entries"], valid["changed_entries"])
         self.assertEqual(stale["after_artifact_check"]["unavailable"],
                          [{"entry_id": "example-entry", "artifact_id": "report"}])
+        self.assertEqual(stale["after_artifact_check"]["artifact_failures"],
+                         {"example-entry": {"report": "pin_mismatch"}})
         with self.assertRaisesRegex(ValueError, "differs"):
             public.build(self.output, repo_root=self.repo, revision=REVISION)
         self.assertFalse(self.output.exists())
@@ -115,6 +120,7 @@ class PublicDeskTests(unittest.TestCase):
         self.assertEqual(json.loads(verified.stdout)["after_artifact_check"], {
             "checked": 1,
             "unavailable": [{"entry_id": "example-entry", "artifact_id": "report"}],
+            "artifact_failures": {"example-entry": {"report": "missing"}},
         })
 
     def test_existing_output_is_never_overwritten_and_source_sha_is_required(self):

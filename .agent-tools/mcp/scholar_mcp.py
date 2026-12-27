@@ -10,6 +10,7 @@ Polite-pool identity comes from EMAIL/CONTACT_EMAIL. No third-party deps.
 import http.client
 import json
 import os
+import re
 import ssl
 import sys
 import urllib.error
@@ -190,8 +191,33 @@ def core_search(query, limit=8):
     return {"query": query, "total": data.get("totalHits"), "results": out}
 
 
+ORCID_RE = re.compile(r"^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$")
+_SECRET_KEY_NAMES = (
+    "NCBI_API_KEY",
+    "OPENALEX_API_KEY",
+    "SEMANTIC_SCHOLAR_API_KEY",
+    "CORE_API_KEY",
+    "EMAIL",
+    "CONTACT_EMAIL",
+)
+
+
+def _redact(text):
+    out = str(text)
+    for name in _SECRET_KEY_NAMES:
+        val = get_key(name) or ""
+        if len(val) >= 4:
+            out = out.replace(val, "[REDACTED_%s]" % name)
+            encoded = urllib.parse.quote(val, safe="")
+            if encoded != val:
+                out = out.replace(encoded, "[REDACTED_%s]" % name)
+    return out
+
+
 def orcid_record(orcid_id):
-    orcid_id = orcid_id.strip().replace("https://orcid.org/", "")
+    orcid_id = str(orcid_id).strip().removeprefix("https://orcid.org/").removeprefix("http://orcid.org/").strip("/")
+    if not ORCID_RE.fullmatch(orcid_id):
+        raise ValueError("Invalid ORCID iD format; expected XXXX-XXXX-XXXX-XXX[0-9X]")
     data = _get_json("https://pub.orcid.org/v3.0/%s/record" % orcid_id,
                      {"Accept": "application/json"})
     person = data.get("person") or {}
@@ -332,7 +358,7 @@ def main():
                                 "isError": False})
             except Exception as exc:  # surface provider errors, never crash the server
                 _reply(msg_id, {"content": [{"type": "text",
-                                             "text": "%s: %s" % (type(exc).__name__, exc)}],
+                                             "text": _redact("%s: %s" % (type(exc).__name__, exc))}],
                                 "isError": True})
         elif method.startswith("notifications/"):
             pass

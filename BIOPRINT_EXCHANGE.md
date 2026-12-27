@@ -36,6 +36,12 @@ Mirrors the Workbench contract (`bioprinting-workbench/docs/RESEARCH_EXCHANGE.md
 - `POST /api/bioprint/preview` / `POST /api/bioprint/apply` — manifest ≤ 5 MiB (dedicated
   cap; the general 64 KB POST limit for other routes is unchanged). Same Host/Origin checks
   as every other Desk route.
+- `POST /api/bioprint/export` — exports explicitly selected stored exchange records and/or
+  Desk run IDs as a downloadable `bioprint-results.zip` archive.
+- `POST /api/bioprint/review-query` — validates an imported query plan against a target
+  blueprint and returns a single-use `reviewToken` before any live queue submission.
+- `POST /api/bioprint/submit-query` — queues a previously reviewed query plan on the local
+  ResearchDesk worker after confirming the matching `reviewToken` and `confirmed: true`.
 
 ## Cross-language digest rule
 

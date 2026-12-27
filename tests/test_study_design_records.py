@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import copy
 import hashlib
 import http.client
 import io
 import json
-import os
 import shutil
 import subprocess
 import sys

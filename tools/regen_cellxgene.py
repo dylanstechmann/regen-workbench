@@ -13,6 +13,7 @@ import re
 import shutil
 import sys
 import tempfile
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -473,38 +474,53 @@ def _dataset_search_text(dataset: dict[str, Any]) -> str:
     return json.dumps(metadata, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).casefold()
 
 
-def _records_for_collection(
+def _matching_datasets(
     collection: dict[str, Any], query: str, *, exact: bool,
-) -> list[dict[str, Any]]:
+) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     collection_text = json.dumps(
         {key: value for key, value in collection.items() if key != "datasets"},
         ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False,
     ).casefold()
     collection_matches = exact or query in collection_text
-    date = collection.get("revised_at") or collection.get("published_at") or collection.get("created_at") or ""
-    records = []
+    matches: list[tuple[dict[str, Any], dict[str, Any]]] = []
     for dataset in collection["datasets"]:
         if not collection_matches and query not in _dataset_search_text(dataset):
             continue
-        manifest = build_manifest(collection, [dataset])
-        title = dataset["title"] or f"Dataset {dataset['dataset_id']}"
-        records.append({
-            "title": f"{title} — {collection['name']}",
-            "url": PUBLIC_COLLECTION_WEB_ROOT + collection["collection_id"],
-            "date": date,
-            "collection_id": collection["collection_id"],
-            "collection_version_id": collection["collection_version_id"],
-            "dataset_id": dataset["dataset_id"],
-            "dataset_version_id": dataset["dataset_version_id"],
-            "cell_count": dataset["cell_count"],
-            "schema_version": dataset["schema_version"],
-            "h5ad_asset_count": len(dataset["assets"]),
-            "declared_bytes": sum(asset["declared_bytes"] for asset in dataset["assets"]),
-            "source_review_required": True,
-            "attribution_required": True,
-            "manifest": manifest,
-        })
-    return records
+        matches.append((collection, dataset))
+    return matches
+
+
+def _record_from_dataset(
+    collection: dict[str, Any], dataset: dict[str, Any],
+) -> dict[str, Any]:
+    date = collection.get("revised_at") or collection.get("published_at") or collection.get("created_at") or ""
+    manifest = build_manifest(collection, [dataset])
+    title = dataset["title"] or f"Dataset {dataset['dataset_id']}"
+    return {
+        "title": f"{title} — {collection['name']}",
+        "url": PUBLIC_COLLECTION_WEB_ROOT + collection["collection_id"],
+        "date": date,
+        "collection_id": collection["collection_id"],
+        "collection_version_id": collection["collection_version_id"],
+        "dataset_id": dataset["dataset_id"],
+        "dataset_version_id": dataset["dataset_version_id"],
+        "cell_count": dataset["cell_count"],
+        "schema_version": dataset["schema_version"],
+        "h5ad_asset_count": len(dataset["assets"]),
+        "declared_bytes": sum(asset["declared_bytes"] for asset in dataset["assets"]),
+        "source_review_required": True,
+        "attribution_required": True,
+        "manifest": manifest,
+    }
+
+
+def _records_for_collection(
+    collection: dict[str, Any], query: str, *, exact: bool,
+) -> list[dict[str, Any]]:
+    return [
+        _record_from_dataset(coll, dataset)
+        for coll, dataset in _matching_datasets(collection, query, exact=exact)
+    ]
 
 
 def search_collections(
@@ -523,14 +539,18 @@ def search_collections(
         collection = normalize_collection(raw)
         if collection["collection_id"] != collection_id:
             raise CellxGeneError("Collection detail response identity did not match the request")
-        records = _records_for_collection(collection, folded, exact=True)
+        matches = _matching_datasets(collection, folded, exact=True)
     else:
         raw = fetch_json(PUBLIC_COLLECTIONS_URL)
         collections = _normalize_collection_list(raw)
-        records = [record for collection in collections
-                   for record in _records_for_collection(collection, folded, exact=False)]
-    records.sort(key=lambda item: (item["collection_id"], item["dataset_id"]))
-    return raw, records[:limit]
+        matches = [
+            pair
+            for collection in collections
+            for pair in _matching_datasets(collection, folded, exact=False)
+        ]
+    matches.sort(key=lambda pair: (pair[0]["collection_id"], pair[1]["dataset_id"]))
+    records = [_record_from_dataset(coll, dataset) for coll, dataset in matches[:limit]]
+    return raw, records
 
 
 def _json_bytes(value: Any) -> bytes:
@@ -609,9 +629,12 @@ def fetch_collection_manifest(
     record: Callable[..., Path],
 ) -> dict[str, Any]:
     destination = _new_output_directory(output_dir)
-    url = collection_api_url(collection_id)
+    canonical_id = validate_uuid(collection_id, "collection_id")
+    url = collection_api_url(canonical_id)
     raw = fetch_json(url)
     collection = normalize_collection(raw)
+    if collection["collection_id"] != canonical_id:
+        raise CellxGeneError("Collection detail response identity did not match the request")
     manifest = build_manifest(collection)
     source_content = _json_bytes(raw)
     manifest_content = _json_bytes(manifest)
@@ -666,38 +689,51 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _public_get(url: str) -> Any:
+class _PublicGet:
     """One bounded unauthenticated GET for the CLI's fixed metadata endpoint."""
-    _public_get.last_http_status = None
-    request = Request(url, headers={"User-Agent": regen.UA, "Accept": "application/json"})
-    opener = build_opener(_NoRedirect())
-    try:
-        with opener.open(request, timeout=60) as response:
-            status = response.status
-            content = response.read(MAX_RESPONSE_BYTES + 1)
-    except HTTPError as exc:
-        status = exc.code
-        exc.close()
-        raise CellxGeneError(f"CELLxGENE metadata GET returned HTTP {status}") from None
-    except (URLError, OSError, TimeoutError, http.client.HTTPException):
-        raise CellxGeneError("CELLxGENE metadata GET failed: network timeout or connection failure") from None
-    if status != 200:
-        raise CellxGeneError(f"CELLxGENE metadata GET returned HTTP {status}")
-    if len(content) > MAX_RESPONSE_BYTES:
-        raise CellxGeneError("CELLxGENE metadata response exceeded 8 MiB")
-    try:
-        text = content.decode("utf-8")
-        result = json.loads(text, parse_constant=lambda _value: (_ for _ in ()).throw(ValueError()))
-    except (UnicodeError, ValueError, RecursionError):
-        raise CellxGeneError("CELLxGENE metadata GET returned invalid JSON") from None
-    _public_get.last_http_status = status
-    return result
+
+    def __init__(self) -> None:
+        self._local = threading.local()
+
+    @property
+    def last_http_status(self) -> int | None:
+        return getattr(self._local, "last_http_status", None)
+
+    @last_http_status.setter
+    def last_http_status(self, value: int | None) -> None:
+        self._local.last_http_status = value
+
+    def __call__(self, url: str) -> Any:
+        self.last_http_status = None
+        request = Request(url, headers={"User-Agent": regen.UA, "Accept": "application/json"})
+        opener = build_opener(_NoRedirect())
+        try:
+            with opener.open(request, timeout=60) as response:
+                status = response.status
+                content = response.read(MAX_RESPONSE_BYTES + 1)
+        except HTTPError as exc:
+            status = exc.code
+            exc.close()
+            raise CellxGeneError(f"CELLxGENE metadata GET returned HTTP {status}") from None
+        except (URLError, OSError, TimeoutError, http.client.HTTPException):
+            raise CellxGeneError("CELLxGENE metadata GET failed: network timeout or connection failure") from None
+        if status != 200:
+            raise CellxGeneError(f"CELLxGENE metadata GET returned HTTP {status}")
+        if len(content) > MAX_RESPONSE_BYTES:
+            raise CellxGeneError("CELLxGENE metadata response exceeded 8 MiB")
+        try:
+            text = content.decode("utf-8")
+            result = json.loads(text, parse_constant=lambda _value: (_ for _ in ()).throw(ValueError()))
+        except (UnicodeError, ValueError, RecursionError):
+            raise CellxGeneError("CELLxGENE metadata GET returned invalid JSON") from None
+        self.last_http_status = status
+        return result
 
 
-_public_get.last_http_status = None
+_public_get = _PublicGet()
 
 # ResearchDesk reuses this exact no-redirect transport only for CELLxGENE.
-# Keep the CLI's existing private name and function attributes unchanged.
+# Keep the CLI's existing private name and thread-local last_http_status attribute.
 public_get = _public_get
 
 

@@ -233,6 +233,94 @@ class McpResilienceTests(unittest.TestCase):
                 with self.assertRaises(regen_mcp.ToolInputError):
                     regen_mcp._contained_path(str(wb / "data" / "other.csv"), must_exist=False, writable=True)
 
+    def test_config_resources_missing_truncated_and_local_fallback(self):
+        state = {"initialized": True}
+        for uri, filename in (
+            ("regen://config/foundation-models.json", "foundation-models.json"),
+            ("regen://config/virtual-cell-adapters.json", "virtual-cell-adapters.json"),
+        ):
+            with self.subTest(uri=uri):
+                with tempfile.TemporaryDirectory() as tmp:
+                    cfg_dir = Path(tmp)
+                    # Missing config returns structured JSON error payload
+                    with patch.object(regen_mcp, "CONFIG_DIR", cfg_dir):
+                        resp = regen_mcp.handle_message(
+                            {"jsonrpc": "2.0", "id": 10, "method": "resources/read", "params": {"uri": uri}},
+                            state,
+                        )
+                        content = resp["result"]["contents"][0]
+                        self.assertEqual(content["mimeType"], "application/json")
+                        self.assertEqual(json.loads(content["text"]), {"error": f"{filename} not found"})
+
+                    # Oversized config truncates and downgrades mimeType to text/plain
+                    big = {"schema": "test", "payload": "x" * 200}
+                    (cfg_dir / filename).write_text(json.dumps(big), encoding="utf-8")
+                    with patch.object(regen_mcp, "CONFIG_DIR", cfg_dir), \
+                         patch.object(regen_mcp, "MAX_OUTPUT_CHARS", 64):
+                        resp = regen_mcp.handle_message(
+                            {"jsonrpc": "2.0", "id": 11, "method": "resources/read", "params": {"uri": uri}},
+                            state,
+                        )
+                        content = resp["result"]["contents"][0]
+                        self.assertEqual(content["mimeType"], "text/plain")
+                        self.assertIn("[truncated]", content["text"])
+
+        # Local CONFIG_DIR resolves existing checked-in files without /lab/workbench
+        self.assertTrue((regen_mcp.CONFIG_DIR / "foundation-models.json").is_file())
+        self.assertTrue((regen_mcp.CONFIG_DIR / "virtual-cell-adapters.json").is_file())
+
+    def test_cli_args_inserts_double_dash_before_positionals_and_redacts_secrets(self):
+        self.assertEqual(
+            regen_mcp._cli_args("regen_pubmed", {"query": "--help", "retmax": 5}),
+            ["pubmed", "--", "--help", "5"],
+        )
+        self.assertEqual(
+            regen_mcp._cli_args("regen_pubmed", {"query": "-amyloid"}),
+            ["pubmed", "--", "-amyloid"],
+        )
+        secret_email = "researcher+tag@example.edu"
+        secret_token = "tok_secret_value_12345"
+        with patch.dict(
+            os.environ,
+            {
+                "EMAIL": secret_email,
+                "OPENALEX_MAILTO": "mailto+user@example.edu",
+                "CUSTOM_SERVICE_TOKEN": secret_token,
+            },
+            clear=False,
+        ):
+            raw = (
+                f"https://api.example.org/?email=researcher%2Btag%40example.edu"
+                f"&mailto=mailto%2Buser%40example.edu&token={secret_token}&plain={secret_email}"
+            )
+            cleaned = regen_mcp._redact(raw)
+            self.assertNotIn(secret_email, cleaned)
+            self.assertNotIn("researcher%2Btag%40example.edu", cleaned)
+            self.assertNotIn("mailto%2Buser%40example.edu", cleaned)
+            self.assertNotIn(secret_token, cleaned)
+
+            # Provenance resource reads are also redacted
+            with tempfile.TemporaryDirectory() as tmp:
+                prov_dir = Path(tmp) / "provenance"
+                prov_dir.mkdir()
+                (prov_dir / "sample.json").write_text(
+                    json.dumps({"url": raw, "ok": True}), encoding="utf-8",
+                )
+                state = {"initialized": True}
+                with patch.object(regen_mcp, "DATA_DIR", Path(tmp)):
+                    resp = regen_mcp.handle_message(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": 12,
+                            "method": "resources/read",
+                            "params": {"uri": "regen://data/provenance/sample.json"},
+                        },
+                        state,
+                    )
+                    text = resp["result"]["contents"][0]["text"]
+                    self.assertNotIn(secret_email, text)
+                    self.assertNotIn(secret_token, text)
+
 
 if __name__ == "__main__":
     unittest.main()

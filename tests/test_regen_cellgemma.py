@@ -1,7 +1,7 @@
 """Offline security, schema, and mocked-transport tests for tools/regen_cellgemma.py."""
 from __future__ import annotations
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 import copy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -313,7 +313,10 @@ class CellGemmaTests(unittest.TestCase):
             sym_target = self.tmp / "sym-real"
             sym_target.mkdir()
             parent_link = self.data_root / "virtual_cells" / "cellgemma" / "parent-link"
-            parent_link.symlink_to(sym_target, target_is_directory=True)
+            try:
+                parent_link.symlink_to(sym_target, target_is_directory=True)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"symlink creation unavailable: {exc}")
             with self.assertRaisesRegex(ValueError, "symlink"):
                 cg.predict(
                     self.example,

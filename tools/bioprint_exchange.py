@@ -45,6 +45,7 @@ def utc_instant():
     """Produce a strict UTC instant (matching ISO_INSTANT_RE) for exchange-generated fields."""
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,63}$")
+BUNDLE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 MEDIA_TYPES = {"application/json", "text/csv", "text/markdown", "image/png"}
 DANGEROUS = ("__proto__", "prototype", "constructor")
 RUN_STATUSES = {"succeeded", "out-of-domain", "numerical-failure", "cancelled", "failed",
@@ -179,6 +180,9 @@ def validate_artifact_descriptor(raw, path="artifact"):
     if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
         raise TypeError(f"{path}.sha256 must be lowercase hex")
     provenance = _plain(raw.get("provenance"), f"{path}.provenance")
+    for key in provenance:
+        if key not in {"modelRunIds", "evidenceIds", "producer"}:
+            raise TypeError(f"{path}.provenance.{key} is unsupported")
     return {
         "id": _text(raw.get("id"), 64, f"{path}.id"), "filename": filename, "mediaType": raw["mediaType"],
         "bytes": size, "sha256": digest,
@@ -218,7 +222,7 @@ def validate_foreign_model_run(raw, path="modelRun"):
         raise ValueError(f"{path}.status unsupported")
     return {
         "modelId": _text(raw.get("modelId", "unknown-model"), 64, f"{path}.modelId"),
-        "id": None if raw.get("id") is None else _text(raw.get("id"), 64, f"{path}.id"),
+        "id": _text(raw.get("id"), 64, f"{path}.id"),
         "status": status,
         "note": _text(raw.get("note", "retained as foreign metadata; not executed here"), 500, f"{path}.note"),
         "queryPlanId": None if raw.get("queryPlanId") is None else _text(raw.get("queryPlanId"), 64, f"{path}.queryPlanId"),
@@ -251,7 +255,13 @@ def validate_bundle(raw):
     if raw.get("schema") != SCHEMA:
         raise ValueError("Unknown exchange schema")
     producer = _plain(raw.get("producer"), "bundle.producer")
+    for key in producer:
+        if key not in {"application", "version", "executedBy"}:
+            raise TypeError(f"bundle.producer.{key} is unsupported")
     revision = _plain(raw.get("sourceRevision"), "bundle.sourceRevision")
+    for key in revision:
+        if key not in {"commit", "dirty", "implementationSha256"}:
+            raise TypeError(f"bundle.sourceRevision.{key} is unsupported")
     if not isinstance(revision.get("dirty"), bool):
         raise TypeError("sourceRevision.dirty must be boolean")
     if revision.get("commit") is not None and not isinstance(revision.get("commit"), str):
@@ -263,8 +273,11 @@ def validate_bundle(raw):
         raise ValueError("privacyClassification unsupported")
     if raw.get("publicationReviewStatus") != "not-approved":
         raise ValueError("Imported/exported bundles are always not-approved for publication")
+    bundle_id = _text(raw.get("bundleId"), 64, "bundle.bundleId")
+    if not BUNDLE_ID_RE.fullmatch(bundle_id):
+        raise ValueError("bundle.bundleId must use 1-64 ASCII letters, digits, underscores, or hyphens")
     bundle = {
-        "schema": SCHEMA, "bundleId": _text(raw.get("bundleId"), 64, "bundle.bundleId"),
+        "schema": SCHEMA, "bundleId": bundle_id,
         "createdAt": _iso_instant(raw.get("createdAt"), "bundle.createdAt"),
         "producer": {
             "application": _text(producer.get("application"), 200, "producer.application"),
@@ -466,14 +479,17 @@ def export_selected_results(selection, root):
     root.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".bioprint-export-", dir=root.parent))
     written = {}
+    published = False
     try:
         for filename, data in files:
             (staging / filename).write_bytes(data)
             written[filename] = sha256_bytes(data)
         (staging / "bioprint-results.json").write_bytes(canonical_json_bytes(validated))
         _publish_staging(staging, root)
+        published = True
     except BaseException:
-        shutil.rmtree(staging)
+        if not published:
+            shutil.rmtree(staging, ignore_errors=True)
         raise
     manifest_path = root / "bioprint-results.json"
     return {"manifest": str(manifest_path), "bundleSha256": sha256_bytes(canonical_json_bytes(validated)), "files": written}

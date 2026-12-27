@@ -51,7 +51,7 @@ When the sibling `habitat-resource-sandbox` repository is checked out alongside
 this repo, read-only validation against the hub validator runs with:
 
 ```bash
-python3 -B /workspace/habitat-resource-sandbox/settlement.py validate-contribution examples/settlement-001/contribution.json
+python3 -B ../habitat-resource-sandbox/settlement.py validate-contribution examples/settlement-001/contribution.json
 ```
 
 ## Resource Accounting (All 9 Canonical Resources)

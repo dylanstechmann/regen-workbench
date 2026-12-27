@@ -53,12 +53,19 @@ def _api_key() -> str:
         return key
     env_file = Path(__file__).resolve().parents[1] / ".env"
     if env_file.is_file():
-        for line in env_file.read_text(encoding="utf-8-sig").splitlines():
-            name, sep, value = line.strip().partition("=")
+        for raw_line in env_file.read_text(encoding="utf-8-sig").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[len("export "):].lstrip()
+            name, sep, value = line.partition("=")
             if sep and name.strip() == "JAPANFOLD_API_KEY":
                 value = value.strip()
                 if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
                     value = value[1:-1]
+                else:
+                    value = value.split(" #", 1)[0].strip()
                 return value
     return ""
 
@@ -148,6 +155,8 @@ def _read_complex(path: Path) -> tuple[str, int, bytes]:
                 if not headers:
                     raise JapanFoldError("Invalid complex FASTA")
                 current.append(line.strip().upper())
+        if headers and not current:
+            raise JapanFoldError("Complex FASTA has an empty chain")
         if current:
             records.append("".join(current))
         if not 1 <= len(records) <= 10 or any(not re.fullmatch(r"[A-Z]+", item) for item in records):
@@ -278,10 +287,20 @@ class JapanFoldClient:
                 if code not in RETRYABLE or attempt == 3:
                     raise JapanFoldError(f"JapanFold HTTP {code} on {method} {path}") from None
                 delay = min(30.0, max(1.0, float(retry_after))) if retry_after.isdigit() else 2 ** attempt
-            except (URLError, TimeoutError, OSError, http.client.HTTPException):
+                print(
+                    f"warning: JapanFold HTTP {code} on {method} {path}; retrying in {delay:.0f}s (attempt {attempt + 1}/4)",
+                    file=sys.stderr,
+                )
+            except (URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
                 if attempt == 3:
-                    raise JapanFoldError(f"JapanFold network failure on {method} {path}") from None
+                    raise JapanFoldError(
+                        f"JapanFold network failure ({type(exc).__name__}) on {method} {path}"
+                    ) from None
                 delay = 2 ** attempt
+                print(
+                    f"warning: JapanFold network failure ({type(exc).__name__}) on {method} {path}; retrying in {delay:.0f}s (attempt {attempt + 1}/4)",
+                    file=sys.stderr,
+                )
             time.sleep(delay)
         raise JapanFoldError("JapanFold request failed")
 
@@ -447,6 +466,21 @@ def wait_prediction(run_dir: Path, *, timeout_seconds: int = 1800, poll_seconds:
             return job
         remaining = deadline - time.monotonic()
         if remaining <= 0:
+            regen.record(
+                "japanfold-status",
+                {
+                    "provider": "japanfold",
+                    "job_id": job["id"],
+                    "status": job.get("status"),
+                    "timed_out": True,
+                    "timeout_seconds": timeout_seconds,
+                },
+                [Path(run_dir) / "job.json"],
+            )
+            print(
+                f"warning: JapanFold job {job['id']} timed out after {timeout_seconds}s with status {job.get('status')}",
+                file=sys.stderr,
+            )
             return job
         time.sleep(min(poll_seconds, remaining))
 
@@ -678,7 +712,7 @@ def collect_prediction(run_dir: Path, *, client: JapanFoldClient | None = None) 
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="regen fold-japanfold", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     submit = commands.add_parser("submit", help="Submit a protein FASTA or complex file to JapanFold OpenFold3")
     inputs = submit.add_mutually_exclusive_group(required=True)
@@ -717,6 +751,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2))
+    if ns.command == "wait" and result.get("status") != "succeeded":
+        return 1
     return 0
 
 

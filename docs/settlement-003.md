@@ -65,7 +65,7 @@ When `habitat-resource-sandbox` is checked out alongside this repository,
 read-only hub validation runs with:
 
 ```bash
-python3 -B /workspace/habitat-resource-sandbox/settlement_operations.py validate-contribution \
+python3 -B ../habitat-resource-sandbox/settlement_operations.py validate-contribution \
   examples/settlement-003/operations-contribution.json \
   --scenario examples/settlement-003/scenario.json \
   --repo-root .

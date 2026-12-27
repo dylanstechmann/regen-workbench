@@ -97,6 +97,123 @@ def manifest(output: Path, action: str, parameters: dict, inputs: dict[str, byte
     })
 
 
+def _log2_effect(ref_mean: float, comp_mean: float, pseudocount: float) -> float:
+    return math.log2(comp_mean + pseudocount) - math.log2(ref_mean + pseudocount)
+
+
+def _compute_expression_contrast(
+    matrix: list[list[str]],
+    ref_idx: list[int],
+    comp_idx: list[int],
+    pseudocount: float,
+) -> tuple[list[dict], dict[str, list[float]]]:
+    """Compute per-gene differential fold-changes and leave-one-out sensitivity ranges."""
+    results: list[dict] = []
+    seen: set[str] = set()
+    gene_matrix_map: dict[str, list[float]] = {}
+    fsum = math.fsum
+    for row in matrix:
+        gene = identifier(row[0], "gene")
+        if gene in seen:
+            raise ValueError(f"duplicate gene: {gene}")
+        seen.add(gene)
+        values = [float(value) for value in row[1:]]
+        if any(not math.isfinite(value) or not 0 <= value <= 1e15 for value in values):
+            raise ValueError(
+                f"{gene}: values must be finite, nonnegative, linear-scale normalized expression <= 1e15"
+            )
+        gene_matrix_map[gene] = values
+        a = [values[i] for i in ref_idx]
+        b = [values[i] for i in comp_idx]
+        total_a, n_a = fsum(a), len(a)
+        total_b, n_b = fsum(b), len(b)
+        mean_a, mean_b = total_a / n_a, total_b / n_b
+        fc = _log2_effect(mean_a, mean_b, pseudocount)
+        # Drop each sample individually; this is a sensitivity range, NOT a CI.
+        half_a, denom_a = 0.5 * total_a, n_a - 1
+        half_b, denom_b = 0.5 * total_b, n_b - 1
+        loo = [
+            _log2_effect(
+                (fsum(v for j, v in enumerate(a) if j != k) / denom_a)
+                if val > half_a else max(0.0, (total_a - val) / denom_a),
+                mean_b,
+                pseudocount,
+            )
+            for k, val in enumerate(a)
+        ]
+        loo += [
+            _log2_effect(
+                mean_a,
+                (fsum(v for j, v in enumerate(b) if j != k) / denom_b)
+                if val > half_b else max(0.0, (total_b - val) / denom_b),
+                pseudocount,
+            )
+            for k, val in enumerate(b)
+        ]
+        results.append({
+            "gene": gene,
+            "reference_mean": mean_a,
+            "comparison_mean": mean_b,
+            "reference_sd": statistics.stdev(a),
+            "comparison_sd": statistics.stdev(b),
+            "reference_nonzero": sum(x > 0 for x in a),
+            "comparison_nonzero": sum(x > 0 for x in b),
+            "log2_ratio": fc,
+            "leave_one_out_min": min(loo),
+            "leave_one_out_max": max(loo),
+            "direction_stable": (min(loo) > 0 if fc > 0 else max(loo) < 0 if fc < 0 else False),
+        })
+    results.sort(key=lambda row: (-abs(row["log2_ratio"]), row["gene"]))
+    return results, gene_matrix_map
+
+
+def _fit_control_bins(
+    gene_matrix_map: dict[str, list[float]],
+    sample_indices: list[int],
+    candidate_genes: list[str],
+    n_bins: int,
+    n_controls: int,
+) -> tuple[list[list[tuple[str, float]]], list[float], int]:
+    """Partition candidate genes into expression-matched bins with deterministic tie-breaking."""
+    n_samples = len(sample_indices)
+    candidate_means = [
+        (gene, math.fsum(gene_matrix_map[gene][i] for i in sample_indices) / n_samples)
+        for gene in candidate_genes
+    ]
+    candidate_means.sort(key=lambda item: (item[1], item[0]))
+    actual_bins = min(n_bins, max(1, len(candidate_means) // max(1, n_controls)))
+    bins = [
+        candidate_means[
+            b * len(candidate_means) // actual_bins : (b + 1) * len(candidate_means) // actual_bins
+        ]
+        for b in range(actual_bins)
+    ]
+    bin_means = [math.fsum(value for _, value in b_items) / len(b_items) for b_items in bins]
+    return bins, bin_means, actual_bins
+
+
+def _select_controls_for_genes(
+    gene_matrix_map: dict[str, list[float]],
+    sample_indices: list[int],
+    target_genes: list[str],
+    bins: list[list[tuple[str, float]]],
+    bin_means: list[float],
+    n_controls: int,
+) -> dict[str, list[str]]:
+    """Assign expression-matched control genes for each target gene."""
+    n_samples = len(sample_indices)
+    control_map: dict[str, list[str]] = {}
+    for gene in target_genes:
+        vals = gene_matrix_map[gene]
+        mean_value = math.fsum(vals[i] for i in sample_indices) / n_samples
+        best_bin = min(range(len(bins)), key=lambda b: (abs(bin_means[b] - mean_value), b))
+        selected = [candidate for candidate, _ in bins[best_bin][:n_controls]]
+        if not selected:
+            raise ValueError("control selection produced an empty control set")
+        control_map[gene] = selected
+    return control_map
+
+
 def expression_contrast(argv: list[str], record) -> None:
     parser = argparse.ArgumentParser(prog="regen expression-contrast")
     parser.add_argument("--matrix", required=True, type=Path)
@@ -126,48 +243,7 @@ def expression_contrast(argv: list[str], record) -> None:
     comp = [i for i, sample in enumerate(header[1:]) if samples[sample]["group"] == args.comparison]
     if min(len(ref), len(comp)) < 2:
         raise ValueError("each group requires at least two sample rows")
-    results, seen = [], set()
-    for row in matrix:
-        gene = identifier(row[0], "gene")
-        if gene in seen:
-            raise ValueError(f"duplicate gene: {gene}")
-        seen.add(gene)
-        values = [float(value) for value in row[1:]]
-        if any(not math.isfinite(value) or not 0 <= value <= 1e15 for value in values):
-            raise ValueError(f"{gene}: values must be finite, nonnegative, linear-scale normalized expression <= 1e15")
-        a, b = [values[i] for i in ref], [values[i] for i in comp]
-        total_a, n_a = math.fsum(a), len(a)
-        total_b, n_b = math.fsum(b), len(b)
-        mean_a, mean_b = total_a / n_a, total_b / n_b
-        def effect(x, y):
-            return math.log2(y + args.pseudocount) - math.log2(x + args.pseudocount)
-        fc = effect(mean_a, mean_b)
-        # Drop each sample individually; this is a sensitivity range, NOT a CI.
-        half_a, denom_a = 0.5 * total_a, n_a - 1
-        half_b, denom_b = 0.5 * total_b, n_b - 1
-        loo = [
-            effect(
-                (math.fsum(v for j, v in enumerate(a) if j != k) / denom_a)
-                if val > half_a else max(0.0, (total_a - val) / denom_a),
-                mean_b,
-            )
-            for k, val in enumerate(a)
-        ]
-        loo += [
-            effect(
-                mean_a,
-                (math.fsum(v for j, v in enumerate(b) if j != k) / denom_b)
-                if val > half_b else max(0.0, (total_b - val) / denom_b),
-            )
-            for k, val in enumerate(b)
-        ]
-        results.append({"gene": gene, "reference_mean": mean_a, "comparison_mean": mean_b,
-                        "reference_sd": statistics.stdev(a), "comparison_sd": statistics.stdev(b),
-                        "reference_nonzero": sum(x > 0 for x in a),
-                        "comparison_nonzero": sum(x > 0 for x in b),
-                        "log2_ratio": fc, "leave_one_out_min": min(loo), "leave_one_out_max": max(loo),
-                        "direction_stable": (min(loo) > 0 if fc > 0 else max(loo) < 0 if fc < 0 else False)})
-    results.sort(key=lambda row: (-abs(row["log2_ratio"]), row["gene"]))
+    results, _ = _compute_expression_contrast(matrix, ref, comp, args.pseudocount)
     parameters = {"reference": args.reference, "comparison": args.comparison,
                   "pseudocount": args.pseudocount, "scale": "linear normalized expression",
                   "reference_n": len(ref), "comparison_n": len(comp), "genes": len(results)}
@@ -516,22 +592,10 @@ def _training_fold_features(gene_matrix_map: dict[str, list[float]], train_idx: 
     candidates = [gene for gene in sorted(gene_matrix_map) if gene not in signature_union]
     if not matched or len(candidates) < n_controls:
         raise ValueError("not enough non-signature genes to fit training-fold controls")
-    n_train = len(train_idx)
-    candidate_means = [(gene, math.fsum(gene_matrix_map[gene][i] for i in train_idx) / n_train)
-                       for gene in candidates]
-    candidate_means.sort(key=lambda item: (item[1], item[0]))
-    n_bins = min(n_bins, max(1, len(candidate_means) // n_controls))
-    bins = [candidate_means[b * len(candidate_means) // n_bins:
-                            (b + 1) * len(candidate_means) // n_bins] for b in range(n_bins)]
-    bin_means = [math.fsum(value for _, value in b_items) / len(b_items) for b_items in bins]
-    control_map = {}
-    for gene in matched:
-        vals = gene_matrix_map[gene]
-        mean_value = math.fsum(vals[i] for i in train_idx) / n_train
-        best_bin = min(range(len(bins)), key=lambda b: (abs(bin_means[b] - mean_value), b))
-        control_map[gene] = [candidate for candidate, _ in bins[best_bin][:n_controls]]
-        if not control_map[gene]:
-            raise ValueError("training-fold control selection produced an empty control set")
+    bins, bin_means, _ = _fit_control_bins(gene_matrix_map, train_idx, candidates, n_bins, n_controls)
+    control_map = _select_controls_for_genes(
+        gene_matrix_map, train_idx, matched, bins, bin_means, n_controls
+    )
 
     def score(index: int) -> float:
         return math.fsum(
@@ -802,59 +866,9 @@ def pipeline(argv: list[str], record) -> None:
         stage1_dir = args.out / "stage1_contrast"
         stage1_dir.mkdir(parents=False, exist_ok=False)
 
-        contrast_results = []
-        seen = set()
-        gene_matrix_map = {}
-
-        for row in matrix:
-            gene = identifier(row[0], "gene")
-            if gene in seen:
-                raise ValueError(f"duplicate gene: {gene}")
-            seen.add(gene)
-            values = [float(v) for v in row[1:]]
-            if any(not math.isfinite(v) or not 0 <= v <= 1e15 for v in values):
-                raise ValueError(f"{gene}: values must be finite, nonnegative linear expression <= 1e15")
-            gene_matrix_map[gene] = values
-
-            a = [values[i] for i in ref_idx]
-            b = [values[i] for i in comp_idx]
-            total_a, n_a = math.fsum(a), len(a)
-            total_b, n_b = math.fsum(b), len(b)
-            mean_a, mean_b = total_a / n_a, total_b / n_b
-
-            def effect(x, y):
-                return math.log2(y + args.pseudocount) - math.log2(x + args.pseudocount)
-
-            fc = effect(mean_a, mean_b)
-            half_a, denom_a = 0.5 * total_a, n_a - 1
-            half_b, denom_b = 0.5 * total_b, n_b - 1
-            loo = [
-                effect(
-                    (math.fsum(v for j, v in enumerate(a) if j != k) / denom_a)
-                    if val > half_a else max(0.0, (total_a - val) / denom_a),
-                    mean_b,
-                )
-                for k, val in enumerate(a)
-            ]
-            loo += [
-                effect(
-                    mean_a,
-                    (math.fsum(v for j, v in enumerate(b) if j != k) / denom_b)
-                    if val > half_b else max(0.0, (total_b - val) / denom_b),
-                )
-                for k, val in enumerate(b)
-            ]
-
-            contrast_results.append({
-                "gene": gene, "reference_mean": mean_a, "comparison_mean": mean_b,
-                "reference_sd": statistics.stdev(a), "comparison_sd": statistics.stdev(b),
-                "reference_nonzero": sum(x > 0 for x in a),
-                "comparison_nonzero": sum(x > 0 for x in b),
-                "log2_ratio": fc, "leave_one_out_min": min(loo), "leave_one_out_max": max(loo),
-                "direction_stable": (min(loo) > 0 if fc > 0 else max(loo) < 0 if fc < 0 else False),
-            })
-
-        contrast_results.sort(key=lambda r: (-abs(r["log2_ratio"]), r["gene"]))
+        contrast_results, gene_matrix_map = _compute_expression_contrast(
+            matrix, ref_idx, comp_idx, args.pseudocount
+        )
 
         (stage1_dir / "matrix.input.csv").write_bytes(matrix_data)
         (stage1_dir / "samples.input.csv").write_bytes(sample_data)
@@ -894,20 +908,19 @@ def pipeline(argv: list[str], record) -> None:
             raise ValueError(f"gene-set coverage is {coverage_fraction:.1%}; at least 60% is required; "
                              "no contrast-derived or name-based fallback is used")
 
-        candidate_genes = [g for g in gene_matrix_map if g not in set(predefined_genes)]
+        candidate_genes = [g for g in sorted(gene_matrix_map) if g not in set(predefined_genes)]
         if len(candidate_genes) < args.n_controls:
             raise ValueError("at least n-controls non-signature genes are required for control matching")
 
-        cand_means = [(g, sum(gene_matrix_map[g]) / len(sample_names)) for g in candidate_genes]
-        cand_means.sort(key=lambda t: t[1])
-
-        n_bins = min(args.n_bins, max(1, len(cand_means) // max(1, args.n_controls)))
-        bin_size = max(1, len(cand_means) // n_bins)
-        bins = [cand_means[b * bin_size: (b + 1) * bin_size if b < n_bins - 1 else len(cand_means)]
-                for b in range(n_bins)]
+        all_sample_indices = list(range(len(sample_names)))
+        bins, bin_means, n_bins = _fit_control_bins(
+            gene_matrix_map, all_sample_indices, candidate_genes, args.n_bins, args.n_controls
+        )
 
         control_map = {}
         signed_sets = None
+        up_genes: list[str] = []
+        down_genes: list[str] = []
         if args.gene_set == "fridman_signed":
             up_genes, _, _ = _gene_set_metadata("fridman_up")
             down_genes, _, _ = _gene_set_metadata("fridman_down")
@@ -917,16 +930,15 @@ def pipeline(argv: list[str], record) -> None:
                 raise ValueError("signed Fridman scoring requires at least 60% coverage of both UP and DOWN sets")
             signed_sets = {"up": up_matched, "down": down_matched}
             for direction, signature in signed_sets.items():
-                for g in signature:
-                    g_mean = sum(gene_matrix_map[g]) / len(sample_names)
-                    best_bin = min(range(len(bins)), key=lambda b: abs((sum(x[1] for x in bins[b]) / max(1, len(bins[b]))) - g_mean))
-                    control_map[f"{direction}:{g}"] = [gene for gene, _ in bins[best_bin][:args.n_controls]]
+                selected_map = _select_controls_for_genes(
+                    gene_matrix_map, all_sample_indices, signature, bins, bin_means, args.n_controls
+                )
+                for g, controls in selected_map.items():
+                    control_map[f"{direction}:{g}"] = controls
         else:
-            for g in matched_genes:
-                g_mean = sum(gene_matrix_map[g]) / len(sample_names)
-                best_bin = min(range(len(bins)), key=lambda b: abs((sum(x[1] for x in bins[b]) / max(1, len(bins[b]))) - g_mean))
-                selected = [gene for gene, _ in bins[best_bin][:args.n_controls]]
-                control_map[g] = selected
+            control_map = _select_controls_for_genes(
+                gene_matrix_map, all_sample_indices, matched_genes, bins, bin_means, args.n_controls
+            )
 
         raw_scores = []
         component_scores = {"up": [], "down": []} if signed_sets else None
@@ -947,7 +959,8 @@ def pipeline(argv: list[str], record) -> None:
                 raw_scores.append(statistics.mean(module_diffs))
 
         mean_raw = statistics.mean(raw_scores)
-        sd_raw = statistics.stdev(raw_scores) if len(raw_scores) > 1 and statistics.stdev(raw_scores) > 1e-12 else 1.0
+        raw_sd = statistics.stdev(raw_scores) if len(raw_scores) > 1 else 0.0
+        sd_raw = raw_sd if raw_sd > 1e-12 else 1.0
         z_scores = [(s - mean_raw) / sd_raw for s in raw_scores]
         group_labels = [
             0.0 if samples[sample_name]["group"] == args.reference else 1.0
@@ -988,11 +1001,11 @@ def pipeline(argv: list[str], record) -> None:
         if signed_sets:
             stage2_params["genes_matched_in_matrix"] = len(signed_sets["up"]) + len(signed_sets["down"])
             stage2_params["coverage_fraction"] = min(
-                len(signed_sets["up"]) / 77, len(signed_sets["down"]) / 13
+                len(signed_sets["up"]) / len(up_genes), len(signed_sets["down"]) / len(down_genes)
             )
             stage2_params["directional_coverage"] = {
-                direction: len(genes) / (77 if direction == "up" else 13)
-                for direction, genes in signed_sets.items()
+                "up": len(signed_sets["up"]) / len(up_genes),
+                "down": len(signed_sets["down"]) / len(down_genes),
             }
             stage2_params["direction"] = "up_minus_down"
             stage2_params["signed_scoring"] = "independently control-subtracted UP score minus independently control-subtracted DOWN score"
@@ -1048,14 +1061,8 @@ def pipeline(argv: list[str], record) -> None:
         fold_assignment = [0] * n_samples
         fold_details = []
 
-        fold_signature_genes = (
-            _gene_set_metadata("fridman_up")[0]
-            if args.gene_set == "fridman_signed" else predefined_genes
-        )
-        fold_down_genes = (
-            _gene_set_metadata("fridman_down")[0]
-            if args.gene_set == "fridman_signed" else None
-        )
+        fold_signature_genes = up_genes if args.gene_set == "fridman_signed" else predefined_genes
+        fold_down_genes = down_genes if args.gene_set == "fridman_signed" else None
 
         for f_idx, test_fold in enumerate(folds):
             test_set = set(test_fold)

@@ -477,8 +477,8 @@ class SettlementMultisiteTests(unittest.TestCase):
         link_file = self.tmp / "link-handoff.json"
         try:
             link_file.symlink_to(good_file)
-        except OSError:
-            return
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlink creation unavailable: {exc}")
         err_buf = io.StringIO()
         with redirect_stderr(err_buf):
             rc = sm.main(["validate-desk-handoff", str(link_file)])

@@ -472,7 +472,10 @@ class Settlement005Tests(unittest.TestCase):
         target = self.tmp / "target.json"
         target.write_text("{}", encoding="utf-8")
         link = self.tmp / "link.json"
-        link.symlink_to(target)
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlink creation unavailable: {exc}")
         stdout, stderr = io.StringIO(), io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
             rc = s005.main(["emit-settlement-005", "--out", str(link)])

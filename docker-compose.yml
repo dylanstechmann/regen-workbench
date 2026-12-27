@@ -59,6 +59,8 @@ services:
       - /tmp:rw,noexec,nosuid,size=256m
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: >
       bash -lc "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser
       --ServerApp.allow_root=True --ServerApp.root_dir=/lab"
