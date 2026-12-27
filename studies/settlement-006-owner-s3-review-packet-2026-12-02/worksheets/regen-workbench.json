@@ -44,16 +44,16 @@
       "proposed_owner_decision": null,
       "receipt_pins": [
         {
-          "bytes": 5807,
+          "bytes": 5667,
           "note": "Recomputed selectivity, PK, and testis-recovery workbook summary",
           "path": "studies/checklist-translation-2026-10-19/rapamycin/results.json",
-          "sha256": "e1ebc90a0501ea772f76e61ae4c919d8545529eda5e47faf136448b02ccc91ba"
+          "sha256": "caa70923a2d012b38b1280e932951f57a412884eb721dfd8d05b3bea7db6b354"
         },
         {
-          "bytes": 5672,
+          "bytes": 5591,
           "note": "Primary DL001 vs rapamycin source-workbook SHA-256 intake manifest",
           "path": "studies/checklist-translation-2026-10-19/rapamycin/source_manifest.json",
-          "sha256": "d35ce8d534b13ed4bde78b98cbaaaa708c530ba6d81f52ea5dea777113714631"
+          "sha256": "a815b939e29523159aff8de3c637eeb37c67ffe528942261089f184802597eb2"
         }
       ],
       "repo": "regen-workbench",
@@ -97,16 +97,16 @@
       "proposed_owner_decision": null,
       "receipt_pins": [
         {
-          "bytes": 7637,
+          "bytes": 7480,
           "note": "SS-31 NDA 215244 PK/exposure bounds and cellular endpoint summary",
           "path": "studies/checklist-mechanisms-2026-10-19/ss31/results.json",
-          "sha256": "75412bde371dde3eecf92f7e8eb98f884cdee88be0f78fc42a0f9362cf728176"
+          "sha256": "85a2fa1392a0b4ce9eb62f7832df8fe546982b350187918709b0c328862be387"
         },
         {
-          "bytes": 5193,
+          "bytes": 5116,
           "note": "FDA NDA 215244 and cellular source intake manifest",
           "path": "studies/checklist-mechanisms-2026-10-19/ss31/source_manifest.json",
-          "sha256": "4361d867c2dd0fd53fd13884dcbd690188455184212c9ffe8abec5d204120211"
+          "sha256": "1fbebe3934b74f2f986f8db8a6bacd1dd3521f00765edc9678ec0503ae7ea93c"
         }
       ],
       "repo": "regen-workbench",
@@ -150,16 +150,16 @@
       "proposed_owner_decision": null,
       "receipt_pins": [
         {
-          "bytes": 12866,
+          "bytes": 12606,
           "note": "MOTS-c ELISA vs LC/MS assay eligibility and mouse steady-state audit",
           "path": "studies/checklist-function-2026-10-19/motsc/results.json",
-          "sha256": "106d1035da8da625a92caab8f8931c9be05ee9d9ad0d6457ea5a259411c21c9e"
+          "sha256": "3c9865abc7901e1f490fed4def8c87a412a217a1225d5e647d06db3423f20f1a"
         },
         {
-          "bytes": 4852,
+          "bytes": 4773,
           "note": "MOTS-c primary source manifest",
           "path": "studies/checklist-function-2026-10-19/motsc/source_manifest.json",
-          "sha256": "f69cfdcbb0efc9ce7f4aa0d284ea64632fa96494f6db4eed8ed5cc454cb51f35"
+          "sha256": "92e2de79244f4bfd9032f1cc4346cae58976edbca379f656ba3dd5f7cccf2db8"
         }
       ],
       "repo": "regen-workbench",

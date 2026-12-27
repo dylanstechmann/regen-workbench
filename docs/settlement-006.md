@@ -36,7 +36,7 @@ horizon across `9` declared sites, `14` active contributing repositories across
 | `examples/settlement-006/scenario.json` | Vendored `settlement-operations-scenario/4` | 16,069 | `ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8` |
 | `tools/settlement_006_contract.py` | Vendored hub contract & S3 validator | 96,957 | `334ecabac318a5b1de02e80c9c0de48862f680bea3ca8269428d02e5cadc6aca` |
 | `examples/settlement-006/operations-contribution.json` | Emitted `operations-contribution/4` | 25,580 | `031f6673a3eff198f99d18cff82133aaa762c834e871d28d0f45d340b9709400` |
-| `examples/settlement-006/owner-s3-worksheet.json` | Emitted `owner-s3-adjudication-worksheet/1` (`authorizing=false`) | 42,326 | `2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382` |
+| `examples/settlement-006/owner-s3-worksheet.json` | Emitted `owner-s3-adjudication-worksheet/1` (`authorizing=false`) | 42,326 | `5b5ff18a4baa15ce93e88a5c4262aa6378d205c7c53610c90733ae56284f5505` |
 | `config/foundation-models.json` | Read-only virtual-cell & structural catalog (`regen-foundation-models/1`) | 25,247 | `24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663` |
 | `studies/epigenetic-chromatin-safety-denominators-2026-12-02/audit.json` | Non-clock epigenetic safety audit (`epigenetic-chromatin-safety-denominators/1`) | 17,077 | `1573cdbc5e0bc68ed1efdff27b340b276182c833b44847b15da2b0dcf444ce16` |
 | `studies/senescence-inflammatory-negative-control-2026-12-02/results.json` | Study A offline specificity audit (`senescence-inflammatory-negative-control/1`) | 41,014 | `eb8de5cc0757145488983a1b50c95bfb6d1ddc444cfefa18ee0637907de13d66` |

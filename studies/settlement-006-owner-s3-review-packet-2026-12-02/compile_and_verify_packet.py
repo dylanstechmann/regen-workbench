@@ -115,7 +115,7 @@ PINNED_WORKSHEETS: dict[str, dict[str, Any]] = {
     "regen-workbench": {
         "filename": "regen-workbench.json",
         "bytes": 42326,
-        "sha256": "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
+        "sha256": "5b5ff18a4baa15ce93e88a5c4262aa6378d205c7c53610c90733ae56284f5505",
         "expected_pending_links": 13,
         "source_path": "examples/settlement-006/owner-s3-worksheet.json",
         "source_commit": "66080b4a41e1e5af3c8e1c79ddc689527945543d",

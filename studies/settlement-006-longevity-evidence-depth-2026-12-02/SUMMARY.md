@@ -33,7 +33,7 @@ false`, `0` agent self-signs).
     `worksheets/bioprinting-workbench.json` (`31,132` B, commit `fb3dafbf`,
     SHA-256 `03f3e00ed9461f7cc34075f50127b41bb845c790e1f5739acf1fa540df7e8310`),
     and compiled `PACKET.json` (`233,053` B, SHA-256
-    `cb19d10c1c837d853e9ec81f7221b0dabb34c286f0f4a92cc3f7280f0d68de58`) in
+    `60d348893e65d44e3689a5764f26cc5a570f732a70688fb63be792f3949c607f`) in
     [`studies/settlement-006-owner-s3-review-packet-2026-12-02/`](../settlement-006-owner-s3-review-packet-2026-12-02/PACKET.md).
 - **Portfolio scale:** **`14` active contributions** (`6` retired
   `settlement-004` repos pinned read-only; **`0` dangling dependencies**, `83`

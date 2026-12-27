@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import unittest
@@ -69,6 +70,10 @@ class RepositoryHygieneTests(unittest.TestCase):
         for dirname in ("calibration-output", "measurement-import", "oxygen-output"):
             self.assertFalse((ROOT / "studies" / "simulation-toolchain" / dirname).exists())
 
+    @unittest.skipIf(
+        sys.platform == "win32" or shutil.which("bash") is None,
+        "POSIX bash check runs on Linux/macOS CI",
+    )
     def test_bootstrap_script_rejects_unknown_flags(self) -> None:
         result = subprocess.run(
             ["bash", str(ROOT / "scripts" / "bootstrap.sh"), "--unknown-flag"],

@@ -55,7 +55,7 @@ PINNED_WORKSHEET_DIGESTS = {
     ),
     "regen-workbench.json": (
         42326,
-        "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
+        "5b5ff18a4baa15ce93e88a5c4262aa6378d205c7c53610c90733ae56284f5505",
         13,
     ),
     "bioprinting-workbench.json": (
@@ -76,10 +76,10 @@ PINNED_WORKSHEET_DIGESTS = {
 }
 
 PINNED_PACKET_JSON_SHA256 = (
-    "cb19d10c1c837d853e9ec81f7221b0dabb34c286f0f4a92cc3f7280f0d68de58"
+    "60d348893e65d44e3689a5764f26cc5a570f732a70688fb63be792f3949c607f"
 )
 PINNED_RECEIPT_CHECK_SHA256 = (
-    "b81d2d960d3eaaddb011f2bd6805dc1413c8fbc631d4e3ae86b71e3ec769f913"
+    "0612525b6126fcf803dc02d5bba88d64c09eed820ca00dc015da93127e0963f3"
 )
 PINNED_CATALOG_SNAPSHOT_SHA256 = (
     "d6df35f3765105a73415dd88e1820a975c5e63faf8feb8e0d90bcde957d0f7f7"
@@ -99,7 +99,7 @@ PINNED_PRESERVED_LOCAL_FILES = {
     ),
     "examples/settlement-006/owner-s3-worksheet.json": (
         42326,
-        "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
+        "5b5ff18a4baa15ce93e88a5c4262aa6378d205c7c53610c90733ae56284f5505",
     ),
 }
 

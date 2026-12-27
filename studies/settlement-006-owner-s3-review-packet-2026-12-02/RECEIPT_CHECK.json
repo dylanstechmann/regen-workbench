@@ -62,7 +62,7 @@
       "authorizing": false,
       "bytes": 42326,
       "expected_bytes": 42326,
-      "expected_sha256": "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
+      "expected_sha256": "5b5ff18a4baa15ce93e88a5c4262aa6378d205c7c53610c90733ae56284f5505",
       "hub_contribution_bytes_match": true,
       "hub_contribution_sha256_match": true,
       "human_adjudication_required": true,
@@ -70,7 +70,7 @@
       "pin_verified": true,
       "receipt_pin_entries": 27,
       "repo": "regen-workbench",
-      "sha256": "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
+      "sha256": "5b5ff18a4baa15ce93e88a5c4262aa6378d205c7c53610c90733ae56284f5505",
       "source_commit": "66080b4a41e1e5af3c8e1c79ddc689527945543d",
       "source_contribution_bytes": 25580,
       "source_contribution_path": "examples/settlement-006/operations-contribution.json",
@@ -691,58 +691,58 @@
       "sha256": "75ce0e1d440a2b099425e81aa603f52f37747296a2ad79394912dfd5c6b1c5b3"
     },
     {
-      "bytes": 5807,
+      "bytes": 5667,
       "format_valid": true,
       "link_id": "regen-workbench:longevity-deregulated-nutrient-sensing-rapamycin",
       "local_disk_verified": true,
       "path": "studies/checklist-translation-2026-10-19/rapamycin/results.json",
       "repo": "regen-workbench",
-      "sha256": "e1ebc90a0501ea772f76e61ae4c919d8545529eda5e47faf136448b02ccc91ba"
+      "sha256": "caa70923a2d012b38b1280e932951f57a412884eb721dfd8d05b3bea7db6b354"
     },
     {
-      "bytes": 5672,
+      "bytes": 5591,
       "format_valid": true,
       "link_id": "regen-workbench:longevity-deregulated-nutrient-sensing-rapamycin",
       "local_disk_verified": true,
       "path": "studies/checklist-translation-2026-10-19/rapamycin/source_manifest.json",
       "repo": "regen-workbench",
-      "sha256": "d35ce8d534b13ed4bde78b98cbaaaa708c530ba6d81f52ea5dea777113714631"
+      "sha256": "a815b939e29523159aff8de3c637eeb37c67ffe528942261089f184802597eb2"
     },
     {
-      "bytes": 7637,
+      "bytes": 7480,
       "format_valid": true,
       "link_id": "regen-workbench:longevity-mitochondrial-ss31-exposure-audit",
       "local_disk_verified": true,
       "path": "studies/checklist-mechanisms-2026-10-19/ss31/results.json",
       "repo": "regen-workbench",
-      "sha256": "75412bde371dde3eecf92f7e8eb98f884cdee88be0f78fc42a0f9362cf728176"
+      "sha256": "85a2fa1392a0b4ce9eb62f7832df8fe546982b350187918709b0c328862be387"
     },
     {
-      "bytes": 5193,
+      "bytes": 5116,
       "format_valid": true,
       "link_id": "regen-workbench:longevity-mitochondrial-ss31-exposure-audit",
       "local_disk_verified": true,
       "path": "studies/checklist-mechanisms-2026-10-19/ss31/source_manifest.json",
       "repo": "regen-workbench",
-      "sha256": "4361d867c2dd0fd53fd13884dcbd690188455184212c9ffe8abec5d204120211"
+      "sha256": "1fbebe3934b74f2f986f8db8a6bacd1dd3521f00765edc9678ec0503ae7ea93c"
     },
     {
-      "bytes": 12866,
+      "bytes": 12606,
       "format_valid": true,
       "link_id": "regen-workbench:longevity-mitochondrial-motsc-assay-eligibility",
       "local_disk_verified": true,
       "path": "studies/checklist-function-2026-10-19/motsc/results.json",
       "repo": "regen-workbench",
-      "sha256": "106d1035da8da625a92caab8f8931c9be05ee9d9ad0d6457ea5a259411c21c9e"
+      "sha256": "3c9865abc7901e1f490fed4def8c87a412a217a1225d5e647d06db3423f20f1a"
     },
     {
-      "bytes": 4852,
+      "bytes": 4773,
       "format_valid": true,
       "link_id": "regen-workbench:longevity-mitochondrial-motsc-assay-eligibility",
       "local_disk_verified": true,
       "path": "studies/checklist-function-2026-10-19/motsc/source_manifest.json",
       "repo": "regen-workbench",
-      "sha256": "f69cfdcbb0efc9ce7f4aa0d284ea64632fa96494f6db4eed8ed5cc454cb51f35"
+      "sha256": "92e2de79244f4bfd9032f1cc4346cae58976edbca379f656ba3dd5f7cccf2db8"
     },
     {
       "bytes": 27129,

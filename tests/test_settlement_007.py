@@ -108,7 +108,7 @@ PRESERVED_SETTLEMENT_006_AND_WIP_SHA256: dict[str, str] = {
     "examples/settlement-006/scenario.json": "ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8",
     "tools/settlement_006_contract.py": "334ecabac318a5b1de02e80c9c0de48862f680bea3ca8269428d02e5cadc6aca",
     "examples/settlement-006/operations-contribution.json": "031f6673a3eff198f99d18cff82133aaa762c834e871d28d0f45d340b9709400",
-    "examples/settlement-006/owner-s3-worksheet.json": "2caa9b5173a16a0d8f7d4fd167508e79563cc95ddb1179d1db71c6e273034382",
+    "examples/settlement-006/owner-s3-worksheet.json": "5b5ff18a4baa15ce93e88a5c4262aa6378d205c7c53610c90733ae56284f5505",
     "studies/epigenetic-chromatin-safety-denominators-2026-12-02/audit.json": "1573cdbc5e0bc68ed1efdff27b340b276182c833b44847b15da2b0dcf444ce16",
     "examples/settlement-005/operations-contribution.json": "ed5751e8f3b8824df433762994bd9f973687da123d11338a167d97b13f53922a",
 }
