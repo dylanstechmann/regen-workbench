@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal T4 GPU smoke script for tools/colab_dispatch.py (§3.6 verification)."""
+"""Minimal T4 GPU smoke script for tools/colab_dispatch.py end-to-end verification."""
 from __future__ import annotations
 
 import json

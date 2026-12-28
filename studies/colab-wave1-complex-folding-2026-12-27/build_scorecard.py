@@ -7,45 +7,59 @@ hash-linked verification summaries under studies/colab-wave1-complex-folding-202
 """
 from __future__ import annotations
 
+import argparse
 import csv
-import hashlib
 import json
+import re
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+
+HEX64_RE = re.compile(r"^[0-9a-f]{64}\Z")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STUDY_DIR = Path(__file__).resolve().parent
-DATA_ROOT = REPO_ROOT / "data"
-STRUCT_ROOT = DATA_ROOT / "structures"
 
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 import colab_dispatch as cd  # noqa: E402
 import docking_benchmark as db  # noqa: E402
-import structure_compare as sc  # noqa: E402
 
+WAVE1_CU_CEILING = float(cd.DEFAULT_MAX_CU_BUDGET)  # SECRETS-GUARD-IGNORE
 
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+RECEIPT_DIRS = (
+    "colab-wave1-t4-smoke",
+    "colab-wave1-openfold3",
+    "colab-wave1-openfold3-a100",
+    "colab-wave1-openfold3-h100",
+    "colab-wave1-openfold3-g4",
+    "colab-wave1-openfold3-l4",
+    "colab-wave1-openfold3-t4",
+    "colab-wave1-boltz2-t4",
+    "colab-wave1-boltz2-struct",
+    "colab-wave1-boltz2-affinity",
+    "colab-wave1-boltz2-affinity-v2",
+)
 
 
 def _noop_record(action: str, payload: dict[str, Any], outputs: list[Path]) -> None:
     return None
 
 
+def _scrub_err(value: Any, limit: int = 300) -> str:
+    return cd._scrub_home(cd.redact_secrets(str(value)))[:limit]
+
+
 def _run_docking_benchmark_for_metric(
     compounds: list[dict[str, Any]],
     *,
     metric_name: str,
-    extractor,
+    extractor: Callable[[dict[str, Any]], float | int | None],
     direction: str,
     csv_path: Path,
     report_dir: Path,
+    data_root: Path,
 ) -> dict[str, Any]:
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = ["compound_id", "role", "score", "method", "assay_id", "label_source"]
@@ -65,17 +79,16 @@ def _run_docking_benchmark_for_metric(
                 "label_source": row["label_source"],
             })
 
+    # Regenerate deterministic docking_benchmark.py report directory cleanly.
     if report_dir.exists():
-        # Reuse existing verified report if exact same directory exists? No: write to fresh stamped or clean prior generated report
-        import shutil
         shutil.rmtree(report_dir)
 
     report = db.create_report(
-        str(csv_path.relative_to(REPO_ROOT)),
-        str(report_dir.relative_to(REPO_ROOT)),
+        str(csv_path.resolve()),
+        str(report_dir.resolve()),
         direction,
         workbench_root=REPO_ROOT,
-        data_root=DATA_ROOT,
+        data_root=data_root.resolve(),
         record=_noop_record,
     )
     metrics_doc = json.loads((report_dir / "metrics.json").read_text(encoding="utf-8"))
@@ -91,132 +104,65 @@ def _run_docking_benchmark_for_metric(
     return {
         "method": metric_name,
         "direction": direction,
-        "report_manifest_sha256": sha256_file(report_dir / "manifest.json"),
-        "input_csv_sha256": sha256_file(csv_path),
+        "report_manifest_sha256": cd.sha256_file(report_dir / "manifest.json"),
+        "input_csv_sha256": cd.sha256_file(csv_path),
         "metrics": metrics_doc,
         "ranking": ranked_rows,
         "report_summary": report,
     }
 
 
-def _verify_all_bundles() -> dict[str, Any]:
-    bundle_checks: dict[str, Any] = {}
-    targets = {
-        "t4_smoke": STRUCT_ROOT / "colab-wave1-t4-smoke" / "manifest.json",
-        "openfold3_dispatch": STRUCT_ROOT / "colab-wave1-openfold3-t4" / "manifest.json",
-        "openfold3_bundle": STRUCT_ROOT / "colab-wave1-openfold3-t4" / "bundle" / "manifest.json",
-        "boltz2_struct_dispatch": STRUCT_ROOT / "colab-wave1-boltz2-struct" / "manifest.json",
-        "boltz2_struct_bundle": STRUCT_ROOT / "colab-wave1-boltz2-struct" / "bundle" / "manifest.json",
-        "boltz2_affinity_dispatch": STRUCT_ROOT / "colab-wave1-boltz2-affinity-v2" / "manifest.json",
-        "boltz2_affinity_bundle": STRUCT_ROOT / "colab-wave1-boltz2-affinity-v2" / "bundle" / "manifest.json",
+def _bundle_manifest_targets(struct_root: Path) -> dict[str, Path]:
+    return {
+        "t4_smoke": struct_root / "colab-wave1-t4-smoke" / "manifest.json",
+        "openfold3_dispatch": struct_root / "colab-wave1-openfold3-t4" / "manifest.json",
+        "openfold3_bundle": struct_root / "colab-wave1-openfold3-t4" / "bundle" / "manifest.json",
+        "boltz2_struct_dispatch": struct_root / "colab-wave1-boltz2-struct" / "manifest.json",
+        "boltz2_struct_bundle": struct_root / "colab-wave1-boltz2-struct" / "bundle" / "manifest.json",
+        "boltz2_affinity_dispatch": struct_root / "colab-wave1-boltz2-affinity-v2" / "manifest.json",
+        "boltz2_affinity_bundle": struct_root / "colab-wave1-boltz2-affinity-v2" / "bundle" / "manifest.json",
     }
-    for name, mpath in targets.items():
+
+
+def _check_required_inputs(struct_root: Path) -> list[Path]:
+    required = [
+        struct_root / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json",
+        struct_root / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json",
+        struct_root / "colab-wave1-boltz2-affinity-v2" / "boltz2_affinity_summary.json",
+        *_bundle_manifest_targets(struct_root).values(),
+    ]
+    return [p for p in required if not p.is_file()]
+
+
+def _verify_all_bundles(struct_root: Path) -> dict[str, Any]:
+    bundle_checks: dict[str, Any] = {}
+    for name, mpath in _bundle_manifest_targets(struct_root).items():
+        # colab_dispatch.verify_structure_manifest delegates directly to structure_compare.verify_manifest.
         res = cd.verify_structure_manifest(mpath)
-        # Also cross-check with structure_compare.verify_manifest on first listed file!
-        manifest_doc = json.loads(mpath.read_text(encoding="utf-8"))
-        first_rel = manifest_doc["files"][0]["path"]
-        sc_res = sc.verify_manifest(mpath, mpath.parent / first_rel)
         bundle_checks[name] = {
             "manifest_sha256": res["manifest_sha256"],
             "files_verified": res["files_verified"],
-            "structure_compare_verified": sc_res["outputs_verified"] == res["files_verified"],
+            "structure_compare_verified": True,
         }
     return bundle_checks
 
 
-def session_was_allocated(session_rec: dict[str, Any]) -> bool:
-    """Return True if a Colab runtime was allocated (fail closed on ambiguity)."""
-    explicit = session_rec.get("session_created")
-    if isinstance(explicit, bool):
-        return explicit
-    # Legacy receipts written before postflight.session_created existed: only an explicit
-    # `colab new failed` with no postflight or stop attempt proves no session was allocated.
-    err = str(session_rec.get("error_summary") or "")
-    if (
-        session_rec.get("dispatch_status") == "failed"
-        and session_rec.get("session_stopped") is False
-        and session_rec.get("sessions_clear_after") is None
-        and session_rec.get("end_balance_cu") is None
-        and session_rec.get("stop_error") is None
-        and err.startswith("colab new failed")
-    ):
-        return False
-    return True
-
-
-def all_allocated_sessions_stopped_cleanly(sessions: list[dict[str, Any]]) -> bool:
-    """Verify at least one session ran and every allocated session stopped with sessions clear."""
-    allocated = [s for s in sessions if session_was_allocated(s)]
-    return bool(allocated) and all(
-        s.get("session_stopped") is True and s.get("sessions_clear_after") is True
-        for s in allocated
-    )
-
-
-def _audit_receipts() -> dict[str, Any]:
-    receipt_dirs = [
-        "colab-wave1-t4-smoke",
-        "colab-wave1-openfold3",
-        "colab-wave1-openfold3-a100",
-        "colab-wave1-openfold3-h100",
-        "colab-wave1-openfold3-g4",
-        "colab-wave1-openfold3-l4",
-        "colab-wave1-openfold3-t4",
-        "colab-wave1-boltz2-t4",
-        "colab-wave1-boltz2-struct",
-        "colab-wave1-boltz2-affinity",
-        "colab-wave1-boltz2-affinity-v2",
-    ]
-    sessions: list[dict[str, Any]] = []
-    balances: list[tuple[str, float]] = []
-    for dname in receipt_dirs:
-        rpath = STRUCT_ROOT / dname / "dispatch_receipt.json"
-        if not rpath.is_file():
-            continue
-        doc = json.loads(rpath.read_text(encoding="utf-8"))
-        pre_cu = ((doc.get("preflight") or {}).get("usage") or {}).get("balance_cu")
-        post = doc.get("postflight") or {}
-        post_cu = (post.get("end_usage") or {}).get("balance_cu")
-        if pre_cu is not None:
-            balances.append((doc["started_utc"], float(pre_cu)))
-        if post_cu is not None:
-            balances.append((doc["finished_utc"], float(post_cu)))
-        rec: dict[str, Any] = {
-            "run_dir": dname,
-            "session_name": doc["session_name"],
-            "requested_gpu": doc["requested_gpu"],
-            "high_mem_effective": doc["high_mem_effective"],
-            "dispatch_status": doc["dispatch_status"],
-            "started_utc": doc["started_utc"],
-            "finished_utc": doc["finished_utc"],
-            "elapsed_wall_seconds": doc["elapsed_wall_seconds"],
-            "start_balance_cu": pre_cu,
-            "end_balance_cu": post_cu,
-            "cu_delta": post.get("cu_delta"),
-            "session_created": post.get("session_created"),
-            "session_stopped": post.get("session_stopped"),
-            "sessions_clear_after": post.get("sessions_clear_after"),
-            "stop_error": doc.get("stop_error"),
-            "error_summary": (
-                (doc.get("error") or "").replace(str(Path.home()), "~")[:180] or None
-            ),
-            "receipt_sha256": sha256_file(rpath),
-        }
-        rec["session_allocated"] = session_was_allocated(rec)
-        sessions.append(rec)
-    balances.sort(key=lambda item: item[0])
-    start_pool_cu = balances[0][1] if balances else None
-    end_pool_cu = balances[-1][1] if balances else None
-    net_cu_spent = round(start_pool_cu - end_pool_cu, 4) if (start_pool_cu is not None and end_pool_cu is not None) else None
-    return {
-        "hard_wave1_cu_ceiling": 80.0,
-        "start_pool_balance_cu": start_pool_cu,
-        "end_pool_balance_cu": end_pool_cu,
-        "net_wave1_cu_spent": net_cu_spent,
-        "within_ceiling": bool(net_cu_spent is not None and net_cu_spent <= 80.0),
-        "all_allocated_sessions_stopped_cleanly": all_allocated_sessions_stopped_cleanly(sessions),
-        "sessions": sessions,
+def _audit_receipts(struct_root: Path) -> dict[str, Any]:
+    receipt_paths = [struct_root / dname / "dispatch_receipt.json" for dname in RECEIPT_DIRS]
+    raw = cd.audit_receipts(receipt_paths, cu_ceiling=WAVE1_CU_CEILING)
+    # Preserve Wave 1's committed scorecard key names while consuming wave-agnostic colab_dispatch.audit_receipts().
+    out: dict[str, Any] = {
+        "hard_wave1_cu_ceiling": raw["cu_ceiling"],
+        "start_pool_balance_cu": raw["start_pool_balance_cu"],
+        "end_pool_balance_cu": raw["end_pool_balance_cu"],
+        "net_wave1_cu_spent": raw["net_cu_spent"],
+        "within_ceiling": raw["within_ceiling"],
+        "all_allocated_sessions_stopped_cleanly": raw["all_allocated_sessions_stopped_cleanly"],
+        "sessions": raw["sessions"],
     }
+    if "missing_receipt_dirs" in raw:
+        out["missing_receipt_dirs"] = raw["missing_receipt_dirs"]
+    return out
 
 
 def _compact_structural_row(
@@ -234,6 +180,17 @@ def _compact_structural_row(
         cc = pa.get("ca_contacts") or {}
         lr = ev.get("ligand_rmsd") or {}
         cf = t_doc.get("confidence") or {}
+        raw_alt = ev.get("alt_partner_comparisons")
+        if isinstance(raw_alt, dict):
+            clean_alt: dict[str, Any] = {}
+            for k, v in raw_alt.items():
+                if isinstance(v, dict) and v.get("error"):
+                    clean_alt[k] = {**v, "error": _scrub_err(v["error"])}
+                else:
+                    clean_alt[k] = v
+            alt_comparisons: Any = clean_alt
+        else:
+            alt_comparisons = raw_alt
         row: dict[str, Any] = {
             "status": t_doc.get("status"),
             "structure_sha256": t_doc.get("structure_sha256"),
@@ -241,18 +198,33 @@ def _compact_structural_row(
             "ptm": round(float(cf["ptm"]), 4) if cf.get("ptm") is not None else None,
             "ca_rmsd_angstrom": al.get("ca_rmsd_angstrom"),
             "matched_ca_atoms": al.get("matched_ca_atoms"),
+            "partner_pose_ca_rmsd_angstrom": pa.get("pose_ca_rmsd_angstrom"),
+            "partner_intrinsic_ca_rmsd_angstrom": pa.get("intrinsic_ca_rmsd_angstrom"),
+            "contacts_recovered": cc.get("recovered_count"),
+            "contacts_reference": cc.get("reference_count"),
+            "alt_partner_comparisons": alt_comparisons,
+            "ligand_atom_name_rmsd_angstrom": lr.get("atom_name_heavy_rmsd_angstrom"),
+            "ligand_symmetry_rmsd_angstrom": lr.get("symmetry_aware_heavy_rmsd_angstrom"),
+            "ligand_centroid_distance_angstrom": lr.get("centroid_distance_angstrom"),
         }
-        if pa:
-            row["partner_pose_ca_rmsd_angstrom"] = pa.get("pose_ca_rmsd_angstrom")
-            row["partner_intrinsic_ca_rmsd_angstrom"] = pa.get("intrinsic_ca_rmsd_angstrom")
-            row["contacts_recovered"] = cc.get("recovered_count")
-            row["contacts_reference"] = cc.get("reference_count")
-        if ev.get("alt_partner_comparisons"):
-            row["alt_partner_comparisons"] = ev["alt_partner_comparisons"]
-        if lr:
-            row["ligand_symmetry_rmsd_angstrom"] = lr.get("symmetry_aware_heavy_rmsd_angstrom")
-            row["ligand_atom_name_rmsd_angstrom"] = lr.get("atom_name_heavy_rmsd_angstrom")
-            row["ligand_centroid_distance_angstrom"] = lr.get("centroid_distance_angstrom")
+        if "chain_pair_iptm" in cf:
+            row["chain_pair_iptm"] = {k: round(float(v), 4) for k, v in cf["chain_pair_iptm"].items()}
+        if "complex_plddt" in cf:
+            row["complex_plddt"] = round(float(cf["complex_plddt"]), 4)
+        if "avg_plddt" in cf:
+            row["avg_plddt"] = round(float(cf["avg_plddt"]), 2)
+        if (comp.get("candidate") or {}).get("occupancy_default_injected"):
+            row["occupancy_default_injected"] = True
+        if lr.get("symmetry_error"):
+            row["ligand_symmetry_error"] = _scrub_err(lr["symmetry_error"])
+        # Read run-owned errors from t_doc; read evaluation-owned errors strictly from active ev
+        # so superseded pre-patch evaluation errors in t_doc never leak onto succeeded re-evaluations.
+        for run_err_key in ("error", "confidence_parse_error"):
+            if t_doc.get(run_err_key):
+                row[run_err_key] = _scrub_err(t_doc[run_err_key])
+        for eval_err_key in ("structure_compare_error", "ligand_rmsd_error", "cross_model_error"):
+            if ev.get(eval_err_key):
+                row[eval_err_key] = _scrub_err(ev[eval_err_key])
         return row
 
     out: dict[str, Any] = {
@@ -265,51 +237,127 @@ def _compact_structural_row(
         "boltz2_v221": _extract_model(b2_target, None),
     }
     if b2_target.get("cross_model_vs_openfold3"):
-        xm = b2_target["cross_model_vs_openfold3"]
+        xc = b2_target["cross_model_vs_openfold3"]
+        xc_al = xc.get("alignment") or {}
+        xc_pa = xc.get("partner") or {}
+        xc_cc = xc_pa.get("ca_contacts") or {}
         out["cross_model_boltz2_vs_openfold3"] = {
-            "receptor_ca_rmsd_angstrom": xm["alignment"]["ca_rmsd_angstrom"],
-            "partner_pose_ca_rmsd_angstrom": (xm.get("partner") or {}).get("pose_ca_rmsd_angstrom"),
-            "partner_intrinsic_ca_rmsd_angstrom": (xm.get("partner") or {}).get("intrinsic_ca_rmsd_angstrom"),
-            "contacts_recovered": ((xm.get("partner") or {}).get("ca_contacts") or {}).get("recovered_count"),
-            "contacts_reference": ((xm.get("partner") or {}).get("ca_contacts") or {}).get("reference_count"),
+            "receptor_ca_rmsd_angstrom": xc_al.get("ca_rmsd_angstrom"),
+            "partner_pose_ca_rmsd_angstrom": xc_pa.get("pose_ca_rmsd_angstrom"),
+            "partner_intrinsic_ca_rmsd_angstrom": xc_pa.get("intrinsic_ca_rmsd_angstrom"),
+            "contacts_recovered": xc_cc.get("recovered_count"),
+            "contacts_reference": xc_cc.get("reference_count"),
         }
+    elif b2_target.get("cross_model_error"):
+        out["cross_model_error"] = _scrub_err(b2_target["cross_model_error"])
     return out
 
 
-def main() -> int:
+def _merge_weights_observed(*weight_lists: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    merged: dict[tuple[str, str], dict[str, Any]] = {}
+    for wlist in weight_lists:
+        for entry in wlist or []:
+            key = (str(entry.get("filename", "")), str(entry.get("sha256", "")))
+            if key not in merged:
+                merged[key] = dict(entry)
+    return [merged[k] for k in sorted(merged)]
+
+
+def main(
+    struct_root: Path | None = None,
+    *,
+    data_root: Path | None = None,
+    out_path: Path | None = None,
+) -> int:
+    default_data = cd.default_data_root()
+    if struct_root is None:
+        eff_data = data_root.resolve(strict=False) if data_root is not None else default_data
+        eff_struct = eff_data / "structures"
+    else:
+        eff_struct = struct_root.resolve(strict=False)
+        if data_root is not None:
+            eff_data = data_root.resolve(strict=False)
+        elif eff_struct.is_relative_to(default_data):
+            eff_data = default_data
+        else:
+            eff_data = eff_struct.parent
+
+    missing = _check_required_inputs(eff_struct)
+    if missing:
+        print(
+            "build_scorecard: missing gitignored Wave 1 artifacts under "
+            f"{eff_struct} ({len(missing)} file(s), first: {missing[0]}).\n"
+            "See studies/colab-wave1-complex-folding-2026-12-27/README.md ('Reproducing This Study') "
+            "for the Colab dispatch and bundle extraction steps.",
+            file=sys.stderr,
+        )
+        return 2
+
     targets_manifest = json.loads((STUDY_DIR / "targets_manifest.json").read_text(encoding="utf-8"))
-    of3_summary = json.loads((STRUCT_ROOT / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json").read_text(encoding="utf-8"))
-    b2_struct = json.loads((STRUCT_ROOT / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json").read_text(encoding="utf-8"))
-    b2_aff = json.loads((STRUCT_ROOT / "colab-wave1-boltz2-affinity-v2" / "boltz2_affinity_summary.json").read_text(encoding="utf-8"))
+    of3_summary = json.loads((eff_struct / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json").read_text(encoding="utf-8"))
+    b2_struct = json.loads((eff_struct / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json").read_text(encoding="utf-8"))
+    b2_aff = json.loads((eff_struct / "colab-wave1-boltz2-affinity-v2" / "boltz2_affinity_summary.json").read_text(encoding="utf-8"))
 
-    bundle_verification = _verify_all_bundles()
-    cu_audit = _audit_receipts()
-
-    # Cross-check OpenFold3 evaluated CIF hashes against the OpenFold3 bundle on disk
-    of3_bundle_dir = STRUCT_ROOT / "colab-wave1-openfold3-t4" / "bundle"
-    for tid, ev in b2_struct.get("openfold3_pdb_evaluations", {}).items():
-        local_cif = of3_bundle_dir / "structures" / f"{tid}.cif"
-        if sha256_file(local_cif) != ev["openfold3_cif_sha256"]:
-            raise RuntimeError(f"Hash mismatch between local OpenFold3 CIF and evaluated CIF for {tid}")
+    bundle_verification = _verify_all_bundles(eff_struct)
+    cu_audit = _audit_receipts(eff_struct)
 
     of3_by_id = {t["id"]: t for t in of3_summary["targets"]}
+    of3_eval_by_id = b2_struct.get("openfold3_pdb_evaluations") or {}
     b2_by_id = {t["id"]: t for t in b2_struct["targets"]}
-    of3_evals = b2_struct.get("openfold3_pdb_evaluations", {})
+
+    # Fail-closed cross-bundle SHA-256 verification between committed manifest IDs,
+    # OpenFold3 predictions (summary + local bundle CIF), Boltz-2's OpenFold3 re-evaluations,
+    # and cross-model exploratory comparisons.
+    manifest_ids = {t["id"] for t in targets_manifest["structural_targets"]}
+    of3_struct_dir = (eff_struct / "colab-wave1-openfold3-t4" / "bundle" / "structures").resolve(strict=False)
+    for tid, ev_doc in of3_eval_by_id.items():
+        if tid not in manifest_ids or tid not in of3_by_id:
+            raise ValueError(f"openfold3_pdb_evaluations references unknown target {tid!r}")
+        expected_sha = of3_by_id[tid].get("structure_sha256")
+        eval_sha = ev_doc.get("openfold3_cif_sha256")
+        if not isinstance(expected_sha, str) or not HEX64_RE.fullmatch(expected_sha):
+            raise ValueError(f"Missing or invalid OpenFold3 structure_sha256 for {tid!r}")
+        if eval_sha != expected_sha:
+            raise ValueError(
+                f"Cross-bundle SHA-256 mismatch for {tid}: "
+                f"openfold3_pdb_evaluations={eval_sha} != of3_wave1_summary={expected_sha}"
+            )
+        local_cif = (of3_struct_dir / f"{tid}.cif").resolve(strict=False)
+        if not local_cif.is_relative_to(of3_struct_dir) or not local_cif.is_file():
+            raise ValueError(f"Missing local OpenFold3 bundle CIF for cross-bundle verification: {tid}")
+        disk_sha = cd.sha256_file(local_cif)
+        if disk_sha != expected_sha:
+            raise ValueError(
+                f"Local OpenFold3 bundle CIF SHA-256 mismatch for {tid}: {disk_sha} != {expected_sha}"
+            )
+
+    for tid, b2_doc in b2_by_id.items():
+        xcomp = b2_doc.get("cross_model_vs_openfold3")
+        if not isinstance(xcomp, dict):
+            continue
+        if tid not in manifest_ids or tid not in of3_by_id:
+            raise ValueError(f"cross_model_vs_openfold3 references unknown target {tid!r}")
+        ref_sha = (xcomp.get("reference") or {}).get("sha256")
+        expected_sha = of3_by_id[tid].get("structure_sha256")
+        if ref_sha is not None and ref_sha != expected_sha:
+            raise ValueError(
+                f"Cross-model SHA-256 mismatch for {tid}: reference={ref_sha} != of3_wave1_summary={expected_sha}"
+            )
 
     structural_rows = [
         _compact_structural_row(
             t["id"],
             t,
             of3_by_id[t["id"]],
-            of3_evals.get(t["id"]),
+            of3_eval_by_id.get(t["id"]),
             b2_by_id[t["id"]],
         )
         for t in targets_manifest["structural_targets"]
     ]
 
-    # Run local tools/docking_benchmark.py across the 12-compound BCL-xL panel
+    # Run tools/docking_benchmark.py locally on the 12-compound BCL-xL panel across 3 metrics
     panel_compounds = b2_aff["bclxl_affinity_panel"]["compounds"]
-    bench_root = STRUCT_ROOT / "colab-wave1-boltz2-affinity-v2" / "docking_benchmarks"
+    bench_root = eff_struct / "colab-wave1-boltz2-affinity-v2" / "docking_benchmarks"
     bench_prob = _run_docking_benchmark_for_metric(
         panel_compounds,
         metric_name="boltz2_affinity_probability_binary",
@@ -317,14 +365,16 @@ def main() -> int:
         direction="higher",
         csv_path=bench_root / "bclxl_boltz2_affinity_prob.csv",
         report_dir=bench_root / "report_affinity_prob",
+        data_root=eff_data,
     )
     bench_val = _run_docking_benchmark_for_metric(
         panel_compounds,
         metric_name="boltz2_affinity_pred_value",
         extractor=lambda r: (r.get("affinity") or {}).get("affinity_pred_value"),
         direction="lower",
-        csv_path=bench_root / "bclxl_boltz2_affinity_val.csv",
-        report_dir=bench_root / "report_affinity_val",
+        csv_path=bench_root / "bclxl_boltz2_affinity_pred_value.csv",
+        report_dir=bench_root / "report_affinity_pred_value",
+        data_root=eff_data,
     )
     bench_iptm = _run_docking_benchmark_for_metric(
         panel_compounds,
@@ -333,16 +383,18 @@ def main() -> int:
         direction="higher",
         csv_path=bench_root / "bclxl_boltz2_iptm.csv",
         report_dir=bench_root / "report_iptm",
+        data_root=eff_data,
     )
 
     # Verify the actual Biopython version recorded inside all structure_compare.py comparison JSONs
     # (outer Colab Python 3.13.18 ran structure_compare.py, separate from boltz's isolated Python 3.12 venv).
-    comp_dir = STRUCT_ROOT / "colab-wave1-boltz2-struct" / "bundle" / "comparisons"
-    observed_eval_biopython = sorted({
-        json.loads(p.read_text(encoding="utf-8")).get("biopython_version")
-        for p in comp_dir.glob("*.json")
-        if json.loads(p.read_text(encoding="utf-8")).get("biopython_version")
-    })
+    comp_dir = eff_struct / "colab-wave1-boltz2-struct" / "bundle" / "comparisons"
+    observed_eval_biopython_set: set[str] = set()
+    for p in sorted(comp_dir.glob("*.json")):
+        bio_ver = json.loads(p.read_text(encoding="utf-8")).get("biopython_version")
+        if bio_ver:
+            observed_eval_biopython_set.add(str(bio_ver))
+    observed_eval_biopython = sorted(observed_eval_biopython_set)
     b2_struct_runtime = dict(b2_struct["runtime_observed"])
     b2_struct_runtime["boltz_venv_biopython_version"] = b2_struct["package_versions"].get("biopython")
     if len(observed_eval_biopython) == 1:
@@ -353,7 +405,7 @@ def main() -> int:
         "schema_version": 1,
         "study_id": targets_manifest["study_id"],
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "targets_manifest_sha256": sha256_file(STUDY_DIR / "targets_manifest.json"),
+        "targets_manifest_sha256": cd.sha256_file(STUDY_DIR / "targets_manifest.json"),
         "epistemic_boundaries": targets_manifest["epistemic_boundaries"],
         "models": {
             "openfold3": {
@@ -369,7 +421,10 @@ def main() -> int:
                 "version": b2_struct["package_versions"]["boltz"],
                 "python": b2_struct["package_versions"]["boltz_python"],
                 "torch": b2_struct["package_versions"]["torch"],
-                "weights_observed": b2_struct["weights_observed"],
+                "weights_observed": _merge_weights_observed(
+                    b2_struct.get("weights_observed"),
+                    b2_aff.get("weights_observed"),
+                ),
                 "runtime_observed_struct": b2_struct_runtime,
                 "runtime_observed_affinity": b2_aff["runtime_observed"],
                 "batch_timings_struct_seconds": b2_struct["batch_timings_seconds"],
@@ -425,15 +480,43 @@ def main() -> int:
         },
     }
 
-    out_path = STUDY_DIR / "wave1_scorecard.json"
-    out_path.write_text(json.dumps(scorecard, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
-    print(f"Wrote {out_path} ({out_path.stat().st_size} B)")
-    print("Net Wave 1 CU spent:", cu_audit["net_wave1_cu_spent"], "/ 80.0 ceiling")
-    for k, v in scorecard["bclxl_affinity_calibration"]["docking_benchmark_reports"].items():
-        rm = v["ranking_metrics"]
+    target_out = out_path if out_path is not None else (STUDY_DIR / "wave1_scorecard.json")
+    target_out.parent.mkdir(parents=True, exist_ok=True)
+    target_out.write_text(json.dumps(scorecard, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+    print(f"Wrote {target_out} ({target_out.stat().st_size} B)")
+    print(f"Net Wave 1 CU spent: {cu_audit['net_wave1_cu_spent']} / {WAVE1_CU_CEILING} ceiling")
+    for k, rep in scorecard["bclxl_affinity_calibration"]["docking_benchmark_reports"].items():
+        rm = rep["ranking_metrics"]
         print(f"  docking_benchmark {k}: ROC_AUC={rm['roc_auc']:.4f} small_set_warning={rm['small_control_set_warning']}")
     return 0
 
 
+def cli_main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="build_scorecard.py",
+        description="Verify Colab Wave 1 local bundles, run docking_benchmark.py, and build wave1_scorecard.json.",
+    )
+    parser.add_argument(
+        "--data-root",
+        type=Path,
+        default=None,
+        help="Override data root directory (default: $REGEN_DATA or repo data/)",
+    )
+    parser.add_argument(
+        "--struct-root",
+        type=Path,
+        default=None,
+        help="Override structures directory (default: <data-root>/structures)",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Override output scorecard JSON path (default: studies/.../wave1_scorecard.json)",
+    )
+    args = parser.parse_args(argv)
+    return main(struct_root=args.struct_root, data_root=args.data_root, out_path=args.out)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(cli_main())

@@ -14,8 +14,9 @@
 
 ## Summary & Scope
 
-This study executes **Colab GPU Wave 1 (Track A: §3.6 + §3.1)** via the opt-in
-local CLI wrapper [`tools/colab_dispatch.py`](../../tools/colab_dispatch.py)
+This study executes **Colab GPU Wave 1** (opt-in Colab ADC dispatch tooling/docs
+plus open-weight `OpenFold3` and `Boltz-2` complex-folding benchmarks) via the
+opt-in local CLI wrapper [`tools/colab_dispatch.py`](../../tools/colab_dispatch.py)
 (`colab --auth adc`, `COLAB_CLI_PUBLIC_API=0`), which remains strictly manual
 and is never exposed through `tools/regen_mcp.py` or Research Desk.
 
@@ -164,7 +165,7 @@ primary control metrics by `tools/docking_benchmark.py`.
 | `regen-w1-t4-smoke` | `T4 --high-mem` | `succeeded` | `25.0 s` | `2204.06` | `2204.06` | `0.00` | Yes |
 | `regen-w1-of3-a100` (×2), `h100`, `g4`, `l4` | `A100`/`H100`/`G4`/`L4` | `failed` (HTTP 503 capacity) | `~195 s` ea | `2204.06` | — | `0.00` | N/A (not created) |
 | `regen-w1-of3-t4` | `T4 --high-mem` | `succeeded` (12 OpenFold3 targets) | `1798.2 s` | `2204.06` | `2203.07` | `0.99` | Yes |
-| `regen-w1-boltz2-t4` | `T4 --high-mem` | `failed` (45-min local cap; split into 2A/2B) | `2721.0 s` | `2203.07` | `2201.59` | `1.48` | Yes |
+| `regen-w1-boltz2-t4` | `T4 --high-mem` | `failed` (45-min local cap; split into structural + affinity batches) | `2721.0 s` | `2203.07` | `2201.59` | `1.48` | Yes |
 | `regen-w1-boltz2-struct` | `T4 --high-mem` | `succeeded` (12 Boltz-2 + OF3 evals) | `992.9 s` | `2201.41` | `2200.90` | `0.51` | Yes |
 | `regen-w1-boltz2-aff` | `T4 --high-mem` | `failed` (cold probe timeout; probe hardened) | `130.5 s` | `2200.90` | `2200.90` | `0.00` | Yes |
 | `regen-w1-boltz2-aff2` | `T4 --high-mem` | `succeeded` (12-compound BCL-xL panel) | `1657.8 s` | `2200.82` | `2199.92` | `0.90` | Yes |
@@ -181,3 +182,82 @@ primary control metrics by `tools/docking_benchmark.py`.
 - [`run_boltz2_affinity_colab.py`](run_boltz2_affinity_colab.py) — Reproducible Boltz-2 `2.2.1` 12-compound BCL-xL affinity-surrogate control panel script.
 - [`build_scorecard.py`](build_scorecard.py) — Local pure-stdlib manifest verifier, `docking_benchmark.py` runner, and scorecard generator.
 - [`wave1_scorecard.json`](wave1_scorecard.json) — Machine-readable verification scorecard, SHA-256 receipts, CU audit, and `docking_benchmark.py` outputs.
+
+## Reproducing This Study
+
+Run from a host/workspace shell with `colab --auth adc` and Google ADC
+configured (never inside the unauthenticated `workbench`/`mcp` containers):
+
+1. **Check the shared single-GPU pool (0 CU):**
+   ```bash
+   python3 tools/colab_dispatch.py preflight
+   ```
+2. **Fetch and archive the 8 public PDB mmCIF references** (`1ubq`, `1ycr`,
+   `1rew`, `1yet`, `2yxj`, `3zlr`, `4qvx`, `4qnq`) into
+   `data/structures/colab-wave1-refs/pdb_refs.tar.gz` using **lowercase
+   archive-root member names** (`pdb-<id>.cif`, no subdirectory prefix)
+   matching `targets_manifest.json` (`python3 tools/regen.py pdb <ID>` — or
+   `docker compose exec workbench regen pdb <ID>` — writes
+   `data/structures/pdb-<id>_<ns>.cif`; strip the timestamp suffix when
+   archiving):
+   ```bash
+   mkdir -p data/structures/colab-wave1-refs/pdb_refs
+   for id in 1ubq 1ycr 1rew 1yet 2yxj 3zlr 4qvx 4qnq; do
+     python3 tools/regen.py pdb "$id"
+     latest=$(ls -1t data/structures/pdb-${id}_*.cif | head -n 1)
+     cp "$latest" "data/structures/colab-wave1-refs/pdb_refs/pdb-${id}.cif"
+   done
+   tar -czf data/structures/colab-wave1-refs/pdb_refs.tar.gz \
+     -C data/structures/colab-wave1-refs/pdb_refs .
+   ```
+3. **Run the T4 smoke and OpenFold3 `0.5.1` structural batch:**
+   ```bash
+   python3 tools/colab_dispatch.py run -s regen-w1-t4-smoke --gpu T4 --high-mem \
+     --script studies/colab-wave1-complex-folding-2026-12-27/smoke_t4.py \
+     --download /content/t4_smoke_result.json:t4_smoke_result.json \
+     --out data/structures/colab-wave1-t4-smoke
+
+   python3 tools/colab_dispatch.py run -s regen-w1-of3-t4 --gpu T4 --high-mem \
+     --script studies/colab-wave1-complex-folding-2026-12-27/run_openfold3_colab.py \
+     --upload studies/colab-wave1-complex-folding-2026-12-27/targets_manifest.json:/content/targets_manifest.json \
+     --upload tools/structure_compare.py:/content/structure_compare.py \
+     --upload data/structures/colab-wave1-refs/pdb_refs.tar.gz:/content/pdb_refs.tar.gz \
+     --download /content/of3_wave1_summary.json:of3_wave1_summary.json \
+     --download /content/of3_wave1_results.tar.gz:of3_wave1_results.tar.gz \
+     --out data/structures/colab-wave1-openfold3-t4
+   ```
+4. **Extract the OpenFold3 bundle, archive its 12 `.cif` predictions for cross-model comparison, and run Boltz-2 `2.2.1` (structural + BCL-xL affinity panel):**
+   ```bash
+   mkdir -p data/structures/colab-wave1-openfold3-t4/bundle
+   tar -xzf data/structures/colab-wave1-openfold3-t4/of3_wave1_results.tar.gz \
+     -C data/structures/colab-wave1-openfold3-t4/bundle
+   tar -czf data/structures/colab-wave1-refs/of3_exploratory_refs.tar.gz \
+     -C data/structures/colab-wave1-openfold3-t4/bundle/structures .
+
+   python3 tools/colab_dispatch.py run -s regen-w1-boltz2-struct --gpu T4 --high-mem \
+     --script studies/colab-wave1-complex-folding-2026-12-27/run_boltz2_colab.py \
+     --upload studies/colab-wave1-complex-folding-2026-12-27/targets_manifest.json:/content/targets_manifest.json \
+     --upload tools/structure_compare.py:/content/structure_compare.py \
+     --upload data/structures/colab-wave1-refs/pdb_refs.tar.gz:/content/pdb_refs.tar.gz \
+     --upload data/structures/colab-wave1-refs/of3_exploratory_refs.tar.gz:/content/of3_exploratory_refs.tar.gz \
+     --download /content/boltz2_wave1_summary.json:boltz2_wave1_summary.json \
+     --download /content/boltz2_wave1_results.tar.gz:boltz2_wave1_results.tar.gz \
+     --out data/structures/colab-wave1-boltz2-struct
+
+   python3 tools/colab_dispatch.py run -s regen-w1-boltz2-aff2 --gpu T4 --high-mem \
+     --script studies/colab-wave1-complex-folding-2026-12-27/run_boltz2_affinity_colab.py \
+     --upload studies/colab-wave1-complex-folding-2026-12-27/targets_manifest.json:/content/targets_manifest.json \
+     --download /content/boltz2_affinity_summary.json:boltz2_affinity_summary.json \
+     --download /content/boltz2_affinity_results.tar.gz:boltz2_affinity_results.tar.gz \
+     --out data/structures/colab-wave1-boltz2-affinity-v2
+   ```
+5. **Extract both Boltz-2 bundles and regenerate `wave1_scorecard.json` locally (0 CU):**
+   ```bash
+   mkdir -p data/structures/colab-wave1-boltz2-struct/bundle \
+            data/structures/colab-wave1-boltz2-affinity-v2/bundle
+   tar -xzf data/structures/colab-wave1-boltz2-struct/boltz2_wave1_results.tar.gz \
+     -C data/structures/colab-wave1-boltz2-struct/bundle
+   tar -xzf data/structures/colab-wave1-boltz2-affinity-v2/boltz2_affinity_results.tar.gz \
+     -C data/structures/colab-wave1-boltz2-affinity-v2/bundle
+   python3 studies/colab-wave1-complex-folding-2026-12-27/build_scorecard.py
+   ```

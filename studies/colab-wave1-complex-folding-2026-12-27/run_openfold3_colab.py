@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Reproducible Colab A100 80 GB runner for OpenFold3 (>=0.5.0) Wave 1 complex benchmarks.
+"""Reproducible Colab GPU runner (adaptive T4/A100) for OpenFold3 (0.5.1) Wave 1 complex benchmarks.
 
 Expected uploaded files under /content/:
   - /content/targets_manifest.json
   - /content/structure_compare.py
   - /content/pdb_refs.tar.gz
 
-Outputs written under /content/:
+Outputs written under /content/ (atomically checkpointed per stage):
   - /content/of3_wave1_summary.json
   - /content/of3_wave1_results.tar.gz (contains list-shaped manifest.json, .cif structures,
     confidence JSONs, structure_compare.py reports, and summary)
@@ -16,15 +16,20 @@ sequences only. Fails closed on checkpoint size or SHA-256 mismatch before loadi
 """
 from __future__ import annotations
 
+from collections import deque
+from dataclasses import dataclass
 import hashlib
 import importlib.metadata
 import json
-import math
+import os
 import platform
+import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -32,13 +37,30 @@ from typing import Any
 
 CONTENT = Path("/content")
 MANIFEST_PATH = CONTENT / "targets_manifest.json"
+STRUCTURE_COMPARE_PATH = CONTENT / "structure_compare.py"
 REFS_TAR = CONTENT / "pdb_refs.tar.gz"
 REFS_DIR = CONTENT / "pdb_refs"
 PARAMS_DIR = CONTENT / "of3-params"
+OF3_VENV = CONTENT / "of3_venv"
 WORK_DIR = CONTENT / "of3-work"
 BUNDLE_DIR = CONTENT / "of3_wave1_results"
 BUNDLE_TAR = CONTENT / "of3_wave1_results.tar.gz"
 SUMMARY_OUT = CONTENT / "of3_wave1_summary.json"
+
+BIOPYTHON_PIN = "biopython>=1.84,<2"
+UV_PIN = "uv>=0.5,<1"
+SOFT_DEADLINE_SECONDS = 38 * 60
+MAX_CONSECUTIVE_RETRY_FAILURES = 3
+MAX_CMD_CAPTURE_CHARS = 65536
+SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
+OPENFOLD3_SPEC_RE = re.compile(r"^openfold3==[0-9]+\.[0-9]+\.[0-9]+\Z")
+
+
+@dataclass(frozen=True)
+class Of3Runtime:
+    bin_path: str
+    python_path: str
+    versions: dict[str, str]
 
 
 def log(msg: str) -> None:
@@ -54,9 +76,154 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def run_cmd(cmd: list[str], *, cwd: Path | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
+def _resolve_venv_bin(python_path: str, bin_name: str) -> str:
+    sibling = Path(python_path).parent / bin_name
+    if sibling.is_file():
+        return str(sibling)
+    found = shutil.which(bin_name)
+    return found if found else str(sibling)
+
+
+def _validate_safe_name(name: str, label: str) -> str:
+    if not isinstance(name, str) or not SAFE_NAME_RE.fullmatch(name) or ".." in name:
+        raise RuntimeError(f"Unsafe {label}: {name!r}")
+    return name
+
+
+def _validate_manifest_inputs(manifest: dict[str, Any]) -> None:
+    ckpt_spec = manifest.get("openfold3_checkpoint") or {}
+    pkg_spec = str(ckpt_spec.get("package_spec", ""))
+    if not OPENFOLD3_SPEC_RE.fullmatch(pkg_spec):
+        raise RuntimeError(f"Unsupported openfold3 package_spec in manifest: {pkg_spec!r}")
+    url = str(ckpt_spec.get("url", ""))
+    if not url.startswith("https://"):
+        raise RuntimeError(f"Checkpoint URL must use https://: {url!r}")
+    _validate_safe_name(str(ckpt_spec.get("filename", "")), "checkpoint filename")
+    for target in manifest.get("structural_targets") or []:
+        _validate_safe_name(str(target.get("id", "")), "target id")
+        ref_name = target.get("reference_cif")
+        if ref_name is not None:
+            _validate_safe_name(str(ref_name), "reference_cif")
+        pdb_id = target.get("pdb_id")
+        if pdb_id is not None:
+            _validate_safe_name(str(pdb_id), "pdb_id")
+
+
+def _query_gpu_line() -> str:
+    smi = shutil.which("nvidia-smi")
+    if not smi:
+        return ""
+    try:
+        cp = subprocess.run(
+            [smi, "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+        )
+        return cp.stdout.strip() if cp.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def _kill_proc_group(proc: subprocess.Popen[str]) -> None:
+    try:
+        if os.name != "nt":
+            os.killpg(proc.pid, signal.SIGKILL)
+        else:
+            proc.kill()
+    except OSError:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+
+def _drain_text_stream(stream: Any, buf: deque[str], lock: threading.Lock, *, mirror: bool) -> None:
+    if stream is None:
+        return
+    kept = 0
+    try:
+        for line in stream:
+            if mirror:
+                sys.stdout.write(line)
+                sys.stdout.flush()
+            with lock:
+                buf.append(line)
+                kept += len(line)
+                while kept > MAX_CMD_CAPTURE_CHARS and len(buf) > 1:
+                    kept -= len(buf.popleft())
+    finally:
+        try:
+            stream.close()
+        except OSError:
+            pass
+
+
+def run_cmd(
+    cmd: list[str],
+    *,
+    check: bool = True,
+    timeout: float = 1800.0,
+    stream_progress: bool = False,
+) -> subprocess.CompletedProcess[str]:
     log("RUN: " + " ".join(cmd))
-    cp = subprocess.run(cmd, cwd=str(cwd) if cwd else None, capture_output=True, text=True)
+    popen_kwargs: dict[str, Any] = {
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+    }
+    if os.name != "nt":
+        popen_kwargs["start_new_session"] = True
+    proc = subprocess.Popen(cmd, **popen_kwargs)
+    out_buf: deque[str] = deque()
+    err_buf: deque[str] = deque()
+    out_lock = threading.Lock()
+    err_lock = threading.Lock()
+    t_out = threading.Thread(
+        target=_drain_text_stream, args=(proc.stdout, out_buf, out_lock), kwargs={"mirror": stream_progress}, daemon=True
+    )
+    t_err = threading.Thread(
+        target=_drain_text_stream, args=(proc.stderr, err_buf, err_lock), kwargs={"mirror": stream_progress}, daemon=True
+    )
+    t_out.start()
+    t_err.start()
+    timed_out = False
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _kill_proc_group(proc)
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+    except BaseException:
+        _kill_proc_group(proc)
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        raise
+    finally:
+        t_out.join(timeout=5)
+        t_err.join(timeout=5)
+
+    with out_lock:
+        stdout_txt = "".join(out_buf)[-MAX_CMD_CAPTURE_CHARS:]
+    with err_lock:
+        stderr_txt = "".join(err_buf)[-MAX_CMD_CAPTURE_CHARS:]
+    if timed_out:
+        msg = f"Command timed out after {timeout:.0f}s: {' '.join(cmd)}"
+        log("WARN: " + msg)
+        if check:
+            raise subprocess.TimeoutExpired(cmd=cmd, timeout=timeout, output=stdout_txt, stderr=stderr_txt)
+        return subprocess.CompletedProcess(cmd, 124, stdout=stdout_txt, stderr=(stderr_txt + "\n" + msg).strip())
+
+    cp = subprocess.CompletedProcess(cmd, proc.returncode if proc.returncode is not None else 1, stdout=stdout_txt, stderr=stderr_txt)
     if check and cp.returncode != 0:
         log("STDOUT tail:\n" + cp.stdout[-2500:])
         log("STDERR tail:\n" + cp.stderr[-2500:])
@@ -64,9 +231,9 @@ def run_cmd(cmd: list[str], *, cwd: Path | None = None, check: bool = True) -> s
     return cp
 
 
-def _extract_refs(manifest: dict[str, Any]) -> dict[str, Path]:
-    REFS_DIR.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(REFS_TAR, "r:gz") as tf:
+def _safe_extract_tar(tar_path: Path, dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(tar_path, "r:gz") as tf:
         for member in tf.getmembers():
             if (
                 member.issym()
@@ -76,17 +243,21 @@ def _extract_refs(manifest: dict[str, Any]) -> dict[str, Path]:
                 or member.name.startswith("/")
                 or ".." in Path(member.name).parts
             ):
-                raise RuntimeError(f"Unsafe tar member in {REFS_TAR}: {member.name}")
+                raise RuntimeError(f"Unsafe tar member in {tar_path}: {member.name}")
         if sys.version_info >= (3, 12):
-            tf.extractall(REFS_DIR, filter="data")
+            tf.extractall(dest, filter="data")
         else:
-            tf.extractall(REFS_DIR)
+            tf.extractall(dest)
+
+
+def _extract_refs(manifest: dict[str, Any], *, refs_tar: Path = REFS_TAR, refs_dir: Path = REFS_DIR) -> dict[str, Path]:
+    _safe_extract_tar(refs_tar, refs_dir)
     refs: dict[str, Path] = {}
     for target in manifest["structural_targets"]:
         ref_name = target.get("reference_cif")
         if not ref_name:
             continue
-        ref_path = REFS_DIR / ref_name
+        ref_path = refs_dir / ref_name
         if not ref_path.is_file():
             raise RuntimeError(f"Missing extracted reference CIF: {ref_path}")
         expected_sha = target.get("reference_sha256")
@@ -97,69 +268,98 @@ def _extract_refs(manifest: dict[str, Any]) -> dict[str, Path]:
     return refs
 
 
-OF3_VENV = CONTENT / "of3_venv"
-OF3_BIN = "run_openfold"
-OF3_PYTHON = sys.executable
-
-
-def _install_openfold3(pkg_spec: str) -> dict[str, str]:
-    global OF3_BIN, OF3_PYTHON
-    run_cmd([sys.executable, "-m", "pip", "install", "-q", "biopython", "uv"])
-    cp = run_cmd([sys.executable, "-m", "pip", "install", "-q", pkg_spec], check=False)
+def _install_openfold3(pkg_spec: str) -> Of3Runtime:
+    run_cmd([sys.executable, "-m", "pip", "install", "-q", BIOPYTHON_PIN, UV_PIN], timeout=300)
+    cp = run_cmd([sys.executable, "-m", "pip", "install", "-q", pkg_spec], check=False, timeout=900)
     if cp.returncode == 0:
-        OF3_BIN = "run_openfold"
-        OF3_PYTHON = sys.executable
+        of3_python = sys.executable
+        of3_bin = _resolve_venv_bin(of3_python, "run_openfold")
     else:
         log(f"Native pip install of {pkg_spec} failed on Python {platform.python_version()}; falling back to uv Python 3.12 venv...")
         log("Native pip stderr tail:\n" + cp.stderr[-1500:])
-        run_cmd(["uv", "venv", "--python", "3.12", str(OF3_VENV)])
-        OF3_PYTHON = str(OF3_VENV / "bin" / "python")
-        OF3_BIN = str(OF3_VENV / "bin" / "run_openfold")
-        run_cmd(["uv", "pip", "install", "--python", OF3_PYTHON, pkg_spec, "biopython"])
+        run_cmd(["uv", "venv", "--python", "3.12", str(OF3_VENV)], timeout=180)
+        of3_python = str(OF3_VENV / "bin" / "python")
+        of3_bin = str(OF3_VENV / "bin" / "run_openfold")
+        run_cmd(["uv", "pip", "install", "--python", of3_python, pkg_spec, BIOPYTHON_PIN], timeout=900)
 
-    ver_cp = run_cmd([
-        OF3_PYTHON,
-        "-c",
-        (
-            "import importlib.metadata, json, platform, torch; "
-            "pkgs = ('openfold3', 'torch', 'biopython', 'rdkit', 'biotite', 'numpy'); "
-            "out = {}; "
-            "\nfor p in pkgs:\n"
-            "  try: out[p] = importlib.metadata.version(p)\n"
-            "  except importlib.metadata.PackageNotFoundError: out[p] = 'not_installed'\n"
-            "out['of3_python'] = platform.python_version(); "
-            "out['torch_cuda_available'] = str(torch.cuda.is_available()); "
-            "out['torch_cuda_version'] = str(torch.version.cuda); "
-            "print(json.dumps(out, sort_keys=True))"
-        ),
-    ])
+    ver_cp = run_cmd(
+        [
+            of3_python,
+            "-c",
+            (
+                "import importlib.metadata, json, platform, torch; "
+                "pkgs = ('openfold3', 'torch', 'biopython', 'rdkit', 'biotite', 'numpy'); "
+                "out = {}; "
+                "\nfor p in pkgs:\n"
+                "  try: out[p] = importlib.metadata.version(p)\n"
+                "  except importlib.metadata.PackageNotFoundError: out[p] = 'not_installed'\n"
+                "out['of3_python'] = platform.python_version(); "
+                "out['torch_cuda_available'] = str(torch.cuda.is_available()); "
+                "out['torch_cuda_version'] = str(torch.version.cuda); "
+                "print(json.dumps(out, sort_keys=True))"
+            ),
+        ],
+        timeout=120,
+    )
     versions: dict[str, str] = json.loads(ver_cp.stdout.strip().splitlines()[-1])
     log("Installed openfold3 env packages: " + json.dumps(versions, sort_keys=True))
     if versions.get("torch_cuda_available") != "True":
         raise RuntimeError(f"CUDA not available inside OpenFold3 Python environment: {versions}")
-    return versions
+    return Of3Runtime(bin_path=of3_bin, python_path=of3_python, versions=versions)
 
 
-def _download_and_verify_checkpoint(ckpt_spec: dict[str, Any]) -> tuple[Path, int, str]:
-    PARAMS_DIR.mkdir(parents=True, exist_ok=True)
-    ckpt_path = PARAMS_DIR / ckpt_spec["filename"]
+def _download_and_verify_checkpoint(
+    ckpt_spec: dict[str, Any],
+    *,
+    params_dir: Path = PARAMS_DIR,
+) -> tuple[Path, int, str]:
+    filename = _validate_safe_name(str(ckpt_spec["filename"]), "checkpoint filename")
+    url = str(ckpt_spec["url"])
+    if not url.startswith("https://"):
+        raise RuntimeError(f"Checkpoint URL must use https://: {url!r}")
+    params_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_path = params_dir / filename
     expected_bytes = int(ckpt_spec["expected_bytes"])
     expected_sha256 = str(ckpt_spec["expected_sha256"]).lower()
     if not ckpt_path.is_file() or ckpt_path.stat().st_size != expected_bytes:
-        run_cmd(["curl", "-fSL", ckpt_spec["url"], "-o", str(ckpt_path)])
+        run_cmd(
+            [
+                "curl",
+                "-fSL",
+                "--connect-timeout",
+                "30",
+                "--speed-time",
+                "60",
+                "--speed-limit",
+                "10240",
+                "--retry",
+                "3",
+                "--retry-delay",
+                "5",
+                "-o",
+                str(ckpt_path),
+                "--",
+                url,
+            ],
+            timeout=900,
+        )
     actual_bytes = ckpt_path.stat().st_size
     actual_sha256 = sha256_file(ckpt_path)
     log(f"Checkpoint {ckpt_path.name}: {actual_bytes} B, sha256={actual_sha256}")
-    if actual_bytes != expected_bytes:
-        raise RuntimeError(f"Checkpoint size mismatch: {actual_bytes} != {expected_bytes}")
-    if len(expected_sha256) != 64 or actual_sha256 != expected_sha256:
+    if actual_bytes != expected_bytes or len(expected_sha256) != 64 or actual_sha256 != expected_sha256:
+        try:
+            ckpt_path.unlink(missing_ok=True)
+        except OSError:
+            pass
         raise RuntimeError(
-            f"Checkpoint SHA-256 mismatch before loading pickle-backed weights: {actual_sha256} != {expected_sha256}"
+            f"Checkpoint integrity mismatch before loading pickle-backed weights: "
+            f"bytes={actual_bytes} (expected {expected_bytes}), sha256={actual_sha256} (expected {expected_sha256})"
         )
     return ckpt_path, actual_bytes, actual_sha256
 
 
-def _build_query_entry(target: dict[str, Any], *, ccd_as_list: bool = True) -> dict[str, Any]:
+def _build_query_entry(target: dict[str, Any]) -> dict[str, Any]:
+    """Build pinned OpenFold3 0.5.1 query entry (ccd_codes is list[str])."""
     chains: list[dict[str, Any]] = []
     for ch in target["chains"]:
         mtype = ch["molecule_type"]
@@ -171,33 +371,14 @@ def _build_query_entry(target: dict[str, Any], *, ccd_as_list: bool = True) -> d
             entry["sequence"] = ch["sequence"]
         elif mtype == "ligand":
             if "ccd" in ch:
-                entry["ccd_codes"] = [ch["ccd"]] if ccd_as_list else ch["ccd"]
+                entry["ccd_codes"] = [ch["ccd"]]
             elif "smiles" in ch:
                 entry["smiles"] = ch["smiles"]
         chains.append(entry)
     return {"chains": chains}
 
 
-def _detect_ccd_format() -> bool:
-    """Inspect OpenFold3 query schema inside OF3_PYTHON to verify ccd_codes format."""
-    probe = (
-        "from openfold3.projects.of3_all_atom.config.inference_query_format import InferenceQuerySet\n"
-        "try:\n"
-        "    InferenceQuerySet.model_validate({'queries': {'q': {'chains': [{'molecule_type': 'ligand', 'chain_ids': ['B'], 'ccd_codes': ['ATP']}]}}})\n"
-        "    print('LIST')\n"
-        "except Exception:\n"
-        "    InferenceQuerySet.model_validate({'queries': {'q': {'chains': [{'molecule_type': 'ligand', 'chain_ids': ['B'], 'ccd_codes': 'ATP'}]}}})\n"
-        "    print('STR')\n"
-    )
-    cp = run_cmd([OF3_PYTHON, "-c", probe], check=False)
-    if cp.returncode == 0 and "STR" in cp.stdout.splitlines():
-        log("OpenFold3 schema check: ccd_codes expects str")
-        return False
-    log("OpenFold3 schema check: ccd_codes expects list[str]")
-    return True
-
-
-def _detect_gpu_and_runner_yaml(flags: set[str]) -> tuple[dict[str, Any], Path | None]:
+def _detect_gpu_and_runner_yaml(runtime: Of3Runtime) -> tuple[dict[str, Any], Path | None]:
     """Detect GPU compute capability/VRAM and emit a low_mem runner.yaml on <24 GiB or <sm_80 GPUs."""
     probe = (
         "import json, torch\n"
@@ -205,14 +386,13 @@ def _detect_gpu_and_runner_yaml(flags: set[str]) -> tuple[dict[str, Any], Path |
         "props = torch.cuda.get_device_properties(0)\n"
         "print(json.dumps({'name': props.name, 'cc_major': cap[0], 'cc_minor': cap[1], 'vram_gib': round(props.total_memory / 2**30, 2)}))\n"
     )
-    cp = run_cmd([OF3_PYTHON, "-c", probe])
+    cp = run_cmd([runtime.python_path, "-c", probe], timeout=60)
     gpu = json.loads(cp.stdout.strip().splitlines()[-1])
     log("OpenFold3 GPU probe: " + json.dumps(gpu, sort_keys=True))
     runner_yaml: Path | None = None
-    if (gpu["vram_gib"] < 24.0 or gpu["cc_major"] < 8) and ("--runner-yaml" in flags or "--runner_yaml" in flags):
+    if gpu["vram_gib"] < 24.0 or gpu["cc_major"] < 8:
         WORK_DIR.mkdir(parents=True, exist_ok=True)
         runner_yaml = WORK_DIR / "runner_adaptive.yaml"
-        # Use low_mem preset on <=24 GiB VRAM; use 32-true on pre-Ampere (sm_75 T4 lacks native bf16).
         lines = [
             "pl_trainer_args:",
             "  precision: 32-true",
@@ -226,62 +406,43 @@ def _detect_gpu_and_runner_yaml(flags: set[str]) -> tuple[dict[str, Any], Path |
     return gpu, runner_yaml
 
 
-def _detect_cli_flags() -> set[str]:
-    cp = run_cmd([OF3_BIN, "predict", "--help"], check=False)
-    help_text = cp.stdout + "\n" + cp.stderr
-    flags = set()
-    for token in (
-        "--num-diffusion-samples",
-        "--num_diffusion_samples",
-        "--num-model-seeds",
-        "--num_model_seeds",
-        "--use-msa-server",
-        "--use_msa_server",
-        "--inference-ckpt-path",
-        "--inference_ckpt_path",
-        "--runner-yaml",
-        "--runner_yaml",
-    ):
-        if token in help_text:
-            flags.add(token)
-    log("Detected run_openfold predict flags: " + ", ".join(sorted(flags)))
-    return flags
-
-
 def _predict_cmd(
+    of3_bin: str,
     query_path: Path,
     out_dir: Path,
     ckpt_path: Path,
     *,
     use_msa: bool,
-    flags: set[str],
     runner_yaml: Path | None = None,
 ) -> list[str]:
-    def _pick_flag(kebab: str, snake: str) -> str:
-        return kebab if kebab in flags else (snake if snake in flags else kebab)
-
+    """Build exact pinned OpenFold3 0.5.1 predict CLI command."""
     cmd = [
-        OF3_BIN,
+        of3_bin,
         "predict",
         "--query-json",
         str(query_path),
         "--output-dir",
         str(out_dir),
-        _pick_flag("--inference-ckpt-path", "--inference_ckpt_path"),
+        "--inference-ckpt-path",
         str(ckpt_path),
-        f"{_pick_flag('--use-msa-server', '--use_msa_server')}={'True' if use_msa else 'False'}",
+        f"--use-msa-server={'True' if use_msa else 'False'}",
+        "--num-diffusion-samples=1",
+        "--num-model-seeds=1",
     ]
     if runner_yaml is not None:
-        cmd.extend([_pick_flag("--runner-yaml", "--runner_yaml"), str(runner_yaml)])
-    if "--num-diffusion-samples" in flags or "--num_diffusion_samples" in flags:
-        cmd.append(f"{_pick_flag('--num-diffusion-samples', '--num_diffusion_samples')}=1")
-    if "--num-model-seeds" in flags or "--num_model_seeds" in flags:
-        cmd.append(f"{_pick_flag('--num-model-seeds', '--num_model_seeds')}=1")
+        cmd.extend(["--runner-yaml", str(runner_yaml)])
     return cmd
 
 
 def _path_matches_target(path: Path, tid: str) -> bool:
-    return tid in path.parts or path.stem == tid or path.name.startswith(f"{tid}_") or path.name.startswith(f"{tid}.")
+    if tid in path.parts or path.stem == tid:
+        return True
+    if path.name.startswith(f"{tid}."):
+        return True
+    if path.name.startswith(f"{tid}_"):
+        suffix = path.name[len(tid) + 1:]
+        return suffix.startswith(("model", "seed", "confid", "sample"))
+    return False
 
 
 def _find_target_outputs(base_dir: Path, tid: str) -> tuple[Path | None, Path | None]:
@@ -298,130 +459,154 @@ def _find_target_outputs(base_dir: Path, tid: str) -> tuple[Path | None, Path | 
     return (cifs[0] if cifs else None), (confs[0] if confs else None)
 
 
-def _compute_ligand_rmsd_in_receptor_frame(
+def _evaluate_against_ref(
+    sc: Any,
+    target: dict[str, Any],
     ref_cif: Path,
     pred_cif: Path,
     *,
-    ref_chain: str,
-    pred_chain: str,
-    ligand_ccd: str,
-    min_coverage: float,
-    min_identity: float,
+    bundle_files: list[Path],
 ) -> dict[str, Any]:
-    import numpy as np
-    from Bio.PDB import Superimposer
-    sys.path.insert(0, str(CONTENT))
-    import structure_compare as sc
-
-    _, ref_seq, ref_res, _ = sc._protein_chain(ref_cif, ref_chain, 0)
-    _, pred_seq, pred_res, _ = sc._protein_chain(pred_cif, pred_chain, 0)
-    _, ca_pairs = sc._align_chains(ref_seq, pred_seq, ref_res, pred_res, min_identity, min_coverage)
-    sup = Superimposer()
-    sup.set_atoms([p[2] for p in ca_pairs], [p[3] for p in ca_pairs])
-    rot, tran = sup.rotran
-
-    ref_struct = sc._load_structure(ref_cif)[0]
-    pred_struct = sc._load_structure(pred_cif)[0]
-    ref_ca_center = np.mean([p[2].get_coord() for p in ca_pairs], axis=0)
-
-    def _find_ligands(model, resname_hint: str | None) -> list[tuple[str, Any]]:
-        found = []
-        for ch in model.get_chains():
-            for res in ch.get_residues():
-                if res.id[0] == " " or res.resname.strip() in {"HOH", "WAT"}:
-                    continue
-                if resname_hint is None or res.resname.strip().upper() == resname_hint.upper():
-                    heavy = [a for a in res.get_atoms() if (a.element or "").strip().upper() != "H"]
-                    if len(heavy) >= 5:
-                        found.append((ch.id, res))
-        return found
-
-    ref_ligs = _find_ligands(ref_struct, ligand_ccd)
-    if not ref_ligs:
-        return {"status": "reference_ligand_not_found", "ligand_ccd": ligand_ccd}
-
-    def _res_centroid(res) -> np.ndarray:
-        coords = [a.get_coord() for a in res.get_atoms() if (a.element or "").strip().upper() != "H"]
-        return np.mean(coords, axis=0)
-
-    ref_lig_chain, ref_lig = min(ref_ligs, key=lambda item: float(np.linalg.norm(_res_centroid(item[1]) - ref_ca_center)))
-    pred_ligs = _find_ligands(pred_struct, ligand_ccd) or _find_ligands(pred_struct, None)
-    if not pred_ligs:
-        return {"status": "predicted_ligand_not_found", "ligand_ccd": ligand_ccd}
-    pred_lig_chain, pred_lig = pred_ligs[0]
-
-    ref_atoms = {a.get_name().strip(): a.get_coord() for a in ref_lig.get_atoms() if (a.element or "").strip().upper() != "H"}
-    pred_atoms = {a.get_name().strip(): (a.get_coord() @ rot + tran) for a in pred_lig.get_atoms() if (a.element or "").strip().upper() != "H"}
-
-    common_names = sorted(set(ref_atoms) & set(pred_atoms))
-    name_rmsd = None
-    if len(common_names) >= 5:
-        sq = [float(np.sum((ref_atoms[n] - pred_atoms[n]) ** 2)) for n in common_names]
-        name_rmsd = round(math.sqrt(sum(sq) / len(sq)), 4)
-
-    ref_center = np.mean(list(ref_atoms.values()), axis=0)
-    pred_center = np.mean(list(pred_atoms.values()), axis=0)
-    centroid_dist = round(float(np.linalg.norm(ref_center - pred_center)), 4)
-
-    sym_rmsd = None
-    sym_method = None
-    try:
-        from rdkit import Chem
-        from rdkit.Chem import rdMolAlign
-
-        def _res_to_rdkit_mol(res, transform=False):
-            lines = []
-            for idx, atom in enumerate(
-                [a for a in res.get_atoms() if (a.element or "").strip().upper() != "H"], start=1
-            ):
-                coord = (atom.get_coord() @ rot + tran) if transform else atom.get_coord()
-                elem = (atom.element or "C").strip().rjust(2)
-                aname = atom.get_name().strip()[:4].ljust(4)
-                lines.append(
-                    f"HETATM{idx:5d} {aname} LIG A   1    {coord[0]:8.3f}{coord[1]:8.3f}{coord[2]:8.3f}  1.00  0.00          {elem}\n"
-                )
-            lines.append("END\n")
-            return Chem.MolFromPDBBlock("".join(lines), sanitize=False, removeHs=True, proximityBonding=True)
-
-        m_ref = _res_to_rdkit_mol(ref_lig, transform=False)
-        m_pred = _res_to_rdkit_mol(pred_lig, transform=True)
-        if m_ref is not None and m_pred is not None and m_ref.GetNumAtoms() == m_pred.GetNumAtoms():
-            Chem.SanitizeMol(m_ref, sanitizeOps=Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_PROPERTIES)
-            Chem.SanitizeMol(m_pred, sanitizeOps=Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_PROPERTIES)
-            sym_rmsd = round(float(rdMolAlign.CalcRMS(m_pred, m_ref, maxMatches=10000)), 4)
-            sym_method = "rdkit_proximity_bonding_symmetry_aware_in_place"
-    except Exception:
-        pass
-
-    return {
-        "status": "computed" if (name_rmsd is not None or sym_rmsd is not None) else "centroid_only",
-        "ligand_ccd": ligand_ccd,
-        "reference_ligand_chain": ref_lig_chain,
-        "predicted_ligand_chain": pred_lig_chain,
-        "reference_heavy_atoms": len(ref_atoms),
-        "predicted_heavy_atoms": len(pred_atoms),
-        "matched_atom_names": len(common_names),
-        "atom_name_heavy_rmsd_angstrom": name_rmsd,
-        "symmetry_aware_heavy_rmsd_angstrom": sym_rmsd,
-        "symmetry_method": sym_method,
-        "centroid_distance_angstrom": centroid_dist,
-        "note": "Computed in reference receptor C-alpha frame without ligand alignment; geometric hypothesis check only.",
+    """Run structure_compare.py, alt-partner checks, and receptor-frame ligand RMSD for one prediction."""
+    tid = target["id"]
+    ev = target["eval"]
+    out: dict[str, Any] = {}
+    comp_kwargs: dict[str, Any] = {
+        "reference_chain": ev.get("reference_chain"),
+        "candidate_chain": ev.get("candidate_chain"),
+        "min_identity": ev.get("min_identity", 1.0),
+        "min_coverage": ev.get("min_coverage", 0.9),
     }
+    if ev.get("reference_partner_chain"):
+        comp_kwargs["reference_partner_chain"] = ev["reference_partner_chain"]
+        comp_kwargs["candidate_partner_chain"] = ev["candidate_partner_chain"]
+    try:
+        comp = sc.compare(ref_cif, pred_cif, **comp_kwargs)
+        comp_dst = BUNDLE_DIR / "comparisons" / f"{tid}_vs_{target['pdb_id'].lower()}.json"
+        comp_dst.write_text(json.dumps(comp, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        bundle_files.append(comp_dst)
+        out["structure_compare"] = comp
+        alt_partners = ev.get("alt_partner_chains") or []
+        if alt_partners and ev.get("reference_partner_chain"):
+            alt_reports = {}
+            for alt_ch in alt_partners:
+                try:
+                    alt_comp = sc.compare(
+                        ref_cif,
+                        pred_cif,
+                        reference_chain=ev.get("reference_chain"),
+                        candidate_chain=ev.get("candidate_chain"),
+                        reference_partner_chain=ev["reference_partner_chain"],
+                        candidate_partner_chain=alt_ch,
+                        min_identity=ev.get("min_identity", 1.0),
+                        min_coverage=ev.get("min_coverage", 0.9),
+                    )
+                    alt_reports[f"cand_partner_{alt_ch}"] = {
+                        "pose_ca_rmsd_angstrom": alt_comp["partner"]["pose_ca_rmsd_angstrom"],
+                        "contacts_recovered": alt_comp["partner"]["ca_contacts"]["recovered_count"],
+                        "contacts_reference": alt_comp["partner"]["ca_contacts"]["reference_count"],
+                    }
+                except Exception as alt_exc:  # noqa: BLE001
+                    alt_reports[f"cand_partner_{alt_ch}"] = {"error": str(alt_exc)}
+            out["alt_partner_comparisons"] = alt_reports
+    except Exception as comp_exc:  # noqa: BLE001
+        out["structure_compare_error"] = str(comp_exc)
+
+    if ev.get("ligand_ccd"):
+        try:
+            out["ligand_rmsd"] = sc.compute_ligand_rmsd_in_receptor_frame(
+                ref_cif,
+                pred_cif,
+                reference_chain=ev["reference_chain"],
+                candidate_chain=ev["candidate_chain"],
+                ligand_ccd=ev["ligand_ccd"],
+                min_coverage=ev.get("min_coverage", 0.75),
+                min_identity=ev.get("min_identity", 0.98),
+            )
+        except Exception as lig_exc:  # noqa: BLE001
+            out["ligand_rmsd_error"] = str(lig_exc)
+    return out
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    tmp = path.with_name(f"{path.name}.tmp")
+    tmp.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _flush_checkpoint_bundle(
+    *,
+    summary: dict[str, Any],
+    bundle_files: list[Path],
+    ckpt_path: Path,
+    ckpt_bytes: int,
+    ckpt_sha256: str,
+    manifest: dict[str, Any],
+) -> int:
+    _atomic_write_json(SUMMARY_OUT, summary)
+    summary_in_bundle = BUNDLE_DIR / "of3_wave1_summary.json"
+    shutil.copy2(SUMMARY_OUT, summary_in_bundle)
+
+    file_entries = []
+    seen: set[str] = set()
+    for p in sorted([*bundle_files, summary_in_bundle], key=lambda x: x.relative_to(BUNDLE_DIR).as_posix()):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(BUNDLE_DIR).as_posix()
+        if rel in seen:
+            continue
+        seen.add(rel)
+        file_entries.append({"path": rel, "sha256": sha256_file(p), "bytes": p.stat().st_size})
+    bundle_manifest = {
+        "schema_version": 1,
+        "provider": "google_colab_adc",
+        "model": "openfold3",
+        "openfold3_version": summary["package_versions"].get("openfold3"),
+        "checkpoint": ckpt_path.name,
+        "checkpoint_bytes": ckpt_bytes,
+        "checkpoint_sha256": ckpt_sha256,
+        "created_utc": summary["created_utc"],
+        "runtime_observed": summary["runtime_observed"],
+        "epistemic_boundaries": manifest["epistemic_boundaries"],
+        "files": file_entries,
+    }
+    _atomic_write_json(BUNDLE_DIR / "manifest.json", bundle_manifest)
+
+    tar_tmp = BUNDLE_TAR.with_name(f"{BUNDLE_TAR.name}.tmp")
+    with tarfile.open(tar_tmp, "w:gz") as tf:
+        for item in sorted(BUNDLE_DIR.rglob("*")):
+            if item.is_file():
+                tf.add(item, arcname=item.relative_to(BUNDLE_DIR).as_posix())
+    os.replace(tar_tmp, BUNDLE_TAR)
+    return len(file_entries)
+
+
+def _check_required_uploads() -> None:
+    required = [
+        (MANIFEST_PATH, "studies/colab-wave1-complex-folding-2026-12-27/targets_manifest.json:/content/targets_manifest.json"),
+        (STRUCTURE_COMPARE_PATH, "tools/structure_compare.py:/content/structure_compare.py"),
+        (REFS_TAR, "data/structures/colab-wave1-refs/pdb_refs.tar.gz:/content/pdb_refs.tar.gz"),
+    ]
+    missing = [f"{path} (--upload {spec})" for path, spec in required if not path.is_file()]
+    if missing:
+        raise RuntimeError("Missing required uploaded file(s) under /content/:\n  " + "\n  ".join(missing))
 
 
 def main() -> None:
     t_total = time.monotonic()
+    deadline = t_total + SOFT_DEADLINE_SECONDS
+    _check_required_uploads()
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    _validate_manifest_inputs(manifest)
     refs = _extract_refs(manifest)
 
     ckpt_spec = manifest["openfold3_checkpoint"]
-    versions = _install_openfold3(ckpt_spec["package_spec"])
+    runtime = _install_openfold3(ckpt_spec["package_spec"])
     ckpt_path, ckpt_bytes, ckpt_sha256 = _download_and_verify_checkpoint(ckpt_spec)
-    ccd_as_list = _detect_ccd_format()
-    cli_flags = _detect_cli_flags()
-    gpu_probe, runner_yaml = _detect_gpu_and_runner_yaml(cli_flags)
+    gpu_probe, runner_yaml = _detect_gpu_and_runner_yaml(runtime)
 
-    sys.path.insert(0, str(CONTENT))
+    if str(CONTENT) not in sys.path:
+        sys.path.insert(0, str(CONTENT))
     import structure_compare as sc
 
     WORK_DIR.mkdir(parents=True, exist_ok=True)
@@ -431,10 +616,21 @@ def main() -> None:
     (BUNDLE_DIR / "confidences").mkdir(parents=True, exist_ok=True)
     (BUNDLE_DIR / "comparisons").mkdir(parents=True, exist_ok=True)
 
-    # Batch by MSA mode so OpenFold3 loads the 2.29 GB checkpoint into GPU VRAM only twice.
+    gpu_line = _query_gpu_line()
+    try:
+        outer_biopython = importlib.metadata.version("biopython")
+    except importlib.metadata.PackageNotFoundError:
+        outer_biopython = runtime.versions.get("biopython")
+
     batch_dirs: dict[bool, Path] = {}
     batch_timings: dict[str, float] = {}
+    batch_exit_codes: dict[str, int] = {}
+    checkpoint_files: list[Path] = []
+
     for use_msa in (False, True):
+        if time.monotonic() >= deadline:
+            log(f"Soft deadline reached before batch use_msa={use_msa}; stopping early to preserve outputs.")
+            break
         group = [t for t in manifest["structural_targets"] if bool(t.get("use_msa", True)) is use_msa]
         if not group:
             continue
@@ -444,56 +640,127 @@ def main() -> None:
             shutil.rmtree(b_work)
         b_work.mkdir(parents=True, exist_ok=True)
         qpath = b_work / "query.json"
-        qdoc = {"queries": {t["id"]: _build_query_entry(t, ccd_as_list=ccd_as_list) for t in group}}
+        qdoc = {"queries": {t["id"]: _build_query_entry(t) for t in group}}
         qpath.write_text(json.dumps(qdoc, indent=2) + "\n", encoding="utf-8")
         out_dir = b_work / "out"
         out_dir.mkdir(parents=True, exist_ok=True)
         log(f"=== OpenFold3 batch ({label}): {len(group)} target(s): {[t['id'] for t in group]} ===")
         t0 = time.monotonic()
-        cp = run_cmd(_predict_cmd(qpath, out_dir, ckpt_path, use_msa=use_msa, flags=cli_flags, runner_yaml=runner_yaml), check=False)
+        rem = max(60.0, deadline - time.monotonic())
+        cp = run_cmd(
+            _predict_cmd(runtime.bin_path, qpath, out_dir, ckpt_path, use_msa=use_msa, runner_yaml=runner_yaml),
+            check=False,
+            timeout=rem,
+            stream_progress=True,
+        )
         elapsed = round(time.monotonic() - t0, 2)
         batch_timings[label] = elapsed
+        batch_exit_codes[label] = cp.returncode
         log(f"Batch {label} finished in {elapsed}s (rc={cp.returncode})")
         if cp.returncode != 0:
             log("Batch stderr tail:\n" + cp.stderr[-2500:])
-            if runner_yaml is not None and "preset" in (cp.stderr + cp.stdout).lower():
-                log("Retrying batch without custom runner_yaml in case preset syntax changed...")
+            combined_low = (cp.stderr + cp.stdout).lower()
+            if runner_yaml is not None and ("invalid preset" in combined_low or "validationerror" in combined_low):
+                log("Disabling custom runner_yaml and retrying this batch once with default runner...")
                 runner_yaml = None
-                cp = run_cmd(_predict_cmd(qpath, out_dir, ckpt_path, use_msa=use_msa, flags=cli_flags), check=False)
-                batch_timings[f"{label}_retry_default_runner"] = round(time.monotonic() - t0, 2)
+                shutil.rmtree(out_dir)
+                out_dir.mkdir(parents=True, exist_ok=True)
+                t_retry = time.monotonic()
+                cp = run_cmd(
+                    _predict_cmd(runtime.bin_path, qpath, out_dir, ckpt_path, use_msa=use_msa, runner_yaml=None),
+                    check=False,
+                    timeout=max(60.0, deadline - time.monotonic()),
+                    stream_progress=True,
+                )
+                batch_timings[f"{label}_retry_default_runner"] = round(time.monotonic() - t_retry, 2)
+                batch_exit_codes[f"{label}_retry_default_runner"] = cp.returncode
+                if cp.returncode != 0:
+                    log("Default-runner retry stderr tail:\n" + cp.stderr[-2500:])
         batch_dirs[use_msa] = out_dir
+        # Accumulate stage outputs across batches so manifest.json retains earlier batches on mid-run timeout.
+        for t in group:
+            p_cif, p_conf = _find_target_outputs(out_dir, t["id"])
+            if p_cif is not None:
+                dst = BUNDLE_DIR / "structures" / f"{t['id']}.cif"
+                shutil.copy2(p_cif, dst)
+                checkpoint_files.append(dst)
+            if p_conf is not None:
+                dst = BUNDLE_DIR / "confidences" / f"{t['id']}_confidence.json"
+                shutil.copy2(p_conf, dst)
+                checkpoint_files.append(dst)
+        if checkpoint_files:
+            _flush_checkpoint_bundle(
+                summary={
+                    "schema_version": 1,
+                    "model": "openfold3",
+                    "checkpoint_stage": f"after_batch_{label}",
+                    "package_versions": runtime.versions,
+                    "batch_timings_seconds": dict(batch_timings),
+                    "batch_exit_codes": dict(batch_exit_codes),
+                    "runtime_observed": {
+                        "gpu": gpu_line,
+                        "of3_python": runtime.versions.get("of3_python"),
+                        "adaptive_low_mem": runner_yaml is not None,
+                    },
+                    "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "epistemic_boundaries": manifest["epistemic_boundaries"],
+                    "targets": [],
+                },
+                bundle_files=checkpoint_files,
+                ckpt_path=ckpt_path,
+                ckpt_bytes=ckpt_bytes,
+                ckpt_sha256=ckpt_sha256,
+                manifest=manifest,
+            )
 
     target_results: list[dict[str, Any]] = []
     bundle_files: list[Path] = []
+    consecutive_retry_failures = 0
 
     for target in manifest["structural_targets"]:
         tid = target["id"]
         use_msa = bool(target.get("use_msa", True))
-        out_root = batch_dirs[use_msa]
-        pred_cif_src, conf_src = _find_target_outputs(out_root, tid)
+        out_root = batch_dirs.get(use_msa)
+        pred_cif_src, conf_src = _find_target_outputs(out_root, tid) if out_root is not None else (None, None)
 
-        # Fallback: retry single target individually if batch skipped/failed on it
         fallback_elapsed = None
         fallback_error = None
         if pred_cif_src is None:
-            log(f"Target {tid} missing from batch output; retrying individually...")
-            t_work = WORK_DIR / f"retry_{tid}"
-            if t_work.exists():
-                shutil.rmtree(t_work)
-            t_work.mkdir(parents=True, exist_ok=True)
-            qpath = t_work / "query.json"
-            qpath.write_text(
-                json.dumps({"queries": {tid: _build_query_entry(target, ccd_as_list=ccd_as_list)}}, indent=2) + "\n",
-                encoding="utf-8",
-            )
-            r_out = t_work / "out"
-            r_out.mkdir(parents=True, exist_ok=True)
-            t0 = time.monotonic()
-            cp = run_cmd(_predict_cmd(qpath, r_out, ckpt_path, use_msa=use_msa, flags=cli_flags, runner_yaml=runner_yaml), check=False)
-            fallback_elapsed = round(time.monotonic() - t0, 2)
-            pred_cif_src, conf_src = _find_target_outputs(r_out, tid)
-            if pred_cif_src is None:
-                fallback_error = (cp.stderr or cp.stdout)[-1000:]
+            if time.monotonic() >= deadline:
+                fallback_error = "retry skipped: soft_deadline_reached"
+                log(f"WARN {tid}: {fallback_error}")
+            elif consecutive_retry_failures >= MAX_CONSECUTIVE_RETRY_FAILURES:
+                fallback_error = "retry skipped: retry_failure_cap_reached"
+                log(f"WARN {tid}: {fallback_error}")
+            else:
+                log(f"Target {tid} missing from batch output; retrying individually...")
+                t_work = WORK_DIR / f"retry_{tid}"
+                if t_work.exists():
+                    shutil.rmtree(t_work)
+                t_work.mkdir(parents=True, exist_ok=True)
+                qpath = t_work / "query.json"
+                qpath.write_text(
+                    json.dumps({"queries": {tid: _build_query_entry(target)}}, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                r_out = t_work / "out"
+                r_out.mkdir(parents=True, exist_ok=True)
+                t0 = time.monotonic()
+                cp = run_cmd(
+                    _predict_cmd(runtime.bin_path, qpath, r_out, ckpt_path, use_msa=use_msa, runner_yaml=runner_yaml),
+                    check=False,
+                    timeout=max(60.0, deadline - time.monotonic()),
+                    stream_progress=True,
+                )
+                fallback_elapsed = round(time.monotonic() - t0, 2)
+                pred_cif_src, conf_src = _find_target_outputs(r_out, tid)
+                if pred_cif_src is None:
+                    tail = (cp.stderr or cp.stdout)[-1000:].strip()
+                    fallback_error = f"retry rc={cp.returncode}" + (f": {tail}" if tail else "")
+                    log(f"ERROR {tid} retry failed in {fallback_elapsed}s: {fallback_error[:300]}")
+                    consecutive_retry_failures += 1
+                else:
+                    consecutive_retry_failures = 0
 
         record: dict[str, Any] = {
             "id": tid,
@@ -526,8 +793,9 @@ def main() -> None:
             conf_rel = conf_dst.relative_to(BUNDLE_DIR).as_posix()
             try:
                 conf_data = json.loads(conf_dst.read_text(encoding="utf-8"))
-            except Exception:
-                pass
+            except (OSError, json.JSONDecodeError) as exc:
+                record["confidence_parse_error"] = f"{type(exc).__name__}: {exc}"
+                log(f"WARN {tid}: failed to parse confidence JSON: {exc}")
 
         record.update({
             "status": "ok",
@@ -540,85 +808,33 @@ def main() -> None:
 
         ref_name = target.get("reference_cif")
         if ref_name and ref_name in refs:
-            ev = target["eval"]
-            ref_cif = refs[ref_name]
-            comp_kwargs: dict[str, Any] = {
-                "reference_chain": ev.get("reference_chain"),
-                "candidate_chain": ev.get("candidate_chain"),
-                "min_identity": ev.get("min_identity", 1.0),
-                "min_coverage": ev.get("min_coverage", 0.9),
-            }
-            if ev.get("reference_partner_chain"):
-                comp_kwargs["reference_partner_chain"] = ev["reference_partner_chain"]
-                comp_kwargs["candidate_partner_chain"] = ev["candidate_partner_chain"]
-            try:
-                comp = sc.compare(ref_cif, pred_cif_dst, **comp_kwargs)
-                comp_dst = BUNDLE_DIR / "comparisons" / f"{tid}_vs_{target['pdb_id'].lower()}.json"
-                comp_dst.write_text(json.dumps(comp, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-                bundle_files.append(comp_dst)
-                record["structure_compare"] = comp
-                alt_partners = ev.get("alt_partner_chains") or []
-                if alt_partners and ev.get("reference_partner_chain"):
-                    alt_reports = {}
-                    for alt_ch in alt_partners:
-                        try:
-                            alt_comp = sc.compare(
-                                ref_cif,
-                                pred_cif_dst,
-                                reference_chain=ev.get("reference_chain"),
-                                candidate_chain=ev.get("candidate_chain"),
-                                reference_partner_chain=ev["reference_partner_chain"],
-                                candidate_partner_chain=alt_ch,
-                                min_identity=ev.get("min_identity", 1.0),
-                                min_coverage=ev.get("min_coverage", 0.9),
-                            )
-                            alt_reports[f"cand_partner_{alt_ch}"] = {
-                                "pose_ca_rmsd_angstrom": alt_comp["partner"]["pose_ca_rmsd_angstrom"],
-                                "contacts_recovered": alt_comp["partner"]["ca_contacts"]["recovered_count"],
-                                "contacts_reference": alt_comp["partner"]["ca_contacts"]["reference_count"],
-                            }
-                        except Exception as alt_exc:
-                            alt_reports[f"cand_partner_{alt_ch}"] = {"error": str(alt_exc)}
-                    record["alt_partner_comparisons"] = alt_reports
-            except Exception as comp_exc:
-                record["structure_compare_error"] = str(comp_exc)
+            record.update(
+                _evaluate_against_ref(sc, target, refs[ref_name], pred_cif_dst, bundle_files=bundle_files)
+            )
 
-            if ev.get("ligand_ccd"):
-                try:
-                    record["ligand_rmsd"] = _compute_ligand_rmsd_in_receptor_frame(
-                        ref_cif,
-                        pred_cif_dst,
-                        ref_chain=ev["reference_chain"],
-                        pred_chain=ev["candidate_chain"],
-                        ligand_ccd=ev["ligand_ccd"],
-                        min_coverage=ev.get("min_coverage", 0.75),
-                        min_identity=ev.get("min_identity", 0.98),
-                    )
-                except Exception as lig_exc:
-                    record["ligand_rmsd_error"] = str(lig_exc)
-
+        err_bits = [
+            f"{k}={record[k]}"
+            for k in ("structure_compare_error", "ligand_rmsd_error", "confidence_parse_error")
+            if record.get(k)
+        ]
         log(
             f"EVAL {tid} | ca_rmsd={(record.get('structure_compare') or {}).get('alignment', {}).get('ca_rmsd_angstrom')} | "
             f"partner_rmsd={(record.get('structure_compare') or {}).get('partner', {}).get('pose_ca_rmsd_angstrom')} | "
             f"lig_rmsd={(record.get('ligand_rmsd') or {}).get('atom_name_heavy_rmsd_angstrom')}"
+            + (f" | ERRORS: {'; '.join(err_bits)}" if err_bits else "")
         )
         target_results.append(record)
-
-    gpu_line = subprocess.run(
-        ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-
-    try:
-        outer_biopython = importlib.metadata.version("biopython")
-    except importlib.metadata.PackageNotFoundError:
-        outer_biopython = versions.get("biopython")
 
     summary = {
         "schema_version": 1,
         "model": "openfold3",
-        "package_versions": versions,
+        "num_diffusion_samples": 1,
+        "num_model_seeds": 1,
+        "adaptive_runner_yaml": str(runner_yaml.name) if runner_yaml is not None else None,
+        "adaptive_precision": "32-true" if runner_yaml is not None else "bf16-mixed",
+        "adaptive_low_mem": runner_yaml is not None,
+        "gpu_probe": gpu_probe,
+        "package_versions": runtime.versions,
         "checkpoint": {
             "filename": ckpt_path.name,
             "bytes": ckpt_bytes,
@@ -626,56 +842,41 @@ def main() -> None:
             "verified_against_expected": True,
         },
         "batch_timings_seconds": batch_timings,
+        "batch_exit_codes": batch_exit_codes,
         "runtime_observed": {
             "gpu": gpu_line,
             "python_version": platform.python_version(),
-            "openfold3_version": versions.get("openfold3"),
-            "torch_version": versions.get("torch"),
+            "of3_python": runtime.versions.get("of3_python"),
+            "openfold3_version": runtime.versions.get("openfold3"),
+            "torch_version": runtime.versions.get("torch"),
+            "torch_cuda_version": runtime.versions.get("torch_cuda_version"),
             "biopython_version": outer_biopython,
+            "adaptive_low_mem": runner_yaml is not None,
         },
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total_elapsed_seconds": round(time.monotonic() - t_total, 2),
         "epistemic_boundaries": manifest["epistemic_boundaries"],
         "targets": target_results,
     }
-    SUMMARY_OUT.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    summary_in_bundle = BUNDLE_DIR / "of3_wave1_summary.json"
-    shutil.copy2(SUMMARY_OUT, summary_in_bundle)
-    bundle_files.append(summary_in_bundle)
-
-    # Write structure_compare.py-compatible list-shaped manifest.json (ONLY 'files' key!)
-    file_entries = []
-    seen: set[str] = set()
-    for p in sorted(bundle_files, key=lambda x: x.relative_to(BUNDLE_DIR).as_posix()):
-        rel = p.relative_to(BUNDLE_DIR).as_posix()
-        if rel in seen:
-            continue
-        seen.add(rel)
-        file_entries.append({"path": rel, "sha256": sha256_file(p), "bytes": p.stat().st_size})
-    bundle_manifest = {
-        "schema_version": 1,
-        "provider": "google_colab_adc",
-        "model": "openfold3",
-        "openfold3_version": versions.get("openfold3"),
-        "checkpoint": ckpt_path.name,
-        "checkpoint_bytes": ckpt_bytes,
-        "checkpoint_sha256": ckpt_sha256,
-        "created_utc": summary["created_utc"],
-        "runtime_observed": summary["runtime_observed"],
-        "epistemic_boundaries": manifest["epistemic_boundaries"],
-        "files": file_entries,
-    }
-    (BUNDLE_DIR / "manifest.json").write_text(
-        json.dumps(bundle_manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    n_files = _flush_checkpoint_bundle(
+        summary=summary,
+        bundle_files=bundle_files,
+        ckpt_path=ckpt_path,
+        ckpt_bytes=ckpt_bytes,
+        ckpt_sha256=ckpt_sha256,
+        manifest=manifest,
     )
-
-    with tarfile.open(BUNDLE_TAR, "w:gz") as tf:
-        for item in sorted(BUNDLE_DIR.rglob("*")):
-            if item.is_file():
-                tf.add(item, arcname=item.relative_to(BUNDLE_DIR).as_posix())
-
-    log(f"Bundle written: {BUNDLE_TAR} ({BUNDLE_TAR.stat().st_size} B, {len(file_entries)} hashed files)")
+    log(f"Bundle written: {BUNDLE_TAR} ({BUNDLE_TAR.stat().st_size} B, {n_files} hashed files)")
     print("__COLAB_RUNTIME_OBSERVED__=" + json.dumps(summary["runtime_observed"], sort_keys=True), flush=True)
+
+    failed_targets = [
+        r["id"]
+        for r in target_results
+        if r.get("status") != "ok" or r.get("structure_compare_error") or r.get("ligand_rmsd_error")
+    ]
+    if failed_targets:
+        log(f"Batch completed with failed target(s): {failed_targets}")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

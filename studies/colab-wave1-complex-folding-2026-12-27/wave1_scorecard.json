@@ -278,7 +278,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "bf72535d14d7fff18be06b7ab212b591d2626d563d3db6ce36e38341c3be6e68"
+        "report_manifest_sha256": "e045f35f13b10e9fe24764b8f7ba5f5ebb51bc777f91f58712bc4e13e2e93c51"
       },
       "boltz2_affinity_probability_binary": {
         "direction": "higher",
@@ -390,7 +390,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "f8f22adb45d1a4dad2b4c64c605cf64bd2649e81f74705a89331706a8057f405"
+        "report_manifest_sha256": "ddc953a5db7723396b9396726e2d0918e02c5d00eca89d6c6d4de8a7ff234c89"
       },
       "boltz2_complex_iptm": {
         "direction": "higher",
@@ -502,7 +502,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "3df1ae37564f926aaf38fb98f608d9182a3db06b58c75f2ed2e773669fcf351c"
+        "report_manifest_sha256": "3eabb1e283ea709ccaf34f14e90e11600ea5a2d73619666424180e36f5528fd2"
       }
     },
     "shared_msa_reused": true,
@@ -516,6 +516,7 @@
     "net_wave1_cu_spent": 4.14,
     "sessions": [
       {
+        "allocation_uncertain": null,
         "cu_delta": 0.0,
         "dispatch_status": "succeeded",
         "elapsed_wall_seconds": 25.026,
@@ -536,6 +537,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": null,
         "dispatch_status": "failed",
         "elapsed_wall_seconds": 196.184,
@@ -556,6 +558,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": null,
         "dispatch_status": "failed",
         "elapsed_wall_seconds": 196.363,
@@ -576,6 +579,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": null,
         "dispatch_status": "failed",
         "elapsed_wall_seconds": 193.715,
@@ -596,6 +600,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": null,
         "dispatch_status": "failed",
         "elapsed_wall_seconds": 193.881,
@@ -616,6 +621,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": null,
         "dispatch_status": "failed",
         "elapsed_wall_seconds": 193.745,
@@ -636,6 +642,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": 0.99,
         "dispatch_status": "succeeded",
         "elapsed_wall_seconds": 1798.165,
@@ -656,6 +663,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": 1.48,
         "dispatch_status": "failed",
         "elapsed_wall_seconds": 2721.001,
@@ -676,6 +684,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": 0.51,
         "dispatch_status": "succeeded",
         "elapsed_wall_seconds": 992.913,
@@ -696,6 +705,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": 0.0,
         "dispatch_status": "failed",
         "elapsed_wall_seconds": 130.491,
@@ -716,6 +726,7 @@
         "stop_error": null
       },
       {
+        "allocation_uncertain": null,
         "cu_delta": 0.9,
         "dispatch_status": "succeeded",
         "elapsed_wall_seconds": 1657.846,
@@ -746,7 +757,7 @@
     "framing": "Personal hobby and learning research workbench developed with AI assistance; all structural predictions and Boltz-2 affinity surrogates are exploratory in-silico hypotheses, never measured IC50/Ki/Kd or biological confirmation.",
     "scientific_review": "not_established_by_this_tool"
   },
-  "generated_utc": "2026-12-28T17:46:26Z",
+  "generated_utc": "2026-12-28T19:28:36Z",
   "local_manifest_verification": {
     "boltz2_affinity_bundle": {
       "files_verified": 37,
@@ -854,9 +865,18 @@
   "structural_benchmarks": [
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 1.5461,
+        "complex_plddt": 0.9311,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.0,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 76,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.91,
         "status": "ok",
         "structure_sha256": "90a1adcb657bda176c5234f50469aaccd154e93a46921bd884bb33a3cd35d8ea"
@@ -864,9 +884,19 @@
       "exploratory_no_pdb_reference": false,
       "id": "1ubq_nomsa",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 82.59,
         "ca_rmsd_angstrom": 2.3535,
+        "chain_pair_iptm": {},
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.0,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 76,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.8195,
         "status": "ok",
         "structure_sha256": "a361c530603e5c5ae92cf8e1573b8c0ac8fcd0836e89553e23bf6edfe9f4f41f"
@@ -877,9 +907,18 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 1.3185,
+        "complex_plddt": 0.9352,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.0,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 76,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.9197,
         "status": "ok",
         "structure_sha256": "a8d10de429646946c571f7e7daf161f28a0ef80b16b630b41ccf4d453df64fe9"
@@ -887,9 +926,19 @@
       "exploratory_no_pdb_reference": false,
       "id": "1ubq_msa",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 89.85,
         "ca_rmsd_angstrom": 2.1436,
+        "chain_pair_iptm": {},
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.0,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 76,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.8849,
         "status": "ok",
         "structure_sha256": "234d2bed8f0d07b16c208ea3246608706bf1647b4a9a042814c4b749167ed5d7"
@@ -900,10 +949,15 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 0.9807,
+        "complex_plddt": 0.9094,
         "contacts_recovered": 16,
         "contacts_reference": 28,
         "iptm": 0.8938,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 85,
         "partner_intrinsic_ca_rmsd_angstrom": 2.6305,
         "partner_pose_ca_rmsd_angstrom": 3.6072,
@@ -914,10 +968,18 @@
       "exploratory_no_pdb_reference": false,
       "id": "1ycr_nomsa",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 59.6,
         "ca_rmsd_angstrom": 6.6718,
+        "chain_pair_iptm": {
+          "(A, B)": 0.3672
+        },
         "contacts_recovered": 0,
         "contacts_reference": 28,
         "iptm": 0.3672,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 85,
         "partner_intrinsic_ca_rmsd_angstrom": 2.0324,
         "partner_pose_ca_rmsd_angstrom": 21.0959,
@@ -931,10 +993,15 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 0.7355,
+        "complex_plddt": 0.9295,
         "contacts_recovered": 17,
         "contacts_reference": 28,
         "iptm": 0.9616,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 85,
         "partner_intrinsic_ca_rmsd_angstrom": 2.9537,
         "partner_pose_ca_rmsd_angstrom": 3.9613,
@@ -945,10 +1012,18 @@
       "exploratory_no_pdb_reference": false,
       "id": "1ycr_msa",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 82.28,
         "ca_rmsd_angstrom": 0.7956,
+        "chain_pair_iptm": {
+          "(A, B)": 0.7612
+        },
         "contacts_recovered": 18,
         "contacts_reference": 28,
         "iptm": 0.7612,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 85,
         "partner_intrinsic_ca_rmsd_angstrom": 1.6103,
         "partner_pose_ca_rmsd_angstrom": 4.1511,
@@ -970,9 +1045,13 @@
           }
         },
         "ca_rmsd_angstrom": 0.3763,
+        "complex_plddt": 0.8505,
         "contacts_recovered": 32,
         "contacts_reference": 36,
         "iptm": 0.9357,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 103,
         "partner_intrinsic_ca_rmsd_angstrom": 0.4085,
         "partner_pose_ca_rmsd_angstrom": 0.5255,
@@ -990,10 +1069,22 @@
             "pose_ca_rmsd_angstrom": 0.8354
           }
         },
+        "avg_plddt": 81.97,
         "ca_rmsd_angstrom": 0.3573,
+        "chain_pair_iptm": {
+          "(A, B)": 0.8817,
+          "(A, C)": 0.8455,
+          "(A, D)": 0.8046,
+          "(B, C)": 0.8055,
+          "(B, D)": 0.8444,
+          "(C, D)": 0.5773
+        },
         "contacts_recovered": 0,
         "contacts_reference": 36,
         "iptm": 0.7899,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": 103,
         "partner_intrinsic_ca_rmsd_angstrom": 0.6752,
         "partner_pose_ca_rmsd_angstrom": 49.9581,
@@ -1007,9 +1098,18 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": null,
+        "complex_plddt": 0.6601,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.4004,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": null,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.5182,
         "status": "ok",
         "structure_sha256": "1dfb6f7d16a62da944ee6227aa390a9e9de963db9b08d9dd5caad0fdd0912fec"
@@ -1024,9 +1124,23 @@
       "exploratory_no_pdb_reference": true,
       "id": "usag1_bmp2_exploratory",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 64.1,
         "ca_rmsd_angstrom": null,
+        "chain_pair_iptm": {
+          "(A, B)": 0.8325,
+          "(A, C)": 0.0941,
+          "(B, C)": 0.1114
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.3986,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": null,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.5311,
         "status": "ok",
         "structure_sha256": "7ca3731bdbb9588b7084c8994f6d403ceffe0e378325e91166cc8fe0ea106562"
@@ -1037,9 +1151,18 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": null,
+        "complex_plddt": 0.6308,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.4944,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": null,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.6824,
         "status": "ok",
         "structure_sha256": "d68809647ca7b4bb21ead541258a05932087276c463c60110ac1e29cdcd635c8"
@@ -1054,9 +1177,21 @@
       "exploratory_no_pdb_reference": true,
       "id": "foxo4_p53_exploratory",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 64.33,
         "ca_rmsd_angstrom": null,
+        "chain_pair_iptm": {
+          "(A, B)": 0.1675
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.1675,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
         "matched_ca_atoms": null,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.5814,
         "status": "ok",
         "structure_sha256": "e92faa943ec45a07484bf3377a28f463aa4aeafe8898400d7cac36782f2a35f6"
@@ -1067,12 +1202,18 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 1.2036,
+        "complex_plddt": 0.9374,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9897,
         "ligand_atom_name_rmsd_angstrom": 0.5797,
         "ligand_centroid_distance_angstrom": 0.1713,
         "ligand_symmetry_rmsd_angstrom": 0.5797,
         "matched_ca_atoms": 213,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.9802,
         "status": "ok",
         "structure_sha256": "2b66469776f62154b5440dda430283ea12e488c3f2cd09cd6274925811f8cdf2"
@@ -1080,12 +1221,21 @@
       "exploratory_no_pdb_reference": false,
       "id": "1yet_hsp90_gdm",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 89.24,
         "ca_rmsd_angstrom": 2.2263,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9686
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9686,
         "ligand_atom_name_rmsd_angstrom": 0.5893,
         "ligand_centroid_distance_angstrom": 0.1983,
         "ligand_symmetry_rmsd_angstrom": 0.5893,
         "matched_ca_atoms": 213,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.9179,
         "status": "ok",
         "structure_sha256": "46dd02d4725a2426be3ff44222d2bde78c0aeb44a4f1325d4935ef1b5ff1cdf3"
@@ -1096,12 +1246,18 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 0.524,
+        "complex_plddt": 0.8883,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9858,
         "ligand_atom_name_rmsd_angstrom": 1.1014,
         "ligand_centroid_distance_angstrom": 0.2269,
         "ligand_symmetry_rmsd_angstrom": 0.4282,
         "matched_ca_atoms": 137,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.9118,
         "status": "ok",
         "structure_sha256": "0d5f017f0368ad72efbfc371df9e2cddd41253978e5a74882a34b5f8c3db15f0"
@@ -1109,12 +1265,21 @@
       "exploratory_no_pdb_reference": false,
       "id": "2yxj_bclxl_abt737",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 82.34,
         "ca_rmsd_angstrom": 0.377,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9261
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9261,
         "ligand_atom_name_rmsd_angstrom": 1.7306,
         "ligand_centroid_distance_angstrom": 0.6007,
         "ligand_symmetry_rmsd_angstrom": 1.3471,
         "matched_ca_atoms": 137,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.8686,
         "status": "ok",
         "structure_sha256": "8e9457a48ed22319d548ed8ae83f7cc6d18fb3fa7a5119bc2b25e701af651b2e"
@@ -1125,12 +1290,18 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 1.0486,
+        "complex_plddt": 0.9207,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9903,
         "ligand_atom_name_rmsd_angstrom": 0.9252,
         "ligand_centroid_distance_angstrom": 0.6243,
         "ligand_symmetry_rmsd_angstrom": 0.8004,
         "matched_ca_atoms": 146,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.9367,
         "status": "ok",
         "structure_sha256": "601eebccb1a28810194f8aa4f57f0dda342847eae566dce7a9adb6bb1662a7f5"
@@ -1138,12 +1309,21 @@
       "exploratory_no_pdb_reference": false,
       "id": "3zlr_bclxl_wehi539",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 88.26,
         "ca_rmsd_angstrom": 1.4741,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9485
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9485,
         "ligand_atom_name_rmsd_angstrom": 1.4128,
         "ligand_centroid_distance_angstrom": 0.8477,
         "ligand_symmetry_rmsd_angstrom": 1.1233,
         "matched_ca_atoms": 146,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.8975,
         "status": "ok",
         "structure_sha256": "4796d8d7477b8f9d2d9dc3e677f727cb03d5896fa3207c151d53201e1d58aec3"
@@ -1154,12 +1334,18 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 0.3489,
+        "complex_plddt": 0.923,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9832,
         "ligand_atom_name_rmsd_angstrom": 0.6929,
         "ligand_centroid_distance_angstrom": 0.271,
         "ligand_symmetry_rmsd_angstrom": 0.4872,
         "matched_ca_atoms": 136,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.8924,
         "status": "ok",
         "structure_sha256": "928b584865776a2713693ad4e1ac18e37320fa3bf792e40383aae63345398713"
@@ -1167,12 +1353,21 @@
       "exploratory_no_pdb_reference": false,
       "id": "4qvx_bclxl_a1155463",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 88.49,
         "ca_rmsd_angstrom": 0.5869,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9339
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9339,
         "ligand_atom_name_rmsd_angstrom": 1.6903,
         "ligand_centroid_distance_angstrom": 0.8293,
         "ligand_symmetry_rmsd_angstrom": 1.6662,
         "matched_ca_atoms": 136,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.9265,
         "status": "ok",
         "structure_sha256": "75de0fbd79e7c01b4dbbc2884589cf1b323dbed9359717ceac9ce518b34eb283"
@@ -1183,12 +1378,18 @@
     },
     {
       "boltz2_v221": {
+        "alt_partner_comparisons": null,
         "ca_rmsd_angstrom": 1.5103,
+        "complex_plddt": 0.7755,
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9859,
         "ligand_atom_name_rmsd_angstrom": 1.0248,
         "ligand_centroid_distance_angstrom": 0.486,
         "ligand_symmetry_rmsd_angstrom": 0.9552,
         "matched_ca_atoms": 144,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.9173,
         "status": "ok",
         "structure_sha256": "f46030efda3b383d2db5173dbbd3fc1a6a2b5b06746f9dfdba7aea37b8128d8b"
@@ -1196,12 +1397,21 @@
       "exploratory_no_pdb_reference": false,
       "id": "4qnq_bclxl_navitoclax",
       "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 74.25,
         "ca_rmsd_angstrom": 1.1386,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9141
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
         "iptm": 0.9141,
         "ligand_atom_name_rmsd_angstrom": 2.7212,
         "ligand_centroid_distance_angstrom": 0.55,
         "ligand_symmetry_rmsd_angstrom": 2.4684,
         "matched_ca_atoms": 144,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
         "ptm": 0.7165,
         "status": "ok",
         "structure_sha256": "79bb84c79501c0fcefa9983cb5e69ef438cfea688e13b57a6a6caea0fff50a4c"

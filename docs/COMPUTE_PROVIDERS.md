@@ -24,7 +24,7 @@ proof that inference fits.
 | NVIDIA BioNeMo NIM OpenFold3 | NVIDIA hosted API Catalog | **Wired, opt-in CLI** (`regen fold-nvidia`) | `NVIDIA_API_KEY` (`nvapi-...`) | Developer-program trial access; no published per-job price, quota, or production rate | Public protein/RNA/DNA/ligand prototypes | Trial terms; trial inputs/outputs may be recorded; explicit MSA required; fixed endpoint, one POST, no auto-retry |
 | NVIDIA BioNeMo NIM Boltz-2 | NVIDIA hosted API Catalog | **Wired, opt-in CLI** (`regen boltz2`) | `NVIDIA_API_KEY` (`nvapi-...`) | Same trial uncertainty | One protein plus zero/one ligand; optional affinity surrogate | Strict subset; predicted affinity is not measured IC50/Ki/Kd; one POST, no auto-retry |
 | JapanFold / OMTX | Vendor hosted APIs | **Wired, opt-in CLI** (`regen fold-japanfold`; `regen omtx` for custom opt-in hub/virtual-cell wrapper) | `JAPANFOLD_API_KEY` (`jf_live_`/`jf_test_`) or `OMTX_API_KEY` (`omtx_...`) + `OMTX_ENDPOINT_URL` | JapanFold: $100 starter credit, $0.26/processor-hour. OMTX: dated $1.50/OpenFold3-job snapshot | JapanFold for protein/RNA/DNA (no ligands); OMTX as priced alternative/watch | JapanFold 1664-residue live limit and 30-day job retention; OMTX price is account-specific and must be rechecked; external MSA data flow |
-| Google Colab | Browser Colab VM or headless `colab --auth adc` (`COLAB_CLI_PUBLIC_API=0`) | **Opt-in CLI wrapper** (`tools/colab_dispatch.py`) + manual notebook (`notebooks/openfold3-colab.ipynb`); omitted from `.mcp.json`, `tools/regen_mcp.py`, and Research Desk | Google ADC (`colab --auth adc`) or browser Google account; no repo secret | Metered compute units (check `colab --auth adc usage` before/after each run); single active GPU runtime across the shared workspace pool | Open-weight A100 80 GB complex folding (`OpenFold3 >=0.5.0`, `Boltz-2`) and interactive notebook overflow | Single-active-GPU pool contention; ephemeral VM disk; `<= 45 min` checkpointed batches; never call `stop --all`; kernel dies = files lost unless downloaded |
+| Google Colab | Browser Colab VM or headless `colab --auth adc` (`COLAB_CLI_PUBLIC_API=0`) | **Opt-in CLI wrapper** (`tools/colab_dispatch.py`) + manual notebook (`notebooks/openfold3-colab.ipynb`); omitted from `.mcp.json`, `tools/regen_mcp.py`, and Research Desk | Google ADC (`colab --auth adc`) or browser Google account; no repo secret | Metered compute units (check `python3 tools/colab_dispatch.py preflight` or `COLAB_CLI_PUBLIC_API=0 colab --auth adc usage` before/after each run); single active GPU runtime across the shared workspace pool | Open-weight A100 80 GB complex folding (`OpenFold3 >=0.5.0`, `Boltz-2`) and interactive notebook overflow | Single-active-GPU pool contention; ephemeral VM disk; `<= 45 min` checkpointed batches; never call `stop --all`; kernel dies = files lost unless downloaded |
 | Modal | Serverless GPU/CPU containers | **Documented only** | Modal account and token ID/secret (`ak-...` / `as-...`); deploy an app | Starter includes $30/month free credits, then pay-per-second | Self-hosted NIM/OpenFold3, reproducible batch jobs, provider independence | You own image, startup time, model download, storage, and NIM licensing; billed application load and default 60 s retention; no repo integration |
 | Tamarind Bio | Vendor hosted web/API | **Documented only** | Account | Free tier advertises 10 jobs/month; API on non-public Premium plan | Manual large Boltz/AF3-class trials | Not a priced automated route in this checkout |
 
@@ -117,13 +117,27 @@ use it:
    in the browser.
 
 ```bash
-# 0 CU preflight check (verify no other repo holds the single shared GPU slot)
+# Run from a host/workspace shell where `colab` (PATH, ~/.local/bin/colab, or --colab-bin)
+# and Google ADC credentials exist — NOT inside the unauthenticated workbench/mcp containers.
+
+# 0 CU preflight check (exits 0 when clear, 3 when another GPU session/assignment is active)
 python3 tools/colab_dispatch.py preflight
 
-# 0 CU dry-run validation (checks upload allowlist, secret scan, writes planned receipt)
-python3 tools/colab_dispatch.py run -s regen-smoke --gpu T4 --script studies/.../smoke.py \
+# 0 CU dry-run validation (checks upload allowlist, secret scan, writes dispatch_receipt.json to a fresh --out)
+python3 tools/colab_dispatch.py run -s regen-smoke --gpu T4 \
+  --script studies/colab-wave1-complex-folding-2026-12-27/smoke_t4.py \
+  --download /content/t4_smoke_result.json:t4_smoke_result.json \
   --out data/structures/colab-smoke-dry --dry-run
+
+# Verify a downloaded list-shaped manifest.json (emitted on live runs with >=1 successful --download)
+python3 tools/colab_dispatch.py verify-manifest data/structures/colab-wave1-t4-smoke/manifest.json
 ```
+
+Each invocation requires a fresh `--out` subdirectory under gitignored `data/`
+(or `$REGEN_DATA`); `dispatch_receipt.json` is always written there (and live
+runs also write a pointer receipt under `$REGEN_DATA/provenance/`), while
+`manifest.json` is emitted on live runs that successfully download at least one
+file (skipped on `--dry-run` or `--no-manifest`).
 
 The Colab VM is **ephemeral and kernel-local**. It does not see `data/`, `.env`,
 this repo, or any host credential. Upload only **public PDB/UniProt sequences,
@@ -137,7 +151,8 @@ receipts before stopping the session.
 observed burn rates vary by accelerator shape (for example, T4 High-RAM around
 `~2.17 CU/hr` in workspace snapshots, while A100 80 GB and H100 burn faster;
 prefer A100 80 GB over H100 unless 80 GB A100 throughput is demonstrably
-insufficient). Always inspect `colab --auth adc usage` before and after each
+insufficient). Always inspect `python3 tools/colab_dispatch.py preflight` (or
+`COLAB_CLI_PUBLIC_API=0 colab --auth adc usage`) before and after each
 batch, set an explicit per-wave CU ceiling, keep batches `<= 45 min`, and omit
 `--high-mem` on `L4` (single-shape runtime). In the 2026-12-28 Wave 1 study
 ([studies/colab-wave1-complex-folding-2026-12-27/README.md](../studies/colab-wave1-complex-folding-2026-12-27/README.md)),
