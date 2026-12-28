@@ -278,7 +278,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "e045f35f13b10e9fe24764b8f7ba5f5ebb51bc777f91f58712bc4e13e2e93c51"
+        "report_manifest_sha256": "12234be696ad6718d32fb9301c18a9a6861cec94373290af00bb857d33c6cf25"
       },
       "boltz2_affinity_probability_binary": {
         "direction": "higher",
@@ -390,7 +390,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "ddc953a5db7723396b9396726e2d0918e02c5d00eca89d6c6d4de8a7ff234c89"
+        "report_manifest_sha256": "a4126686c61a163efdb3f1facef36fa44080a5e528c33b155d698340afb2644d"
       },
       "boltz2_complex_iptm": {
         "direction": "higher",
@@ -502,7 +502,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "3eabb1e283ea709ccaf34f14e90e11600ea5a2d73619666424180e36f5528fd2"
+        "report_manifest_sha256": "ec0536ebaffe1f44ea9213489550ebfb4e0ceadb464c8dd6e92a18b16e4af3b9"
       }
     },
     "shared_msa_reused": true,
@@ -757,7 +757,7 @@
     "framing": "Personal hobby and learning research workbench developed with AI assistance; all structural predictions and Boltz-2 affinity surrogates are exploratory in-silico hypotheses, never measured IC50/Ki/Kd or biological confirmation.",
     "scientific_review": "not_established_by_this_tool"
   },
-  "generated_utc": "2026-12-28T19:28:36Z",
+  "generated_utc": "2026-12-28T21:17:50Z",
   "local_manifest_verification": {
     "boltz2_affinity_bundle": {
       "files_verified": 37,

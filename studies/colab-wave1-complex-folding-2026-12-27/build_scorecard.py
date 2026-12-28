@@ -337,9 +337,15 @@ def main(
             continue
         if tid not in manifest_ids or tid not in of3_by_id:
             raise ValueError(f"cross_model_vs_openfold3 references unknown target {tid!r}")
-        ref_sha = (xcomp.get("reference") or {}).get("sha256")
-        expected_sha = of3_by_id[tid].get("structure_sha256")
-        if ref_sha is not None and ref_sha != expected_sha:
+        reference = xcomp.get("reference")
+        ref_sha = reference.get("sha256") if isinstance(reference, dict) else None
+        of3_target = of3_by_id[tid]
+        expected_sha = of3_target.get("structure_sha256") if isinstance(of3_target, dict) else None
+        if not isinstance(expected_sha, str) or not HEX64_RE.fullmatch(expected_sha):
+            raise ValueError(f"Missing or invalid OpenFold3 structure_sha256 for {tid!r}")
+        if not isinstance(ref_sha, str) or not HEX64_RE.fullmatch(ref_sha):
+            raise ValueError(f"Missing or invalid cross-model reference SHA-256 for {tid!r}")
+        if ref_sha != expected_sha:
             raise ValueError(
                 f"Cross-model SHA-256 mismatch for {tid}: reference={ref_sha} != of3_wave1_summary={expected_sha}"
             )

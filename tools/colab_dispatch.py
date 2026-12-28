@@ -13,8 +13,9 @@ ResearchDesk. Uses the workspace's headless ``colab --auth adc`` CLI with
 - Named session lifecycle (new -> probe -> upload -> exec --timeout 0 ->
   download -> stop -s <session> -> postflight) with automatic stop retries,
   SIGTERM/SIGINT handling, and hard prohibition on ``stop --all``.
-- Local wall-clock batch cap (<= 45 min), CU balance/delta audit, and standard
-  ``$REGEN_DATA/provenance/`` pointer receipt on live runs.
+- Local wall-clock batch cap (<= 45 min), fail-closed CU balance parsing and
+  postflight budget gate, and standard ``$REGEN_DATA/provenance/`` pointer
+  receipt on live runs.
 - Redacted JSON receipts and ``structure_compare.py``-compatible list-shaped
   ``manifest.json`` verification/generation.
 
@@ -81,6 +82,7 @@ MAX_SESSIONS_RAW_LINES = 50
 MAX_SESSIONS_LINE_CHARS = 240
 SCAN_CHUNK_BYTES = 1 << 20
 SCAN_OVERLAP_CHARS = 512
+NUL_TRANSITION_CARRY_BYTES = SCAN_OVERLAP_CHARS * 2
 SUPPORTED_GPUS = ("T4", "L4", "G4", "A100", "H100", "CPU")
 HIGH_MEM_IGNORED_GPUS = frozenset({"L4"})
 
@@ -565,6 +567,7 @@ def _scan_stream_for_secrets(
     nul_carry = ""
     nul_line_no = 1
     saw_nul_mode = False
+    raw_prefix_tail = b""
     raw_tail = b""
     saw_zip_local = False
     saw_zip_eocd = False
@@ -602,14 +605,22 @@ def _scan_stream_for_secrets(
             label,
             line_no,
         )
-        if saw_nul_mode or b"\x00" in chunk or chunk.startswith((b"\xff\xfe", b"\xfe\xff")):
+        nul_triggered = saw_nul_mode or b"\x00" in chunk or chunk.startswith((b"\xff\xfe", b"\xfe\xff"))
+        if nul_triggered:
+            # On the first NUL/BOM-bearing chunk, include a bounded tail from the preceding
+            # NUL-free data so a NUL-interleaved secret starting just before the boundary is not
+            # truncated to its tail.
+            chunk_for_nul = chunk if saw_nul_mode else raw_prefix_tail + chunk
+            raw_prefix_tail = b""
             saw_nul_mode = True
-            stripped = chunk.replace(b"\x00", b"").decode("utf-8", errors="ignore").lstrip("\ufeff")
+            stripped = chunk_for_nul.replace(b"\x00", b"").decode("utf-8", errors="ignore").lstrip("\ufeff")
             nul_carry, nul_line_no = _scan_text_stream_step(
                 nul_carry + stripped,
                 label,
                 nul_line_no,
             )
+        else:
+            raw_prefix_tail = (raw_prefix_tail + chunk)[-NUL_TRANSITION_CARRY_BYTES:]
     if carry and _chunk_may_contain_secret(carry):
         _scan_line_for_secrets(carry, label, line_no)
     if nul_carry and _chunk_may_contain_secret(nul_carry):
@@ -1548,6 +1559,20 @@ def all_allocated_sessions_stopped_cleanly(sessions: Sequence[dict[str, Any]]) -
     )
 
 
+def _parse_utc_sort_key(raw: Any) -> tuple[int, float, str]:
+    """Parse an ISO-8601 UTC timestamp for chronological sorting, failing safely to string order."""
+    text = str(raw or "")
+    if text:
+        try:
+            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return (0, dt.astimezone(timezone.utc).timestamp(), text)
+        except ValueError:
+            pass
+    return (1, 0.0, text)
+
+
 def audit_receipts(
     receipt_paths: Sequence[Path],
     *,
@@ -1555,9 +1580,9 @@ def audit_receipts(
 ) -> dict[str, Any]:
     """Aggregate CU balance/delta and clean-teardown invariants across saved ``dispatch_receipt.json`` files."""
     sessions: list[dict[str, Any]] = []
-    balances: list[tuple[str, float]] = []
+    balances: list[tuple[tuple[int, float, str], int, int, float]] = []
     missing_receipts: list[str] = []
-    for rpath in receipt_paths:
+    for idx, rpath in enumerate(receipt_paths):
         if not rpath.is_file():
             missing_receipts.append(rpath.parent.name)
             continue
@@ -1566,9 +1591,9 @@ def audit_receipts(
         post = doc.get("postflight") or {}
         post_cu = (post.get("end_usage") or {}).get("balance_cu")
         if pre_cu is not None:
-            balances.append((doc["started_utc"], float(pre_cu)))
+            balances.append((_parse_utc_sort_key(doc.get("started_utc")), 0, idx, float(pre_cu)))
         if post_cu is not None:
-            balances.append((doc["finished_utc"], float(post_cu)))
+            balances.append((_parse_utc_sort_key(doc.get("finished_utc")), 1, idx, float(post_cu)))
         raw_err = doc.get("error") or ""
         raw_stop_err = doc.get("stop_error") or ""
         rec: dict[str, Any] = {
@@ -1593,9 +1618,9 @@ def audit_receipts(
         }
         rec["session_allocated"] = session_was_allocated(rec)
         sessions.append(rec)
-    balances.sort(key=lambda item: item[0])
-    start_pool_cu = balances[0][1] if balances else None
-    end_pool_cu = balances[-1][1] if balances else None
+    balances.sort(key=lambda item: (item[0], item[1], item[2]))
+    start_pool_cu = balances[0][3] if balances else None
+    end_pool_cu = balances[-1][3] if balances else None
     net_cu_spent = round(start_pool_cu - end_pool_cu, 4) if (start_pool_cu is not None and end_pool_cu is not None) else None
     result: dict[str, Any] = {
         "cu_ceiling": cu_ceiling,
@@ -1812,8 +1837,14 @@ def _stop_and_postflight(
                 last_pf_err = f"postflight verification failed {phase}: {_bounded_tail(str(exc), 300)}"
                 notes.append(f"postflight attempt {attempt + 1}/{attempts} failed: {_bounded_tail(str(exc), 240)}")
             else:
-                if pf["sessions_clear"]:
+                if pf["sessions_clear"] and pf["usage"].get("balance_cu") is not None:
                     return pf, None
+                if pf["sessions_clear"]:
+                    last_pf_err = (
+                        f"postflight verification failed {phase}: compute unit balance "
+                        "could not be parsed from `colab usage` output"
+                    )
+                    notes.append(last_pf_err)
             if attempt + 1 < attempts:
                 try:
                     _backoff_sleep(attempt)
@@ -2278,7 +2309,12 @@ def run_managed_session(
             "until empty; never call `stop --all`."
         )
     start_balance = preflight["usage"].get("balance_cu")
-    if start_balance is not None and start_balance <= 0:
+    if start_balance is None:
+        raise ColabDispatchError(
+            "Refusing to allocate Colab GPU: compute unit balance could not be parsed "
+            "from `colab usage` output (fail closed)."
+        )
+    if start_balance <= 0:
         raise ColabDispatchError(
             f"Refusing to allocate Colab GPU: compute unit balance is depleted ({start_balance} CU)."
         )
@@ -2476,7 +2512,11 @@ def run_managed_session(
 
                 prov_target = base_data / "provenance" / f"{time.time_ns()}_colab-dispatch.json"
                 receipt.update({
-                    "dispatch_status": "succeeded" if (run_error is None and stop_error is None) else "failed",
+                    "dispatch_status": (
+                        "succeeded"
+                        if (run_error is None and stop_error is None and budget_exceeded is not True)
+                        else "failed"
+                    ),
                     "error": _bounded_tail(run_error, 1000) if run_error else None,
                     "stop_error": _bounded_tail(stop_error, 1000) if stop_error else None,
                     "finished_utc": finished_utc,
@@ -2539,7 +2579,7 @@ def run_managed_session(
             )
         raise KeyboardInterrupt("; ".join(msg_parts)) from caught_interrupt
 
-    if run_error is not None or stop_error is not None:
+    if run_error is not None or stop_error is not None or budget_exceeded is True:
         _emit_failure_diagnostics()
         parts: list[str] = []
         if run_error is not None:
@@ -2642,7 +2682,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--max-cu-budget",
         type=float,
         default=DEFAULT_MAX_CU_BUDGET,
-        help=f"Post-run CU audit threshold recorded in postflight.budget_exceeded (default: {DEFAULT_MAX_CU_BUDGET})",
+        help=(
+            "Post-run CU ceiling; the dispatch is marked failed (exit 2) if the observed "
+            f"CU delta exceeds it (default: {DEFAULT_MAX_CU_BUDGET})"
+        ),
     )
     run_p.add_argument(
         "--receipt-jsonl",

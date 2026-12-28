@@ -172,7 +172,10 @@ class ColabWave1StudyTests(unittest.TestCase):
                 }
                 if t.get("exploratory_no_pdb_reference"):
                     # Monomer/minimal cross_model dict (no partner key) tests defensive extraction
-                    b2_row["cross_model_vs_openfold3"] = {"alignment": {"ca_rmsd_angstrom": 1.5}}
+                    b2_row["cross_model_vs_openfold3"] = {
+                        "alignment": {"ca_rmsd_angstrom": 1.5},
+                        "reference": {"sha256": cif_sha},
+                    }
                 b2_targets.append(b2_row)
                 if t.get("reference_cif"):
                     of3_evals[tid] = {
@@ -266,6 +269,25 @@ class ColabWave1StudyTests(unittest.TestCase):
 
             b2s_doc["openfold3_pdb_evaluations"]["1ubq_nomsa"]["openfold3_cif_sha256"] = orig_eval_sha
             b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+
+            # Cross-model comparisons require a SHA-256-bearing reference matching the OpenFold3 CIF.
+            xcomp_row = next(r for r in b2s_doc["targets"] if r["id"] == "usag1_bmp2_exploratory")
+            orig_ref = dict(xcomp_row["cross_model_vs_openfold3"]["reference"])
+            xcomp_row["cross_model_vs_openfold3"]["reference"]["sha256"] = "e" * 64
+            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Cross-model SHA-256 mismatch"):
+                bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
+            del xcomp_row["cross_model_vs_openfold3"]["reference"]
+            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Missing or invalid cross-model reference SHA-256"):
+                bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
+            xcomp_row["cross_model_vs_openfold3"]["reference"] = "not-a-reference-object"
+            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Missing or invalid cross-model reference SHA-256"):
+                bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
+            xcomp_row["cross_model_vs_openfold3"]["reference"] = orig_ref
+            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+
             of3_path = struct_root / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json"
             of3_doc = json.loads(of3_path.read_text(encoding="utf-8"))
             of3_doc["targets"][0]["structure_sha256"] = None
@@ -361,6 +383,7 @@ class ColabWave1StudyTests(unittest.TestCase):
                 ("fifo.tar.gz", tarfile.FIFOTYPE, "pipe", ""),
                 ("trav.tar.gz", tarfile.REGTYPE, "../evil.cif", ""),
                 ("bs.tar.gz", tarfile.REGTYPE, "a\\..\\evil.cif", ""),
+                ("colon.tar.gz", tarfile.REGTYPE, "C:evil.cif", ""),
             ]
             for name, mtype, member_name, linkname in cases:
                 tar_path = root / name
@@ -379,6 +402,23 @@ class ColabWave1StudyTests(unittest.TestCase):
                     with self.subTest(mod=mod.__name__, case=name):
                         with self.assertRaises(RuntimeError):
                             mod._safe_extract_tar(tar_path, root / f"out_{name}")
+
+            # Member count and total uncompressed byte limits fail closed without extracting files.
+            capped_tar = root / "capped.tar.gz"
+            with tarfile.open(capped_tar, "w:gz") as tf:
+                for fname, payload in (("a.cif", b"12345"), ("b.cif", b"67890")):
+                    ti = tarfile.TarInfo(fname)
+                    ti.size = len(payload)
+                    tf.addfile(ti, io.BytesIO(payload))
+            for mod in (of3, b2):
+                out_m = root / f"cap_m_{mod.__name__}"
+                with self.assertRaisesRegex(RuntimeError, "member limit"):
+                    mod._safe_extract_tar(capped_tar, out_m, max_members=1)
+                self.assertEqual(list(out_m.iterdir()), [])
+                out_b = root / f"cap_b_{mod.__name__}"
+                with self.assertRaisesRegex(RuntimeError, "byte limit"):
+                    mod._safe_extract_tar(capped_tar, out_b, max_bytes=8)
+                self.assertEqual(list(out_b.iterdir()), [])
 
             # _extract_refs SHA-256 pass and mismatch enforcement
             good_cif = b"data_1ubq\n# valid\n"

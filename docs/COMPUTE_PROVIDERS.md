@@ -154,7 +154,11 @@ prefer A100 80 GB over H100 unless 80 GB A100 throughput is demonstrably
 insufficient). Always inspect `python3 tools/colab_dispatch.py preflight` (or
 `COLAB_CLI_PUBLIC_API=0 colab --auth adc usage`) before and after each
 batch, set an explicit per-wave CU ceiling, keep batches `<= 45 min`, and omit
-`--high-mem` on `L4` (single-shape runtime). In the 2026-12-28 Wave 1 study
+`--high-mem` on `L4` (single-shape runtime). Unparseable CU balances at run
+preflight or postflight fail closed, and a run whose observed postflight CU delta
+exceeds `--max-cu-budget` is marked failed (exit 2) even when the remote script
+exited zero; the budget check can only act after teardown because spend is
+measured from the surrounding usage balance. In the 2026-12-28 Wave 1 study
 ([studies/colab-wave1-complex-folding-2026-12-27/README.md](../studies/colab-wave1-complex-folding-2026-12-27/README.md)),
 `A100`, `H100`, `G4`, and `L4` temporarily returned HTTP 503 capacity errors
 (`0 CU` charged), while `T4 --high-mem` (`15.36 GB VRAM`, `51.0 GiB RAM`,

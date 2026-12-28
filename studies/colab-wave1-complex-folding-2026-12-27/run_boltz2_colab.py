@@ -281,23 +281,50 @@ def run_cmd(
     return cp
 
 
-def _safe_extract_tar(tar_path: Path, dest: Path) -> None:
+MAX_TAR_MEMBERS = 1000
+MAX_TAR_BYTES = 256 * 1024 * 1024
+
+
+def _safe_extract_tar(
+    tar_path: Path,
+    dest: Path,
+    *,
+    max_members: int = MAX_TAR_MEMBERS,
+    max_bytes: int = MAX_TAR_BYTES,
+) -> None:
     dest.mkdir(parents=True, exist_ok=True)
+    dest_root = dest.resolve()
+    validated: list[tarfile.TarInfo] = []
+    total_bytes = 0
     with tarfile.open(tar_path, "r:gz") as tf:
-        for member in tf.getmembers():
+        for member in tf:
+            if len(validated) >= max_members:
+                raise RuntimeError(f"Tar archive {tar_path} exceeds member limit ({max_members})")
             if (
                 member.issym()
                 or member.islnk()
                 or not (member.isfile() or member.isdir())
+                or "\x00" in member.name
                 or "\\" in member.name
+                or ":" in member.name
                 or member.name.startswith("/")
                 or ".." in Path(member.name).parts
             ):
                 raise RuntimeError(f"Unsafe tar member in {tar_path}: {member.name}")
-        if sys.version_info >= (3, 12):
-            tf.extractall(dest, filter="data")
-        else:
-            tf.extractall(dest)
+            if member.size < 0:
+                raise RuntimeError(f"Unsafe negative tar member size in {tar_path}: {member.name}")
+            total_bytes += member.size
+            if total_bytes > max_bytes:
+                raise RuntimeError(f"Tar archive {tar_path} exceeds byte limit ({max_bytes} B)")
+            target_path = (dest_root / member.name).resolve(strict=False)
+            if not target_path.is_relative_to(dest_root):
+                raise RuntimeError(f"Unsafe tar member escape in {tar_path}: {member.name}")
+            validated.append(member)
+        for member in validated:
+            if sys.version_info >= (3, 12):
+                tf.extract(member, dest_root, filter="data")
+            else:
+                tf.extract(member, dest_root)
 
 
 def _extract_refs(manifest: dict[str, Any], *, refs_tar: Path = REFS_TAR, refs_dir: Path = REFS_DIR) -> dict[str, Path]:

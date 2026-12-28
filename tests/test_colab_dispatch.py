@@ -315,6 +315,16 @@ class ColabDispatchSecretAndArchiveScanTests(_ColabDispatchBase):
         with self.assertRaisesRegex(cd.ColabDispatchError, "NVIDIA key"):
             cd.validate_upload_path(utf16_leak, repo_root=self.tmp_root, allowed_roots=self.allowed_roots)
 
+        # A BOM-less NUL-interleaved credential that starts on the final byte of a scan chunk
+        # must not lose its first character when NUL-aware scanning activates on the next chunk.
+        boundary_utf16 = self.tmp_root / "studies" / "boundary_utf16.txt"
+        boundary_utf16.write_bytes(
+            b" " * (128 - 1) + ("nvapi-" + "Q9" * 14).encode("utf-16-le")
+        )
+        with mock.patch.object(cd, "SCAN_CHUNK_BYTES", 128):
+            with self.assertRaisesRegex(cd.ColabDispatchError, "NVIDIA key"):
+                cd.validate_upload_path(boundary_utf16, repo_root=self.tmp_root, allowed_roots=self.allowed_roots)
+
     def test_streaming_chunk_boundary_and_ignore_comment_guard(self) -> None:
         secret = "nvapi-" + "Q9" * 14
         split_file = self.tmp_root / "studies" / "chunk_split.txt"
@@ -633,6 +643,8 @@ class ColabDispatchLifecycleAndTeardownTests(_ColabDispatchBase):
             cd.parse_usage_output("", "quota fail", 1)
         missing_assign = cd.parse_usage_output("Current balance: 50.00 compute units\n", "", 0)
         self.assertIsNone(missing_assign["active_assignments"])
+        missing_balance = cd.parse_usage_output("Active assignments: 0\n", "", 0)
+        self.assertIsNone(missing_balance["balance_cu"])
 
         def unparseable_usage_runner(cmd, *, env, timeout=None):
             if "sessions" in cmd:
@@ -748,6 +760,15 @@ class ColabDispatchLifecycleAndTeardownTests(_ColabDispatchBase):
                 out_name="b3",
                 runner=lambda cmd, **_: _clear_sessions_cp() if "sessions" in cmd else _usage_cp(0.0, 0),
             )
+        calls: list[list[str]] = []
+
+        def missing_balance_runner(cmd, **_) -> subprocess.CompletedProcess[str]:
+            calls.append(list(cmd))
+            return _clear_sessions_cp() if "sessions" in cmd else _cp("Active assignments: 0\n")
+
+        with self.assertRaisesRegex(cd.ColabDispatchError, "compute unit balance could not be parsed"):
+            self._run_session(out_name="b4", runner=missing_balance_runner)
+        self.assertFalse(any("new" in call for call in calls))
 
     def test_colab_new_503_vs_late_discovered_session_vs_timeout_and_upload_fail(self) -> None:
         # 1. Clean 503 failure: does not stop, runs postflight
@@ -966,6 +987,76 @@ class ColabDispatchLifecycleAndTeardownTests(_ColabDispatchBase):
         self.assertEqual(receipt["exec_exit_code"], 124)
         self.assertNotIn(secret_out, json.dumps(receipt))
         self.assertNotIn(secret_err, json.dumps(receipt))
+
+    def test_successful_remote_run_over_budget_is_marked_failed(self) -> None:
+        usage_calls = {"n": 0}
+
+        def runner(cmd, *, env, timeout=None):
+            if "sessions" in cmd:
+                return _clear_sessions_cp()
+            if "usage" in cmd:
+                usage_calls["n"] += 1
+                return _usage_cp(100.0 if usage_calls["n"] == 1 else 94.0, 0)
+            if "new" in cmd:
+                return _cp("created\n")
+            if "exec" in cmd:
+                return _cp("ok\n")
+            if "stop" in cmd:
+                return _cp("stopped\n")
+            return _cp("")
+
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaisesRegex(cd.ColabDispatchError, "BUDGET EXCEEDED"):
+                self._run_session(
+                    name="regen-over-budget",
+                    out_name="success-over-budget",
+                    max_cu_budget=5.0,
+                    quiet=True,
+                    runner=runner,
+                )
+        receipt = json.loads(
+            (self.data_root / "success-over-budget" / "dispatch_receipt.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(receipt["dispatch_status"], "failed")
+        self.assertIsNone(receipt["error"])
+        self.assertIsNone(receipt["stop_error"])
+        self.assertTrue(receipt["postflight"]["sessions_clear_after"])
+        self.assertTrue(receipt["postflight"]["budget_exceeded"])
+
+    def test_unparseable_postflight_balance_fails_closed(self) -> None:
+        usage_calls = {"n": 0}
+
+        def runner(cmd, *, env, timeout=None):
+            if "sessions" in cmd:
+                return _clear_sessions_cp()
+            if "usage" in cmd:
+                usage_calls["n"] += 1
+                if usage_calls["n"] == 1:
+                    return _usage_cp(100.0, 0)
+                return _cp("Active assignments: 0\n")
+            if "new" in cmd:
+                return _cp("created\n")
+            if "exec" in cmd:
+                return _cp("ok\n")
+            if "stop" in cmd:
+                return _cp("stopped\n")
+            return _cp("")
+
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaisesRegex(cd.ColabDispatchError, "compute unit balance could not be parsed"):
+                self._run_session(
+                    name="regen-postflight-no-balance",
+                    out_name="postflight-no-balance",
+                    stop_retries=1,
+                    quiet=True,
+                    runner=runner,
+                )
+        receipt = json.loads(
+            (self.data_root / "postflight-no-balance" / "dispatch_receipt.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(receipt["dispatch_status"], "failed")
+        self.assertIsNone(receipt["postflight"]["cu_delta"])
+        self.assertTrue(receipt["postflight"]["session_stopped"])
 
     def test_keyboard_interrupt_reports_teardown_and_stop_failure_details(self) -> None:
         sess_n = {"n": 0}
@@ -1276,6 +1367,37 @@ class ColabDispatchCliAndAuditTests(_ColabDispatchBase):
         self.assertNotIn(leak, rec["stop_error"])
         self.assertNotIn(str(Path.home()), rec["error_summary"])
         self.assertNotIn(str(Path.home()), rec["stop_error"])
+
+        # Same-second start/finish and mixed ISO-8601 UTC formats sort chronologically with pre before post.
+        r2_dir = self.data_root / "audit-r2"
+        r2_dir.mkdir()
+        r2_path = r2_dir / "dispatch_receipt.json"
+        r2_path.write_text(
+            json.dumps({
+                "session_name": "s2",
+                "requested_gpu": "T4",
+                "high_mem_effective": True,
+                "dispatch_status": "succeeded",
+                "started_utc": "2026-12-28T00:00:00+00:00",
+                "finished_utc": "2026-12-28T00:00:00Z",
+                "elapsed_wall_seconds": 0.4,
+                "error": None,
+                "stop_error": None,
+                "preflight": {"usage": {"balance_cu": 200.0}},
+                "postflight": {
+                    "session_created": True,
+                    "session_stopped": True,
+                    "sessions_clear_after": True,
+                    "cu_delta": 1.25,
+                    "end_usage": {"balance_cu": 198.75},
+                },
+            }),
+            encoding="utf-8",
+        )
+        same_sec = cd.audit_receipts([r2_path], cu_ceiling=10.0)
+        self.assertEqual(same_sec["start_pool_balance_cu"], 200.0)
+        self.assertEqual(same_sec["end_pool_balance_cu"], 198.75)
+        self.assertEqual(same_sec["net_cu_spent"], 1.25)
 
 
 if __name__ == "__main__":
