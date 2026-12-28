@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import math
 import re
@@ -79,12 +80,64 @@ def verify_manifest(manifest_path: Path, candidate: Path) -> dict[str, Any]:
     return {"sha256": sha256_file(manifest), "output_field": fields[0], "outputs_verified": len(checked)}
 
 
+def _inject_default_mmcif_occupancy(text: str) -> str:
+    """Add a default ``_atom_site.occupancy`` (1.00) column in-memory when omitted.
+
+    OpenFold3 >=0.5.0 (biotite >=2.0) writes valid mmCIF files without the
+    optional ``_atom_site.occupancy`` column, which Biopython's ``MMCIFParser``
+    expects. On-disk files and their SHA-256 digests are never modified.
+    """
+    lines = text.splitlines()
+    out: list[str] = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        if line.strip() == "loop_" and i + 1 < n and lines[i + 1].lstrip().startswith("_atom_site."):
+            out.append(line)
+            i += 1
+            headers: list[str] = []
+            while i < n and lines[i].lstrip().startswith("_atom_site."):
+                headers.append(lines[i])
+                i += 1
+            has_occ = any(h.strip() == "_atom_site.occupancy" for h in headers)
+            out.extend(headers)
+            if not has_occ:
+                out.append("_atom_site.occupancy ")
+            while i < n:
+                row = lines[i]
+                stripped = row.strip()
+                if not stripped or stripped.startswith("#") or stripped == "loop_" or stripped.startswith("_") or stripped.startswith("data_"):
+                    break
+                out.append(row if has_occ else f"{row} 1.00")
+                i += 1
+            continue
+        out.append(line)
+        i += 1
+    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
+def _load_structure(path: Path):
+    from Bio.PDB import MMCIFParser, PDBParser
+
+    if path.suffix.lower() in {".cif", ".mmcif"}:
+        parser = MMCIFParser(QUIET=True)
+        try:
+            return parser.get_structure(path.stem, str(path))
+        except KeyError as exc:
+            if "_atom_site.occupancy" not in str(exc):
+                raise
+            patched = _inject_default_mmcif_occupancy(path.read_text(encoding="utf-8"))
+            return parser.get_structure(path.stem, io.StringIO(patched))
+    parser = PDBParser(QUIET=True)
+    return parser.get_structure(path.stem, str(path))
+
+
 def _protein_chain(path: Path, chain_id: str | None, model_index: int):
-    from Bio.PDB import MMCIFParser, PDBParser, is_aa
+    from Bio.PDB import is_aa
     from Bio.SeqUtils import seq1
 
-    parser = MMCIFParser(QUIET=True) if path.suffix.lower() in {".cif", ".mmcif"} else PDBParser(QUIET=True)
-    structure = parser.get_structure(path.stem, str(path))
+    structure = _load_structure(path)
     models = list(structure.get_models())
     if model_index < 0 or model_index >= len(models):
         raise ValueError(f"model index {model_index} is outside the {len(models)} available models")

@@ -191,7 +191,9 @@ interpret co-folded placement as a docking score or measured binding.
 Checked 2026-10-03. The explicit `regen fold-japanfold` and
 `regen fold-nvidia` CLI commands run in a one-off Compose service. Remote model
 inference is not exposed through MCP or the research desk. The consolidated
-route matrix, including Colab and Modal overflow that are **not** wired, is
+route matrix, including the opt-in Colab ADC dispatch route
+(`tools/colab_dispatch.py` and `notebooks/openfold3-colab.ipynb`) and
+documented-only Modal overflow, is
 [docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md).
 
 - **JapanFold (ai& / Tenstorrent):** Its async API lists OpenFold3 and starts

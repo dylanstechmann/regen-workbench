@@ -2,7 +2,11 @@
 
 Notebooks here are **manual, on-demand Colab routes**, not part of the MCP
 server or Research Desk. They exist for the case where a job will not fit the
-16 GB laptop GPU and an interactive A100/H100-class session is the point.
+16 GB laptop GPU and an A100/H100-class session is needed. For scripted
+headless ADC runs (`colab --auth adc`, `COLAB_CLI_PUBLIC_API=0`), use the
+opt-in local CLI wrapper `tools/colab_dispatch.py` instead of pasting commands
+by hand; it remains strictly manual and is never exposed through
+`tools/regen_mcp.py` or Research Desk.
 Read [../docs/COMPUTE_PROVIDERS.md](../docs/COMPUTE_PROVIDERS.md) first.
 
 ## Rules
@@ -23,10 +27,14 @@ Read [../docs/COMPUTE_PROVIDERS.md](../docs/COMPUTE_PROVIDERS.md) first.
 `openfold3-colab.ipynb` is a minimal 1UBQ smoke fold. It:
 
 - refuses to run without a visible GPU;
-- pip-installs `openfold3==0.4.2` and downloads the pinned
-  `of3-ob-2025-06-30-174k.pt` parameters with anonymous S3 access;
+- pip-installs `openfold3==0.5.1` (`>=0.5.0`, matching the OpenBind-0 checkpoint)
+  and downloads the pinned `of3-ob-2025-06-30-174k.pt` parameters over HTTPS
+  with verified byte-size (`2,287,872,989` B) and SHA-256 checks before loading
+  pickle-backed weights;
 - runs one diffusion sample with the MSA server disabled;
-- zips the output and prints its hash for download.
+- writes a `structure_compare.py`-compatible list-shaped `manifest.json`
+  (`files` array) alongside the outputs, zips the archive, and prints its
+  SHA-256 for download.
 
 It is deliberately not a campaign runner. Free T4 sessions may OOM; OpenFold3
 upstream lists 32 GB memory and tests on 40 GB A100s. For protein-ligand work,
