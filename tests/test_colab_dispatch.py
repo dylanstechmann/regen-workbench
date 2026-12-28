@@ -309,11 +309,54 @@ class ColabDispatchSecretAndArchiveScanTests(_ColabDispatchBase):
                 self.assertNotIn(payload[-16:], str(ctx.exception))
                 self.assertIn("[REDACTED:", cd.redact_secrets(payload))
 
+        # Multi-line secret patterns (where \s* crosses a newline) must not evade the
+        # line-oriented fast path. Also ensure a same-line ignore marker cannot suppress
+        # a credential assignment whose match spans lines.
+        bearer_token = "AbCdEf0123456789._-~+/=="
+        multiline_samples = [
+            ("Bearer token", "Authorization:\nBearer " + bearer_token),
+            ("Credential assignment", "DB_PASSWORD\n=\n" + "Pq4-" * 7),
+            ("Credential assignment", "DB_PASSWORD\n=\n" + "Pq4-" * 7 + "  # SECRETS-GUARD-IGNORE"),
+        ]
+        for idx, (expected_rule, payload) in enumerate(multiline_samples):
+            with self.subTest(multiline_rule=expected_rule, idx=idx):
+                f = self.tmp_root / "studies" / f"multiline_leak_{idx}.txt"
+                f.write_text(payload + "\n", encoding="utf-8")
+                with self.assertRaises(cd.ColabDispatchError) as ctx:
+                    cd.validate_upload_path(f, repo_root=self.tmp_root, allowed_roots=self.allowed_roots)
+                self.assertIn(expected_rule, str(ctx.exception))
+                self.assertNotIn(payload[-16:], str(ctx.exception))
+
+        # Split a multi-line Bearer match across the streaming chunk boundary.
+        split_bearer = self.tmp_root / "studies" / "split_bearer.txt"
+        split_bearer.write_bytes(b"x" * 120 + ("\nAuthorization:\nBearer " + bearer_token).encode("ascii"))
+        with mock.patch.object(cd, "SCAN_CHUNK_BYTES", 128):
+            with self.assertRaisesRegex(cd.ColabDispatchError, "Bearer token"):
+                cd.validate_upload_path(split_bearer, repo_root=self.tmp_root, allowed_roots=self.allowed_roots)
+
+        # Same-line SECRETS-GUARD-IGNORE suppression still applies to generic assignments.
+        ignored_generic = self.tmp_root / "studies" / "ignored_generic.py"
+        ignored_generic.write_text(
+            'DB_PASSWORD="' + "Pq4-" * 7 + '"  # SECRETS-GUARD-IGNORE\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            cd.validate_upload_path(ignored_generic, repo_root=self.tmp_root, allowed_roots=self.allowed_roots),
+            ignored_generic.resolve(),
+        )
+
         # Windows PowerShell UTF-16LE / NUL-interleaved credential must also be caught!
         utf16_leak = self.tmp_root / "studies" / "ps_export.txt"
         utf16_leak.write_bytes(("NVIDIA_API_KEY=nvapi-" + "Q9" * 14 + "\n").encode("utf-16-le"))
         with self.assertRaisesRegex(cd.ColabDispatchError, "NVIDIA key"):
             cd.validate_upload_path(utf16_leak, repo_root=self.tmp_root, allowed_roots=self.allowed_roots)
+
+        utf16_multiline = self.tmp_root / "studies" / "ps_multiline.txt"
+        utf16_multiline.write_bytes(
+            ("Authorization:\nBearer " + bearer_token + "\n").encode("utf-16-le")
+        )
+        with self.assertRaisesRegex(cd.ColabDispatchError, "Bearer token"):
+            cd.validate_upload_path(utf16_multiline, repo_root=self.tmp_root, allowed_roots=self.allowed_roots)
 
         # A BOM-less NUL-interleaved credential that starts on the final byte of a scan chunk
         # must not lose its first character when NUL-aware scanning activates on the next chunk.
@@ -810,6 +853,30 @@ class ColabDispatchLifecycleAndTeardownTests(_ColabDispatchBase):
         self.assertTrue(rlate["postflight"]["session_stopped"])
         self.assertTrue(rlate["postflight"]["sessions_clear_after"])
         self.assertTrue(cd.session_was_allocated(rlate["postflight"]))
+
+        # 2b. Nonzero `colab new` with an unparseable session list must still attempt a named stop.
+        weird_sessions = {"n": 0}
+        calls_weird: list[list[str]] = []
+
+        def runner_weird(cmd, *, env, timeout=None):
+            calls_weird.append(list(cmd))
+            if "sessions" in cmd:
+                weird_sessions["n"] += 1
+                if weird_sessions["n"] == 2:
+                    return _cp("unrecognized session-list format (no brackets)\n")
+                return _clear_sessions_cp()
+            if "usage" in cmd:
+                return _usage_cp(100.0, 1 if weird_sessions["n"] == 2 else 0)
+            if "new" in cmd:
+                return _cp("", "ambiguous failure after possible create", 1)
+            return _cp("stopped\n")
+
+        with self.assertRaises(cd.ColabDispatchError):
+            self._run_session(name="regen-weird", out_name="fweird", runner=runner_weird)
+        stop_cmds = [cmd for cmd in calls_weird if len(cmd) > 3 and cmd[3] == "stop"]
+        self.assertTrue(stop_cmds, "expected a named stop attempt when postflight is not clear")
+        self.assertTrue(any("-s" in cmd and "regen-weird" in cmd for cmd in stop_cmds))
+        self.assertFalse(any("--all" in cmd for cmd in calls_weird))
 
         # 3. `colab new` timeout -> allocation_uncertain=True, invokes named stop
         calls_to: list[str] = []

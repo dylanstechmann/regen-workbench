@@ -265,10 +265,19 @@ def run_cmd(
 
 
 def _download_and_verify_boltz_ckpt(spec: dict[str, Any], *, cache_dir: Path = BOLTZ_CACHE) -> dict[str, Any]:
+    filename = _validate_safe_name(str(spec.get("filename", "")), "checkpoint filename")
+    url = str(spec.get("url", ""))
+    if not url.startswith("https://"):
+        raise RuntimeError(f"Checkpoint URL must use https://: {url!r}")
+    raw_bytes = spec.get("expected_bytes")
+    if isinstance(raw_bytes, bool) or not isinstance(raw_bytes, int) or raw_bytes <= 0:
+        raise RuntimeError(f"Checkpoint expected_bytes must be a positive integer: {raw_bytes!r}")
+    expected_bytes = raw_bytes
+    expected_sha256 = str(spec.get("expected_sha256", "")).lower()
+    if not re.fullmatch(r"[0-9a-f]{64}\Z", expected_sha256):
+        raise RuntimeError(f"Checkpoint expected_sha256 must be 64 hex characters: {expected_sha256!r}")
     cache_dir.mkdir(parents=True, exist_ok=True)
-    ckpt_path = cache_dir / spec["filename"]
-    expected_bytes = int(spec["expected_bytes"])
-    expected_sha256 = str(spec["expected_sha256"]).lower()
+    ckpt_path = cache_dir / filename
     if not ckpt_path.is_file() or ckpt_path.stat().st_size != expected_bytes:
         run_cmd(
             [
@@ -287,13 +296,13 @@ def _download_and_verify_boltz_ckpt(spec: dict[str, Any], *, cache_dir: Path = B
                 "-o",
                 str(ckpt_path),
                 "--",
-                spec["url"],
+                url,
             ],
             timeout=900,
         )
     actual_bytes = ckpt_path.stat().st_size
     actual_sha256 = sha256_file(ckpt_path)
-    if actual_bytes != expected_bytes or len(expected_sha256) != 64 or actual_sha256 != expected_sha256:
+    if actual_bytes != expected_bytes or actual_sha256 != expected_sha256:
         try:
             ckpt_path.unlink(missing_ok=True)
         except OSError:

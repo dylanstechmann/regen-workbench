@@ -124,6 +124,37 @@ def _bundle_manifest_targets(struct_root: Path) -> dict[str, Path]:
     }
 
 
+def _summary_copy_targets(struct_root: Path) -> dict[str, tuple[Path, Path]]:
+    """Dispatch-side and uploaded-bundle copies of each Wave 1 JSON summary."""
+    return {
+        "openfold3": (
+            struct_root / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json",
+            struct_root / "colab-wave1-openfold3-t4" / "bundle" / "of3_wave1_summary.json",
+        ),
+        "boltz2_struct": (
+            struct_root / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json",
+            struct_root / "colab-wave1-boltz2-struct" / "bundle" / "boltz2_wave1_summary.json",
+        ),
+        "boltz2_affinity": (
+            struct_root / "colab-wave1-boltz2-affinity-v2" / "boltz2_affinity_summary.json",
+            struct_root / "colab-wave1-boltz2-affinity-v2" / "bundle" / "boltz2_affinity_summary.json",
+        ),
+    }
+
+
+def _manifest_summary_candidates(struct_root: Path) -> dict[str, Path]:
+    """Summary file each dispatch/bundle manifest must explicitly list and verify."""
+    summaries = _summary_copy_targets(struct_root)
+    return {
+        "openfold3_dispatch": summaries["openfold3"][0],
+        "openfold3_bundle": summaries["openfold3"][1],
+        "boltz2_struct_dispatch": summaries["boltz2_struct"][0],
+        "boltz2_struct_bundle": summaries["boltz2_struct"][1],
+        "boltz2_affinity_dispatch": summaries["boltz2_affinity"][0],
+        "boltz2_affinity_bundle": summaries["boltz2_affinity"][1],
+    }
+
+
 def _check_required_inputs(struct_root: Path) -> list[Path]:
     required = [
         struct_root / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json",
@@ -136,15 +167,30 @@ def _check_required_inputs(struct_root: Path) -> list[Path]:
 
 def _verify_all_bundles(struct_root: Path) -> dict[str, Any]:
     bundle_checks: dict[str, Any] = {}
+    summary_candidates = _manifest_summary_candidates(struct_root)
     for name, mpath in _bundle_manifest_targets(struct_root).items():
         # colab_dispatch.verify_structure_manifest delegates directly to structure_compare.verify_manifest.
-        res = cd.verify_structure_manifest(mpath)
+        # Where a manifest belongs to a Wave 1 summary, require the summary to be in the verified output list.
+        res = cd.verify_structure_manifest(mpath, candidate=summary_candidates.get(name))
         bundle_checks[name] = {
             "manifest_sha256": res["manifest_sha256"],
             "files_verified": res["files_verified"],
             "structure_compare_verified": True,
         }
     return bundle_checks
+
+
+def _verify_top_level_summary_copies(struct_root: Path) -> None:
+    """Require dispatch-side summaries to be byte-identical to their manifest-verified bundle copies."""
+    for name, (top_path, bundle_path) in _summary_copy_targets(struct_root).items():
+        if not top_path.is_file() or not bundle_path.is_file():
+            raise ValueError(f"Missing {name} summary copy for consistency verification")
+        top_sha = cd.sha256_file(top_path)
+        bundle_sha = cd.sha256_file(bundle_path)
+        if top_sha != bundle_sha:
+            raise ValueError(
+                f"Summary copy SHA-256 mismatch for {name}: dispatch={top_sha} != bundle={bundle_sha}"
+            )
 
 
 def _audit_receipts(struct_root: Path) -> dict[str, Any]:
@@ -294,11 +340,13 @@ def main(
         return 2
 
     targets_manifest = json.loads((STUDY_DIR / "targets_manifest.json").read_text(encoding="utf-8"))
+
+    # Verify manifest-covered local artifacts before trusting any summary contents.
+    bundle_verification = _verify_all_bundles(eff_struct)
+    _verify_top_level_summary_copies(eff_struct)
     of3_summary = json.loads((eff_struct / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json").read_text(encoding="utf-8"))
     b2_struct = json.loads((eff_struct / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json").read_text(encoding="utf-8"))
     b2_aff = json.loads((eff_struct / "colab-wave1-boltz2-affinity-v2" / "boltz2_affinity_summary.json").read_text(encoding="utf-8"))
-
-    bundle_verification = _verify_all_bundles(eff_struct)
     cu_audit = _audit_receipts(eff_struct)
 
     of3_by_id = {t["id"]: t for t in of3_summary["targets"]}

@@ -172,6 +172,11 @@ def _validate_manifest_inputs(manifest: dict[str, Any]) -> None:
         ref_name = target.get("reference_cif")
         if ref_name is not None:
             _validate_safe_name(str(ref_name), "reference_cif")
+            ref_sha = target.get("reference_sha256")
+            if not isinstance(ref_sha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}\Z", ref_sha):
+                raise RuntimeError(
+                    f"Missing or invalid reference_sha256 for target {target.get('id')!r}: {ref_sha!r}"
+                )
         pdb_id = target.get("pdb_id")
         if pdb_id is not None:
             _validate_safe_name(str(pdb_id), "pdb_id")
@@ -338,18 +343,30 @@ def _extract_refs(manifest: dict[str, Any], *, refs_tar: Path = REFS_TAR, refs_d
         if not ref_path.is_file():
             raise RuntimeError(f"Missing extracted reference CIF: {ref_path}")
         expected_sha = target.get("reference_sha256")
+        if not isinstance(expected_sha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}\Z", expected_sha):
+            raise RuntimeError(f"Missing or invalid reference_sha256 for reference CIF {ref_name}: {expected_sha!r}")
+        expected_sha = expected_sha.lower()
         actual_sha = sha256_file(ref_path)
-        if expected_sha and actual_sha != expected_sha:
+        if actual_sha != expected_sha:
             raise RuntimeError(f"Reference CIF SHA-256 mismatch for {ref_name}: {actual_sha} != {expected_sha}")
         refs[ref_name] = ref_path
     return refs
 
 
 def _download_and_verify_boltz_ckpt(spec: dict[str, Any], *, cache_dir: Path = BOLTZ_CACHE) -> dict[str, Any]:
+    filename = _validate_safe_name(str(spec.get("filename", "")), "checkpoint filename")
+    url = str(spec.get("url", ""))
+    if not url.startswith("https://"):
+        raise RuntimeError(f"Checkpoint URL must use https://: {url!r}")
+    raw_bytes = spec.get("expected_bytes")
+    if isinstance(raw_bytes, bool) or not isinstance(raw_bytes, int) or raw_bytes <= 0:
+        raise RuntimeError(f"Checkpoint expected_bytes must be a positive integer: {raw_bytes!r}")
+    expected_bytes = raw_bytes
+    expected_sha256 = str(spec.get("expected_sha256", "")).lower()
+    if not re.fullmatch(r"[0-9a-f]{64}\Z", expected_sha256):
+        raise RuntimeError(f"Checkpoint expected_sha256 must be 64 hex characters: {expected_sha256!r}")
     cache_dir.mkdir(parents=True, exist_ok=True)
-    ckpt_path = cache_dir / spec["filename"]
-    expected_bytes = int(spec["expected_bytes"])
-    expected_sha256 = str(spec["expected_sha256"]).lower()
+    ckpt_path = cache_dir / filename
     if not ckpt_path.is_file() or ckpt_path.stat().st_size != expected_bytes:
         run_cmd(
             [
@@ -368,13 +385,13 @@ def _download_and_verify_boltz_ckpt(spec: dict[str, Any], *, cache_dir: Path = B
                 "-o",
                 str(ckpt_path),
                 "--",
-                spec["url"],
+                url,
             ],
             timeout=900,
         )
     actual_bytes = ckpt_path.stat().st_size
     actual_sha256 = sha256_file(ckpt_path)
-    if actual_bytes != expected_bytes or len(expected_sha256) != 64 or actual_sha256 != expected_sha256:
+    if actual_bytes != expected_bytes or actual_sha256 != expected_sha256:
         try:
             ckpt_path.unlink(missing_ok=True)
         except OSError:

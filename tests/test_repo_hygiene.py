@@ -58,6 +58,15 @@ class RepositoryHygieneTests(unittest.TestCase):
         self.assertIn("manifest.json", openfold_nb)
         self.assertIn("in_silico_or_synthetic_only", openfold_nb)
         self.assertIn("not_established_by_this_tool", openfold_nb)
+        fold_cells = [
+            cell for cell in json.loads(openfold_nb)["cells"]
+            if cell.get("cell_type") == "code" and "subprocess.Popen(cmd" in "".join(cell.get("source") or [])
+        ]
+        self.assertEqual(len(fold_cells), 1)
+        fold_src = "".join(fold_cells[0]["source"])
+        self.assertIn("hashlib.sha256()", fold_src)
+        self.assertIn("actual_sha256 == EXPECTED_SHA256", fold_src)
+        self.assertLess(fold_src.index("hashlib.sha256()"), fold_src.index("subprocess.Popen(cmd"))
 
     def test_mcp_and_opencode_configs_parse_cleanly(self) -> None:
         for rel in (".mcp.json", "opencode.json"):

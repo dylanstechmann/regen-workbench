@@ -510,14 +510,25 @@ def _check_forbidden_name(name: str, context: str) -> None:
             raise ColabDispatchError(f"sensitive filename pattern blocked in {context}: {name!r}")
 
 
-def _scan_line_for_secrets(line: str, label: str, line_no: int) -> None:
-    ignore_generic = "SECRETS-GUARD-IGNORE" in line
+def _scan_text_block_for_secrets(text: str, label: str, line_no: int) -> None:
+    """Scan a text block without losing secret patterns whose match spans newlines.
+
+    ``SECRETS-GUARD-IGNORE`` still suppresses only a same-line generic credential
+    assignment, matching the historical line-oriented ignore behavior. A multiline
+    credential assignment is never suppressed by an ignore marker.
+    """
     for rule_label, pattern in SECRET_CONTENT_PATTERNS:
-        if ignore_generic and rule_label == "Credential assignment":
-            continue
-        if pattern.search(line):
+        for match in pattern.finditer(text):
+            if rule_label == "Credential assignment" and "\n" not in match.group(0):
+                line_start = text.rfind("\n", 0, match.start()) + 1
+                line_end = text.find("\n", match.start())
+                if line_end == -1:
+                    line_end = len(text)
+                if "SECRETS-GUARD-IGNORE" in text[line_start:line_end]:
+                    continue
+            match_line = line_no + text.count("\n", 0, match.start())
             raise ColabDispatchError(
-                f"blocked upload payload {label}:{line_no} matching secret rule '{rule_label}' (value withheld)"
+                f"blocked upload payload {label}:{match_line} matching secret rule '{rule_label}' (value withheld)"
             )
 
 
@@ -526,24 +537,13 @@ def _scan_text_stream_step(
     label: str,
     line_no: int,
 ) -> tuple[str, int]:
-    has_hit = _chunk_may_contain_secret(text)
-    if "\n" in text:
-        if has_hit:
-            lines = text.split("\n")
-            carry = lines.pop()
-            for line in lines:
-                _scan_line_for_secrets(line, label, line_no)
-                line_no += 1
-        else:
-            line_no += text.count("\n")
-            last_nl = text.rfind("\n")
-            carry = text[last_nl + 1:]
-            if len(carry) > SCAN_OVERLAP_CHARS:
-                carry = carry[-SCAN_OVERLAP_CHARS:]
+    if _chunk_may_contain_secret(text):
+        _scan_text_block_for_secrets(text, label, line_no)
+    if len(text) > SCAN_OVERLAP_CHARS:
+        carry = text[-SCAN_OVERLAP_CHARS:]
+        line_no += text[:len(text) - len(carry)].count("\n")
     else:
-        if has_hit:
-            _scan_line_for_secrets(text, label, line_no)
-        carry = text[-SCAN_OVERLAP_CHARS:] if len(text) > SCAN_OVERLAP_CHARS else text
+        carry = text
     return carry, line_no
 
 
@@ -622,9 +622,9 @@ def _scan_stream_for_secrets(
         else:
             raw_prefix_tail = (raw_prefix_tail + chunk)[-NUL_TRANSITION_CARRY_BYTES:]
     if carry and _chunk_may_contain_secret(carry):
-        _scan_line_for_secrets(carry, label, line_no)
+        _scan_text_block_for_secrets(carry, label, line_no)
     if nul_carry and _chunk_may_contain_secret(nul_carry):
-        _scan_line_for_secrets(nul_carry, label, nul_line_no)
+        _scan_text_block_for_secrets(nul_carry, label, nul_line_no)
     return total
 
 
@@ -1507,10 +1507,14 @@ def write_structure_manifest(
     return manifest_path
 
 
-def verify_structure_manifest(manifest_path: Path) -> dict[str, Any]:
-    """Verify a list-shaped ``manifest.json`` by delegating to ``tools/structure_compare.py``."""
+def verify_structure_manifest(manifest_path: Path, candidate: Path | None = None) -> dict[str, Any]:
+    """Verify a list-shaped ``manifest.json`` by delegating to ``tools/structure_compare.py``.
+
+    When ``candidate`` is given, it must also appear in the manifest's verified output list;
+    this binds a file the caller is about to trust to the manifest hash list.
+    """
     try:
-        result = _structure_compare.verify_manifest(manifest_path, candidate=None)
+        result = _structure_compare.verify_manifest(manifest_path, candidate=candidate)
     except (OSError, ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ColabDispatchError(f"manifest verification failed for {manifest_path}: {exc}") from exc
     return {
@@ -1871,23 +1875,30 @@ def _stop_and_postflight(
         notes.append(pf_err or "teardown aborted by second SIGINT")
         return session_stopped, stop_error, postflight
 
-    # If `colab new` appeared to fail cleanly but the session actually appeared on the server, stop it now!
+    # If `colab new` appeared to fail cleanly but the session actually appeared on the server, stop it now.
+    # Unknown session-list formats also parse as not-clear, so attempt a named stop even if the parser
+    # could not surface ``session`` in active_names. This never falls back to ``stop --all``.
     if postflight is not None and not postflight["sessions_clear"] and not need_stop:
         active_names = postflight["sessions"].get("active_sessions") or []
         if session in active_names:
             notes.append(f"postflight found {session!r} active despite non-zero colab new; stopping named session.")
-            need_stop = True
-            session_stopped, stop_error = _attempt_stop()
+        else:
+            notes.append(
+                f"postflight was not clear after non-zero colab new without naming {session!r}; "
+                "attempting a fail-closed named-session stop."
+            )
+        need_stop = True
+        session_stopped, stop_error = _attempt_stop()
+        if aborted_by_user:
+            notes.append(stop_error or "teardown aborted by second SIGINT")
+            return session_stopped, stop_error, postflight
+        if session_stopped:
+            postflight, recheck_err = _poll_postflight(max(1, stop_retries), stop_was_invoked=True)
+            if recheck_err is not None and stop_error is None:
+                stop_error = recheck_err
             if aborted_by_user:
-                notes.append(stop_error or "teardown aborted by second SIGINT")
+                notes.append(recheck_err or "teardown aborted by second SIGINT")
                 return session_stopped, stop_error, postflight
-            if session_stopped:
-                postflight, recheck_err = _poll_postflight(max(1, stop_retries), stop_was_invoked=True)
-                if recheck_err is not None and stop_error is None:
-                    stop_error = recheck_err
-                if aborted_by_user:
-                    notes.append(recheck_err or "teardown aborted by second SIGINT")
-                    return session_stopped, stop_error, postflight
 
     if postflight is not None and not postflight["sessions_clear"]:
         active_after = postflight["sessions"].get("active_sessions") or [

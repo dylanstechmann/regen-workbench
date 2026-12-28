@@ -11,6 +11,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDY_DIR = ROOT / "studies" / "colab-wave1-complex-folding-2026-12-27"
@@ -103,13 +104,7 @@ class ColabWave1StudyTests(unittest.TestCase):
             data_root = Path(td) / "ext_data"
             struct_root = data_root / "structures"
 
-            def _make_manifest(dir_path: Path, filename: str = "dummy.txt") -> None:
-                dir_path.mkdir(parents=True, exist_ok=True)
-                f = dir_path / filename
-                f.write_text("ok\n", encoding="utf-8")
-                cd.write_structure_manifest(dir_path, [f])
-
-            for rel in (
+            manifest_dirs = (
                 "colab-wave1-t4-smoke",
                 "colab-wave1-openfold3-t4",
                 "colab-wave1-openfold3-t4/bundle",
@@ -117,8 +112,28 @@ class ColabWave1StudyTests(unittest.TestCase):
                 "colab-wave1-boltz2-struct/bundle",
                 "colab-wave1-boltz2-affinity-v2",
                 "colab-wave1-boltz2-affinity-v2/bundle",
-            ):
-                _make_manifest(struct_root / rel)
+            )
+            for rel in manifest_dirs:
+                d = struct_root / rel
+                d.mkdir(parents=True, exist_ok=True)
+                (d / "dummy.txt").write_text("ok\n", encoding="utf-8")
+            cd.write_structure_manifest(
+                struct_root / "colab-wave1-t4-smoke",
+                [struct_root / "colab-wave1-t4-smoke" / "dummy.txt"],
+            )
+
+            def _write_summary_pair(top_path: Path, doc_text: str) -> None:
+                bundle_path = top_path.parent / "bundle" / top_path.name
+                top_path.write_text(doc_text, encoding="utf-8")
+                bundle_path.write_text(doc_text, encoding="utf-8")
+                cd.write_structure_manifest(
+                    top_path.parent,
+                    [top_path.parent / "dummy.txt", top_path],
+                )
+                cd.write_structure_manifest(
+                    bundle_path.parent,
+                    [bundle_path.parent / "dummy.txt", bundle_path],
+                )
 
             # Write one succeeded dispatch receipt so CU audit passes cleanly
             (struct_root / "colab-wave1-openfold3-t4" / "dispatch_receipt.json").write_text(
@@ -187,7 +202,9 @@ class ColabWave1StudyTests(unittest.TestCase):
                         },
                     }
 
-            (struct_root / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json").write_text(
+            of3_path = struct_root / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json"
+            _write_summary_pair(
+                of3_path,
                 json.dumps({
                     "package_versions": {"openfold3": "0.5.1", "of3_python": "3.12.12", "torch": "2.7.0"},
                     "checkpoint": {"filename": "of3.pt", "bytes": 1, "sha256": "a" * 64, "verified_against_expected": True},
@@ -195,12 +212,13 @@ class ColabWave1StudyTests(unittest.TestCase):
                     "batch_timings_seconds": {"nomsa": 10.0, "msa": 20.0},
                     "targets": of3_targets,
                 }),
-                encoding="utf-8",
             )
             comp_dir = struct_root / "colab-wave1-boltz2-struct" / "bundle" / "comparisons"
             comp_dir.mkdir(parents=True, exist_ok=True)
             (comp_dir / "sample.json").write_text(json.dumps({"biopython_version": "1.89"}), encoding="utf-8")
-            (struct_root / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json").write_text(
+            b2s_path = struct_root / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json"
+            _write_summary_pair(
+                b2s_path,
                 json.dumps({
                     "package_versions": {"boltz": "2.2.1", "boltz_python": "3.12.12", "torch": "2.7.0", "biopython": "1.85"},
                     "weights_observed": [{"filename": "boltz2_conf.ckpt", "bytes": 1, "sha256": "1" * 64}],
@@ -209,7 +227,6 @@ class ColabWave1StudyTests(unittest.TestCase):
                     "targets": b2_targets,
                     "openfold3_pdb_evaluations": of3_evals,
                 }),
-                encoding="utf-8",
             )
             panel = targets["bclxl_affinity_panel"]
             panel_rows = []
@@ -224,7 +241,8 @@ class ColabWave1StudyTests(unittest.TestCase):
                     },
                     "confidence": {"iptm": 0.92 if is_active else 0.6},
                 })
-            (struct_root / "colab-wave1-boltz2-affinity-v2" / "boltz2_affinity_summary.json").write_text(
+            _write_summary_pair(
+                struct_root / "colab-wave1-boltz2-affinity-v2" / "boltz2_affinity_summary.json",
                 json.dumps({
                     "weights_observed": [
                         {"filename": "boltz2_conf.ckpt", "bytes": 1, "sha256": "1" * 64},
@@ -239,7 +257,6 @@ class ColabWave1StudyTests(unittest.TestCase):
                         "compounds": panel_rows,
                     },
                 }),
-                encoding="utf-8",
             )
 
             out_scorecard = Path(td) / "out_scorecard.json"
@@ -259,39 +276,60 @@ class ColabWave1StudyTests(unittest.TestCase):
             self.assertTrue(by_id["1ubq_nomsa"]["openfold3_v051"]["occupancy_default_injected"])
 
             # Tampering with openfold3_cif_sha256 or omitting structure_sha256 must fail closed!
-            b2s_path = struct_root / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json"
+            # Mutations update both copies and both manifests so the deeper semantic checks are exercised.
             b2s_doc = json.loads(b2s_path.read_text(encoding="utf-8"))
             orig_eval_sha = b2s_doc["openfold3_pdb_evaluations"]["1ubq_nomsa"]["openfold3_cif_sha256"]
             b2s_doc["openfold3_pdb_evaluations"]["1ubq_nomsa"]["openfold3_cif_sha256"] = "f" * 64
-            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            _write_summary_pair(b2s_path, json.dumps(b2s_doc))
             with self.assertRaisesRegex(ValueError, "Cross-bundle SHA-256 mismatch"):
                 bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
 
             b2s_doc["openfold3_pdb_evaluations"]["1ubq_nomsa"]["openfold3_cif_sha256"] = orig_eval_sha
-            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            _write_summary_pair(b2s_path, json.dumps(b2s_doc))
 
             # Cross-model comparisons require a SHA-256-bearing reference matching the OpenFold3 CIF.
             xcomp_row = next(r for r in b2s_doc["targets"] if r["id"] == "usag1_bmp2_exploratory")
             orig_ref = dict(xcomp_row["cross_model_vs_openfold3"]["reference"])
             xcomp_row["cross_model_vs_openfold3"]["reference"]["sha256"] = "e" * 64
-            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            _write_summary_pair(b2s_path, json.dumps(b2s_doc))
             with self.assertRaisesRegex(ValueError, "Cross-model SHA-256 mismatch"):
                 bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
             del xcomp_row["cross_model_vs_openfold3"]["reference"]
-            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            _write_summary_pair(b2s_path, json.dumps(b2s_doc))
             with self.assertRaisesRegex(ValueError, "Missing or invalid cross-model reference SHA-256"):
                 bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
             xcomp_row["cross_model_vs_openfold3"]["reference"] = "not-a-reference-object"
-            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            _write_summary_pair(b2s_path, json.dumps(b2s_doc))
             with self.assertRaisesRegex(ValueError, "Missing or invalid cross-model reference SHA-256"):
                 bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
             xcomp_row["cross_model_vs_openfold3"]["reference"] = orig_ref
-            b2s_path.write_text(json.dumps(b2s_doc), encoding="utf-8")
+            _write_summary_pair(b2s_path, json.dumps(b2s_doc))
 
-            of3_path = struct_root / "colab-wave1-openfold3-t4" / "of3_wave1_summary.json"
+            # Each manifest must explicitly list the summary it is trusted to authenticate.
+            b2_bundle_path = struct_root / "colab-wave1-boltz2-struct" / "bundle" / "boltz2_wave1_summary.json"
+            cd.write_structure_manifest(
+                b2_bundle_path.parent,
+                [b2_bundle_path.parent / "dummy.txt"],
+            )
+            with self.assertRaisesRegex(cd.ColabDispatchError, "candidate is not listed among the manifest outputs"):
+                bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
+            _write_summary_pair(b2s_path, json.dumps(b2s_doc))
+
+            # Dispatch and bundle summaries must be byte-identical even when each manifest verifies.
+            b2s_alt = json.loads(json.dumps(b2s_doc))
+            b2s_alt["targets"][0]["confidence"]["iptm"] = 0.01
+            b2s_path.write_text(json.dumps(b2s_alt), encoding="utf-8")
+            cd.write_structure_manifest(
+                b2s_path.parent,
+                [b2s_path.parent / "dummy.txt", b2s_path],
+            )
+            with self.assertRaisesRegex(ValueError, "Summary copy SHA-256 mismatch for boltz2_struct"):
+                bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
+            _write_summary_pair(b2s_path, json.dumps(b2s_doc))
+
             of3_doc = json.loads(of3_path.read_text(encoding="utf-8"))
             of3_doc["targets"][0]["structure_sha256"] = None
-            of3_path.write_text(json.dumps(of3_doc), encoding="utf-8")
+            _write_summary_pair(of3_path, json.dumps(of3_doc))
             with self.assertRaisesRegex(ValueError, "Missing or invalid OpenFold3 structure_sha256"):
                 bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
 
@@ -315,6 +353,30 @@ class ColabWave1StudyTests(unittest.TestCase):
             ("bad_pdb", lambda m: m["structural_targets"][0].__setitem__("pdb_id", "../../etc")),
         ):
             with self.subTest(case=label):
+                bad_m = json.loads(json.dumps(manifest))
+                mutator(bad_m)
+                with self.assertRaises(RuntimeError):
+                    of3._validate_manifest_inputs(bad_m)
+
+        for mod in (of3, b2):
+            for label, mutator in (
+                ("missing_ref_sha", lambda m: m["structural_targets"][0].pop("reference_sha256")),
+                ("none_ref_sha", lambda m: m["structural_targets"][0].__setitem__("reference_sha256", None)),
+                ("short_ref_sha", lambda m: m["structural_targets"][0].__setitem__("reference_sha256", "abc123")),
+                ("nonhex_ref_sha", lambda m: m["structural_targets"][0].__setitem__("reference_sha256", "g" * 64)),
+            ):
+                with self.subTest(mod=mod.__name__, case=label):
+                    bad_m = json.loads(json.dumps(manifest))
+                    mutator(bad_m)
+                    with self.assertRaisesRegex(RuntimeError, "Missing or invalid reference_sha256"):
+                        mod._validate_manifest_inputs(bad_m)
+
+        for label, mutator in (
+            ("zero_ckpt_bytes", lambda m: m["openfold3_checkpoint"].__setitem__("expected_bytes", 0)),
+            ("bool_ckpt_bytes", lambda m: m["openfold3_checkpoint"].__setitem__("expected_bytes", True)),
+            ("short_ckpt_sha", lambda m: m["openfold3_checkpoint"].__setitem__("expected_sha256", "abc")),
+        ):
+            with self.subTest(mod="openfold3", case=label):
                 bad_m = json.loads(json.dumps(manifest))
                 mutator(bad_m)
                 with self.assertRaises(RuntimeError):
@@ -435,6 +497,13 @@ class ColabWave1StudyTests(unittest.TestCase):
                 self.assertIn("pdb-1ubq.cif", refs)
                 with self.assertRaisesRegex(RuntimeError, "SHA-256 mismatch"):
                     mod._extract_refs(bad_manifest, refs_tar=refs_tar, refs_dir=root / f"bad_{mod.__name__}")
+                for label, sha_value in (("missing", None), ("short", "abc"), ("nonhex", "g" * 64)):
+                    with self.subTest(mod=mod.__name__, sha_case=label):
+                        tampered = {"structural_targets": [{"reference_cif": "pdb-1ubq.cif"}]}
+                        if sha_value is not None:
+                            tampered["structural_targets"][0]["reference_sha256"] = sha_value
+                        with self.assertRaisesRegex(RuntimeError, "Missing or invalid reference_sha256"):
+                            mod._extract_refs(tampered, refs_tar=refs_tar, refs_dir=root / f"sha_{label}_{mod.__name__}")
 
     def test_runner_checkpoint_verification_and_soft_timeout_handling(self) -> None:
         of3 = _load_study_module("run_openfold3_colab.py")
@@ -477,6 +546,18 @@ class ColabWave1StudyTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     getattr(mod, fn_name)({**spec, "filename": bad_path.name, "expected_bytes": 7}, **{kw: root})
                 self.assertFalse(bad_path.exists(), f"{mod.__name__} must unlink corrupt weights")
+
+                for label, bad_spec in (
+                    ("bad_filename", {**spec, "filename": "../evil.ckpt"}),
+                    ("bad_url", {**spec, "url": "file:///etc/passwd"}),
+                    ("zero_bytes", {**spec, "expected_bytes": 0}),
+                    ("bad_sha", {**spec, "expected_sha256": "abc"}),
+                ):
+                    with self.subTest(mod=mod.__name__, checkpoint_case=label):
+                        with mock.patch.object(mod, "run_cmd") as run_cmd_mock:
+                            with self.assertRaises(RuntimeError):
+                                getattr(mod, fn_name)(bad_spec, **{kw: root})
+                            run_cmd_mock.assert_not_called()
 
         # run_cmd(..., check=False) returns synthetic rc=124 on timeout so partial outputs still flush
         for mod in (of3, b2, b2_aff):
