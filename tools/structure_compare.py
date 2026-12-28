@@ -80,41 +80,147 @@ def verify_manifest(manifest_path: Path, candidate: Path) -> dict[str, Any]:
     return {"sha256": sha256_file(manifest), "output_field": fields[0], "outputs_verified": len(checked)}
 
 
+def _iter_mmcif_tokens(text: str):
+    """Yield ``(value, start, end, quoted)`` tokens from mmCIF/STAR text, skipping comments."""
+    n = len(text)
+    i = 0
+    while i < n:
+        ch = text[i]
+        if ch in " \t\r\n":
+            i += 1
+            continue
+        if ch == ";" and (i == 0 or text[i - 1] == "\n"):
+            start = i
+            nl_pos = text.find("\n;", i + 1)
+            i = n if nl_pos == -1 else nl_pos + 2
+            yield text[start:i], start, i, True
+            continue
+        if ch == "#":
+            nl_pos = text.find("\n", i)
+            i = n if nl_pos == -1 else nl_pos + 1
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            start = i
+            i += 1
+            while i < n:
+                if text[i] == quote and (i + 1 == n or text[i + 1] in " \t\r\n"):
+                    i += 1
+                    break
+                i += 1
+            yield text[start:i], start, i, True
+            continue
+        start = i
+        while i < n and text[i] not in " \t\r\n":
+            i += 1
+        yield text[start:i], start, i, False
+
+
+def _is_mmcif_loop_terminator(value: str, quoted: bool) -> bool:
+    if quoted:
+        return False
+    low = value.lower()
+    return (
+        value.startswith("_")
+        or low in {"loop_", "stop_", "global_"}
+        or low.startswith(("data_", "save_"))
+    )
+
+
+def _line_insert_pos(text: str, offset: int) -> int:
+    nl_pos = text.find("\n", offset)
+    if nl_pos == -1:
+        return len(text)
+    return nl_pos - 1 if (nl_pos > 0 and text[nl_pos - 1] == "\r") else nl_pos
+
+
 def _inject_default_mmcif_occupancy(text: str) -> str:
     """Add a default ``_atom_site.occupancy`` (1.00) column in-memory when omitted.
 
     OpenFold3 >=0.5.0 (biotite >=2.0) writes valid mmCIF files without the
     optional ``_atom_site.occupancy`` column, which Biopython's ``MMCIFParser``
-    expects. On-disk files and their SHA-256 digests are never modified.
+    expects. Uses STAR/mmCIF token boundaries so wrapped multi-line rows,
+    quoted atom names, and inline comments remain intact. On-disk files and
+    their SHA-256 digests are never modified.
     """
-    lines = text.splitlines()
-    out: list[str] = []
+    tokens = list(_iter_mmcif_tokens(text))
+    if not tokens:
+        return text
+
+    nl = "\r\n" if "\r\n" in text else "\n"
+    edits: list[tuple[int, str]] = []
     i = 0
-    n = len(lines)
-    while i < n:
-        line = lines[i]
-        if line.strip() == "loop_" and i + 1 < n and lines[i + 1].lstrip().startswith("_atom_site."):
-            out.append(line)
+    total = len(tokens)
+
+    # Track single-row (non-loop) _atom_site.* key-value pairs per data_ block.
+    kv_has_atom_site = False
+    kv_has_occ = False
+    kv_last_end = 0
+
+    def _flush_kv_block() -> None:
+        nonlocal kv_has_atom_site, kv_has_occ, kv_last_end
+        if kv_has_atom_site and not kv_has_occ:
+            edits.append((_line_insert_pos(text, kv_last_end), f"{nl}_atom_site.occupancy 1.00"))
+        kv_has_atom_site = False
+        kv_has_occ = False
+        kv_last_end = 0
+
+    while i < total:
+        val, _start, _end, quoted = tokens[i]
+        low = val.lower() if not quoted else ""
+
+        if not quoted and low.startswith("data_"):
+            _flush_kv_block()
             i += 1
-            headers: list[str] = []
-            while i < n and lines[i].lstrip().startswith("_atom_site."):
-                headers.append(lines[i])
-                i += 1
-            has_occ = any(h.strip() == "_atom_site.occupancy" for h in headers)
-            out.extend(headers)
-            if not has_occ:
-                out.append("_atom_site.occupancy ")
-            while i < n:
-                row = lines[i]
-                stripped = row.strip()
-                if not stripped or stripped.startswith("#") or stripped == "loop_" or stripped.startswith("_") or stripped.startswith("data_"):
-                    break
-                out.append(row if has_occ else f"{row} 1.00")
-                i += 1
             continue
-        out.append(line)
+
+        if not quoted and low == "loop_":
+            i += 1
+            headers: list[tuple[str, int, int]] = []
+            while i < total and not tokens[i][3] and tokens[i][0].startswith("_"):
+                headers.append((tokens[i][0], tokens[i][1], tokens[i][2]))
+                i += 1
+            is_atom_site = bool(headers) and all(h[0].startswith("_atom_site.") for h in headers)
+            has_occ = any(h[0] == "_atom_site.occupancy" for h in headers)
+            num_cols = len(headers)
+
+            row_ends: list[int] = []
+            data_count = 0
+            while i < total and not _is_mmcif_loop_terminator(tokens[i][0], tokens[i][3]):
+                data_count += 1
+                if is_atom_site and not has_occ and num_cols > 0 and data_count % num_cols == 0:
+                    row_ends.append(tokens[i][2])
+                i += 1
+
+            if is_atom_site and not has_occ and num_cols > 0 and data_count > 0 and data_count % num_cols == 0:
+                edits.append((_line_insert_pos(text, headers[-1][2]), f"{nl}_atom_site.occupancy"))
+                for end_pos in row_ends:
+                    edits.append((end_pos, " 1.00"))
+            continue
+
+        if not quoted and val.startswith("_atom_site.") and i + 1 < total:
+            kv_has_atom_site = True
+            if val == "_atom_site.occupancy":
+                kv_has_occ = True
+            kv_last_end = tokens[i + 1][2]
+            i += 2
+            continue
+
         i += 1
-    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+    _flush_kv_block()
+    if not edits:
+        return text
+
+    edits.sort(key=lambda item: item[0])
+    parts: list[str] = []
+    prev = 0
+    for pos, insertion in edits:
+        parts.append(text[prev:pos])
+        parts.append(insertion)
+        prev = pos
+    parts.append(text[prev:])
+    return "".join(parts)
 
 
 def _load_structure(path: Path):

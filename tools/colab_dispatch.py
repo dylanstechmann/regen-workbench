@@ -24,9 +24,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -35,26 +37,32 @@ import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Sequence
+from typing import Any, BinaryIO, Callable, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_ROOT = REPO_ROOT / "data"
 DEFAULT_ALLOWED_UPLOAD_DIRS = ("studies", "examples", "notebooks", "tools", "data")
-DEFAULT_COLAB_FALLBACK = Path("/home/vscode/.local/bin/colab")
+DEFAULT_COLAB_FALLBACK = Path.home() / ".local" / "bin" / "colab"
 
 SCHEMA_ID = "regen-workbench/colab-dispatch/1"
 SCHEMA_VERSION = 1
 MAX_BATCH_TIMEOUT_MINUTES = 45.0
 DEFAULT_MAX_CU_BUDGET = 80.0
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
-MAX_ARCHIVE_SCAN_BYTES = 20 * 1024 * 1024
+MAX_ARCHIVE_SCAN_BYTES = 50 * 1024 * 1024
+MAX_MANIFEST_BYTES = 1024 * 1024
+MAX_MANIFEST_ENTRY_BYTES = 50 * 1024 * 1024
 MAX_TRANSCRIPT_CHARS = 8000
+SCAN_CHUNK_BYTES = 1 << 20
+SCAN_OVERLAP_CHARS = 512
 SUPPORTED_GPUS = ("T4", "L4", "G4", "A100", "H100", "CPU")
 HIGH_MEM_IGNORED_GPUS = frozenset({"L4"})
+ARCHIVE_SUFFIXES = (".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tar.xz")
 
 SESSION_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,63}\Z")
 HEX64_RE = re.compile(r"^[0-9a-f]{64}\Z")
 REMOTE_PATH_RE = re.compile(r"^/content(?:/[A-Za-z0-9._+-]+)+\Z")
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 # Minimal environment allowlist forwarded to the colab CLI child process.
 # Secret API keys (NVIDIA/JapanFold/OMTX/Modal/NGC/HF/GitHub/etc.) are NEVER forwarded.
@@ -63,6 +71,12 @@ SAFE_SUBPROCESS_ENV_KEYS = (
     "HOME",
     "USER",
     "USERPROFILE",
+    "SYSTEMROOT",
+    "COMSPEC",
+    "TEMP",
+    "TMP",
+    "APPDATA",
+    "LOCALAPPDATA",
     "LANG",
     "LC_ALL",
     "TMPDIR",
@@ -207,9 +221,12 @@ def resolve_colab_bin(explicit: str | None = None) -> str:
     found = shutil.which("colab")
     if found:
         return found
+    fallback = Path.home() / ".local" / "bin" / "colab"
+    if fallback.is_file():
+        return str(fallback)
     if DEFAULT_COLAB_FALLBACK.is_file():
         return str(DEFAULT_COLAB_FALLBACK)
-    raise ColabDispatchError("colab CLI binary not found on PATH or at /home/vscode/.local/bin/colab")
+    raise ColabDispatchError(f"colab CLI binary not found on PATH or at {fallback}")
 
 
 def validate_session_name(name: str) -> str:
@@ -217,7 +234,7 @@ def validate_session_name(name: str) -> str:
         raise ColabDispatchError(
             "session name must be 2-64 ASCII characters matching [A-Za-z0-9][A-Za-z0-9._-]*"
         )
-    if name.lower() in {"all", "--all"} or name.startswith("-"):
+    if name.lower() in {"all", "--all", "colab"} or name.startswith("-"):
         raise ColabDispatchError(f"forbidden session name: {name!r}")
     return name
 
@@ -246,39 +263,114 @@ def _check_forbidden_name(name: str, context: str) -> None:
             raise ColabDispatchError(f"sensitive filename pattern blocked in {context}: {name!r}")
 
 
+def _scan_line_for_secrets(line: str, label: str, line_no: int) -> None:
+    ignore_generic = "SECRETS-GUARD-IGNORE" in line
+    for rule_label, pattern in SECRET_CONTENT_PATTERNS:
+        if ignore_generic and rule_label == "Credential assignment":
+            continue
+        if pattern.search(line):
+            raise ColabDispatchError(
+                f"blocked upload payload {label}:{line_no} matching secret rule '{rule_label}' (value withheld)"
+            )
+
+
 def scan_bytes_for_secrets(data: bytes, label: str) -> None:
     """Fail closed if known secret patterns appear in upload payloads (never prints values)."""
     if not data:
         return
     text = data.decode("utf-8", errors="ignore")
     for line_no, line in enumerate(text.splitlines(), start=1):
-        if "SECRETS-GUARD-IGNORE" in line:
+        _scan_line_for_secrets(line, label, line_no)
+
+
+def _scan_stream_for_secrets(
+    stream: BinaryIO,
+    label: str,
+    *,
+    max_bytes: int,
+    budget_label: str = "upload payload",
+) -> int:
+    """Stream-scan an entire file or archive member up to ``max_bytes``, failing closed if exceeded."""
+    total = 0
+    line_no = 1
+    carry = ""
+    while True:
+        remaining = max_bytes - total
+        to_read = min(SCAN_CHUNK_BYTES, remaining + 1)
+        chunk = stream.read(to_read)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise ColabDispatchError(
+                f"{budget_label} exceeds maximum scannable byte budget ({max_bytes} B): {label}"
+            )
+        text = carry + chunk.decode("utf-8", errors="ignore")
+        if "\n" in text:
+            lines = text.split("\n")
+            carry = lines.pop()
+            for line in lines:
+                _scan_line_for_secrets(line, label, line_no)
+                line_no += 1
+        else:
+            # Binary or long newline-free line: scan the window and retain bounded overlap
+            # so a secret straddling a chunk boundary is still caught.
+            _scan_line_for_secrets(text, label, line_no)
+            carry = text[-SCAN_OVERLAP_CHARS:] if len(text) > SCAN_OVERLAP_CHARS else text
+    if carry:
+        _scan_line_for_secrets(carry, label, line_no)
+    return total
+
+
+def _validate_archive_member_path(raw_name: str, archive_name: str, kind: str) -> PurePosixPath:
+    if "\x00" in raw_name or "\\" in raw_name:
+        raise ColabDispatchError(f"unsafe {kind} member path in {archive_name}: {raw_name!r}")
+    member = PurePosixPath(raw_name)
+    if member.is_absolute() or ".." in member.parts:
+        raise ColabDispatchError(f"unsafe {kind} member path in {archive_name}: {raw_name!r}")
+    for part in member.parts:
+        if part in {".", ""}:
             continue
-        for rule_label, pattern in SECRET_CONTENT_PATTERNS:
-            if pattern.search(line):
-                raise ColabDispatchError(
-                    f"blocked upload payload {label}:{line_no} matching secret rule '{rule_label}' (value withheld)"
-                )
+        _check_forbidden_name(part, f"{kind} member {archive_name}!/{raw_name}")
+    if raw_name.lower().endswith(ARCHIVE_SUFFIXES):
+        raise ColabDispatchError(
+            f"nested archive blocked from upload (unpack and scan explicitly): {archive_name}!/{raw_name}"
+        )
+    return member
 
 
-def _scan_archive_for_secrets(path: Path) -> None:
+def _scan_archive_for_secrets(path: Path, *, max_uncompressed_bytes: int = MAX_ARCHIVE_SCAN_BYTES) -> None:
     lower = path.name.lower()
     if lower.endswith(".zip"):
         try:
             with zipfile.ZipFile(path, "r") as zf:
                 scanned = 0
                 for info in zf.infolist():
-                    member = PurePosixPath(info.filename)
-                    if member.is_absolute() or ".." in member.parts:
-                        raise ColabDispatchError(f"unsafe zip member path in {path.name}: {info.filename!r}")
-                    for part in member.parts:
-                        _check_forbidden_name(part, f"zip member {path.name}!/{info.filename}")
+                    mode = (info.external_attr >> 16) & 0o170000
+                    if mode == stat.S_IFLNK:
+                        raise ColabDispatchError(
+                            f"zip archive symlink blocked from upload: {path.name}!/{info.filename}"
+                        )
+                    if mode not in {0, stat.S_IFREG, stat.S_IFDIR}:
+                        raise ColabDispatchError(
+                            f"zip archive special file blocked from upload: {path.name}!/{info.filename}"
+                        )
+                    _validate_archive_member_path(info.filename, path.name, "zip")
                     if info.is_dir():
                         continue
-                    if info.file_size <= MAX_ARCHIVE_SCAN_BYTES and scanned + info.file_size <= MAX_ARCHIVE_SCAN_BYTES:
-                        data = zf.read(info)
-                        scanned += len(data)
-                        scan_bytes_for_secrets(data, f"{path.name}!/{info.filename}")
+                    remaining = max_uncompressed_bytes - scanned
+                    if info.file_size > remaining:
+                        raise ColabDispatchError(
+                            f"zip archive uncompressed size exceeds fail-closed scan budget "
+                            f"({max_uncompressed_bytes} B): {path.name}!/{info.filename}"
+                        )
+                    with zf.open(info, "r") as member_fh:
+                        scanned += _scan_stream_for_secrets(
+                            member_fh,
+                            f"{path.name}!/{info.filename}",
+                            max_bytes=remaining,
+                            budget_label="zip archive uncompressed payload",
+                        )
         except zipfile.BadZipFile as exc:
             raise ColabDispatchError(f"invalid zip archive blocked from upload: {path.name}") from exc
     elif lower.endswith((".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tar.xz")):
@@ -290,19 +382,31 @@ def _scan_archive_for_secrets(path: Path) -> None:
                         raise ColabDispatchError(
                             f"tar archive symlink/hardlink blocked from upload: {path.name}!/{member_info.name}"
                         )
-                    member = PurePosixPath(member_info.name)
-                    if member.is_absolute() or ".." in member.parts:
-                        raise ColabDispatchError(f"unsafe tar member path in {path.name}: {member_info.name!r}")
-                    for part in member.parts:
-                        if part in {".", ""}:
-                            continue
-                        _check_forbidden_name(part, f"tar member {path.name}!/{member_info.name}")
-                    if member_info.isfile() and member_info.size <= MAX_ARCHIVE_SCAN_BYTES:
-                        extracted = tf.extractfile(member_info)
-                        if extracted is not None and scanned + member_info.size <= MAX_ARCHIVE_SCAN_BYTES:
-                            data = extracted.read(member_info.size)
-                            scanned += len(data)
-                            scan_bytes_for_secrets(data, f"{path.name}!/{member_info.name}")
+                    if not (member_info.isfile() or member_info.isdir()):
+                        raise ColabDispatchError(
+                            f"tar archive special file blocked from upload: {path.name}!/{member_info.name}"
+                        )
+                    _validate_archive_member_path(member_info.name, path.name, "tar")
+                    if not member_info.isfile():
+                        continue
+                    remaining = max_uncompressed_bytes - scanned
+                    if member_info.size > remaining:
+                        raise ColabDispatchError(
+                            f"tar archive uncompressed size exceeds fail-closed scan budget "
+                            f"({max_uncompressed_bytes} B): {path.name}!/{member_info.name}"
+                        )
+                    extracted = tf.extractfile(member_info)
+                    if extracted is None:
+                        raise ColabDispatchError(
+                            f"unable to read tar member for secret scan: {path.name}!/{member_info.name}"
+                        )
+                    with extracted:
+                        scanned += _scan_stream_for_secrets(
+                            extracted,
+                            f"{path.name}!/{member_info.name}",
+                            max_bytes=remaining,
+                            budget_label="tar archive uncompressed payload",
+                        )
         except tarfile.TarError as exc:
             raise ColabDispatchError(f"invalid tar archive blocked from upload: {path.name}") from exc
 
@@ -360,24 +464,31 @@ def validate_upload_path(
     if size <= 0 or size > max_bytes:
         raise ColabDispatchError(f"upload file must be 1..{max_bytes} bytes: {local_path} ({size} B)")
 
-    if resolved.name.lower().endswith((".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tar.xz")):
+    if resolved.name.lower().endswith(ARCHIVE_SUFFIXES):
         _scan_archive_for_secrets(resolved)
     else:
-        # Read bounded prefix/full file for secret scanning
         with resolved.open("rb") as handle:
-            payload = handle.read(min(size, MAX_ARCHIVE_SCAN_BYTES))
-        scan_bytes_for_secrets(payload, resolved.name)
+            _scan_stream_for_secrets(handle, resolved.name, max_bytes=max_bytes)
 
     return resolved
 
 
-def validate_download_target(local_rel: str, output_dir: Path) -> Path:
+def validate_download_target(
+    local_rel: str,
+    output_dir: Path,
+    *,
+    reserved_root_names: frozenset[str] = frozenset({"dispatch_receipt.json"}),
+) -> Path:
     """Resolve a download target strictly inside ``output_dir`` with no traversal or symlink escape."""
     if not local_rel or "\\" in local_rel or "\x00" in local_rel:
         raise ColabDispatchError(f"invalid local download path: {local_rel!r}")
     rel = PurePosixPath(local_rel)
     if rel.is_absolute() or ".." in rel.parts or any(p.startswith(".") for p in rel.parts):
         raise ColabDispatchError(f"download path must be a safe relative path inside run_dir: {local_rel!r}")
+    if len(rel.parts) == 1 and rel.parts[0] in reserved_root_names:
+        raise ColabDispatchError(
+            f"download target collides with reserved dispatch artifact at output root: {local_rel!r}"
+        )
     base = output_dir.resolve(strict=False)
     dest = (base / Path(*rel.parts)).resolve(strict=False)
     if not dest.is_relative_to(base) or dest == base:
@@ -385,10 +496,19 @@ def validate_download_target(local_rel: str, output_dir: Path) -> Path:
     return dest
 
 
-def validate_output_dir(output_dir: Path, *, allowed_output_root: Path = DEFAULT_DATA_ROOT) -> Path:
+def validate_output_dir(
+    output_dir: Path,
+    *,
+    allowed_output_root: Path = DEFAULT_DATA_ROOT,
+    repo_root: Path = REPO_ROOT,
+) -> Path:
     """Ensure output directory stays strictly inside ``allowed_output_root`` (e.g. gitignored data/)."""
+    if "\x00" in str(output_dir):
+        raise ColabDispatchError("null byte in output directory path")
     root = allowed_output_root.resolve(strict=False)
-    raw = output_dir if output_dir.is_absolute() else (REPO_ROOT / output_dir)
+    raw = output_dir if output_dir.is_absolute() else (repo_root / output_dir)
+    if raw.is_symlink():
+        raise ColabDispatchError(f"output directory must not be a symlink: {output_dir}")
     resolved = raw.resolve(strict=False)
     if not resolved.is_relative_to(root) or resolved == root:
         raise ColabDispatchError(f"output directory must be a subdirectory under {root}: {output_dir}")
@@ -398,13 +518,42 @@ def validate_output_dir(output_dir: Path, *, allowed_output_root: Path = DEFAULT
     return resolved
 
 
+def validate_receipt_jsonl_path(
+    receipt_jsonl: Path,
+    *,
+    allowed_output_root: Path = DEFAULT_DATA_ROOT,
+    repo_root: Path = REPO_ROOT,
+) -> Path:
+    """Ensure an append-only receipt JSONL log stays strictly inside ``allowed_output_root``."""
+    raw_str = str(receipt_jsonl)
+    if "\x00" in raw_str:
+        raise ColabDispatchError("null byte in receipt_jsonl path")
+    root = allowed_output_root.resolve(strict=False)
+    candidate = receipt_jsonl if receipt_jsonl.is_absolute() else (repo_root / receipt_jsonl)
+    if candidate.is_symlink():
+        raise ColabDispatchError(f"receipt_jsonl must not be a symlink: {receipt_jsonl}")
+    resolved = candidate.resolve(strict=False)
+    if not resolved.is_relative_to(root) or resolved == root:
+        raise ColabDispatchError(f"receipt_jsonl must be inside {root}: {receipt_jsonl}")
+    for part in resolved.relative_to(root).parts:
+        if part.startswith("."):
+            raise ColabDispatchError(f"hidden component blocked in receipt_jsonl path: {part!r}")
+    if resolved.exists() and not resolved.is_file():
+        raise ColabDispatchError(f"receipt_jsonl path must be a regular file: {receipt_jsonl}")
+    return resolved
+
+
+def _strip_ansi(text: str) -> str:
+    return ANSI_ESCAPE_RE.sub("", text)
+
+
 def parse_sessions_output(stdout: str, stderr: str = "", returncode: int = 0) -> dict[str, Any]:
     """Parse ``colab --auth adc sessions`` output, failing closed on errors or unknown formats."""
     if returncode != 0:
         raise ColabDispatchError(
             f"colab sessions command failed (exit {returncode}): {_bounded_tail(stderr or stdout, 400)}"
         )
-    combined = "\n".join(part for part in (stdout, stderr) if part).strip()
+    combined = _strip_ansi("\n".join(part for part in (stdout, stderr) if part)).strip()
     if not combined:
         raise ColabDispatchError("colab sessions returned empty output; refusing to assume GPU pool is clear")
 
@@ -433,7 +582,7 @@ def parse_usage_output(stdout: str, stderr: str = "", returncode: int = 0) -> di
         raise ColabDispatchError(
             f"colab usage command failed (exit {returncode}): {_bounded_tail(stderr or stdout, 400)}"
         )
-    combined = "\n".join(part for part in (stdout, stderr) if part)
+    combined = _strip_ansi("\n".join(part for part in (stdout, stderr) if part))
     balance_match = re.search(r"Current balance:\s*([0-9]+(?:\.[0-9]+)?)\s*compute units", combined, re.I)
     rate_match = re.search(r"Usage rate:\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*hr", combined, re.I)
     assign_match = re.search(r"Active assignments:\s*([0-9]+)", combined, re.I)
@@ -503,7 +652,8 @@ def preflight_check(
     usage = parse_usage_output(usage_cp.stdout, usage_cp.stderr, usage_cp.returncode)
 
     assignments = usage.get("active_assignments")
-    pool_clear = bool(sessions["sessions_clear"]) and (assignments is None or assignments == 0)
+    # Fail closed if active_assignments could not be parsed from `colab usage`.
+    pool_clear = bool(sessions["sessions_clear"]) and assignments == 0
     return {
         "checked_utc": utc_now(),
         "sessions_clear": pool_clear,
@@ -561,9 +711,22 @@ def write_structure_manifest(
 
 def verify_structure_manifest(manifest_path: Path) -> dict[str, Any]:
     """Verify a list-shaped ``manifest.json`` using the exact rules of ``tools/structure_compare.py``."""
-    resolved = manifest_path.resolve(strict=True)
+    try:
+        resolved = manifest_path.resolve(strict=True)
+    except OSError as exc:
+        raise ColabDispatchError(f"manifest file does not exist: {manifest_path}") from exc
+    if not resolved.is_file() or resolved.suffix.lower() != ".json":
+        raise ColabDispatchError(f"manifest must be a regular .json file: {manifest_path}")
+    manifest_size = resolved.stat().st_size
+    if manifest_size == 0 or manifest_size > MAX_MANIFEST_BYTES:
+        raise ColabDispatchError(
+            f"manifest size must be between 1 and {MAX_MANIFEST_BYTES} bytes: {manifest_path}"
+        )
     run_dir = resolved.parent
-    contents = json.loads(resolved.read_text(encoding="utf-8"))
+    try:
+        contents = json.loads(resolved.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ColabDispatchError(f"failed to parse manifest JSON {manifest_path}: {exc}") from exc
     if not isinstance(contents, dict):
         raise ColabDispatchError("manifest must be a JSON object")
     fields = [name for name in ("output_files", "files", "outputs", "structures") if name in contents]
@@ -580,7 +743,10 @@ def verify_structure_manifest(manifest_path: Path) -> dict[str, Any]:
         rel = entry["path"]
         if not rel or "\\" in rel or Path(rel).is_absolute() or ".." in Path(rel).parts:
             raise ColabDispatchError(f"invalid relative path in manifest: {rel!r}")
-        target = (run_dir / rel).resolve(strict=True)
+        try:
+            target = (run_dir / rel).resolve(strict=True)
+        except OSError as exc:
+            raise ColabDispatchError(f"manifest entry missing on disk: {rel!r}") from exc
         if not target.is_relative_to(run_dir) or not target.is_file():
             raise ColabDispatchError(f"manifest entry resolves outside run directory: {rel!r}")
         if target in seen:
@@ -589,7 +755,12 @@ def verify_structure_manifest(manifest_path: Path) -> dict[str, Any]:
         digest = entry.get("sha256")
         if not isinstance(digest, str) or not HEX64_RE.fullmatch(digest):
             raise ColabDispatchError(f"manifest entry lacks lowercase 64-hex sha256: {rel!r}")
-        if "bytes" in entry and (type(entry["bytes"]) is not int or entry["bytes"] != target.stat().st_size):
+        target_size = target.stat().st_size
+        if target_size > MAX_MANIFEST_ENTRY_BYTES:
+            raise ColabDispatchError(
+                f"manifest entry exceeds the {MAX_MANIFEST_ENTRY_BYTES} byte limit: {rel!r}"
+            )
+        if "bytes" in entry and (type(entry["bytes"]) is not int or entry["bytes"] != target_size):
             raise ColabDispatchError(f"manifest byte size mismatch for {rel!r}")
         if sha256_file(target) != digest:
             raise ColabDispatchError(f"manifest SHA-256 mismatch for {rel!r}")
@@ -602,10 +773,10 @@ def verify_structure_manifest(manifest_path: Path) -> dict[str, Any]:
     }
 
 
-def _parse_mapping_pair(spec: str, flag_name: str) -> tuple[str, str]:
+def _parse_mapping_pair(spec: str, flag_name: str, *, split_right: bool = False) -> tuple[str, str]:
     if ":" not in spec:
         raise ColabDispatchError(f"{flag_name} must use SRC:DST syntax, got {spec!r}")
-    src, dst = spec.split(":", 1)
+    src, dst = spec.rsplit(":", 1) if split_right else spec.split(":", 1)
     if not src.strip() or not dst.strip():
         raise ColabDispatchError(f"{flag_name} must specify both source and destination: {spec!r}")
     return src.strip(), dst.strip()
@@ -637,34 +808,64 @@ def run_managed_session(
     gpu_upper = gpu.strip().upper()
     if gpu_upper not in SUPPORTED_GPUS:
         raise ColabDispatchError(f"unsupported GPU {gpu!r}; choose from {', '.join(SUPPORTED_GPUS)}")
-    if not (0 < batch_timeout_minutes <= MAX_BATCH_TIMEOUT_MINUTES):
+    if (
+        isinstance(batch_timeout_minutes, bool)
+        or not isinstance(batch_timeout_minutes, (int, float))
+        or not math.isfinite(batch_timeout_minutes)
+        or not (0 < batch_timeout_minutes <= MAX_BATCH_TIMEOUT_MINUTES)
+    ):
         raise ColabDispatchError(
-            f"batch_timeout_minutes must be in (0, {MAX_BATCH_TIMEOUT_MINUTES}], got {batch_timeout_minutes}"
+            f"batch_timeout_minutes must be a finite number in (0, {MAX_BATCH_TIMEOUT_MINUTES}], got {batch_timeout_minutes!r}"
         )
-    if max_cu_budget <= 0:
-        raise ColabDispatchError(f"max_cu_budget must be positive, got {max_cu_budget}")
+    if (
+        isinstance(max_cu_budget, bool)
+        or not isinstance(max_cu_budget, (int, float))
+        or not math.isfinite(max_cu_budget)
+        or max_cu_budget <= 0
+    ):
+        raise ColabDispatchError(f"max_cu_budget must be a positive finite number, got {max_cu_budget!r}")
 
-    out_dir = validate_output_dir(output_dir, allowed_output_root=allowed_output_root)
+    out_dir = validate_output_dir(output_dir, allowed_output_root=allowed_output_root, repo_root=repo_root)
     if (out_dir / "dispatch_receipt.json").exists():
         raise ColabDispatchError(
             f"output directory already contains dispatch_receipt.json; choose a fresh directory: {out_dir}"
+        )
+    validated_jsonl: Path | None = None
+    if receipt_jsonl is not None:
+        validated_jsonl = validate_receipt_jsonl_path(
+            receipt_jsonl, allowed_output_root=allowed_output_root, repo_root=repo_root
         )
     validated_script = validate_upload_path(
         script_path, repo_root=repo_root, allowed_roots=allowed_upload_roots
     )
 
     validated_uploads: list[tuple[Path, str]] = []
+    seen_remote_uploads: set[str] = set()
     for local_src, remote_dst in uploads:
         resolved_src = validate_upload_path(
             local_src, repo_root=repo_root, allowed_roots=allowed_upload_roots
         )
         clean_remote = validate_remote_path(remote_dst)
+        if clean_remote in seen_remote_uploads:
+            raise ColabDispatchError(f"duplicate remote upload destination: {clean_remote!r}")
+        seen_remote_uploads.add(clean_remote)
         validated_uploads.append((resolved_src, clean_remote))
 
+    reserved_root_names = (
+        frozenset({"dispatch_receipt.json", "manifest.json"})
+        if write_manifest
+        else frozenset({"dispatch_receipt.json"})
+    )
     validated_downloads: list[tuple[str, Path]] = []
+    seen_local_downloads: set[Path] = set()
     for remote_src, local_rel in downloads:
         clean_remote = validate_remote_path(remote_src)
-        dest_path = validate_download_target(local_rel, out_dir)
+        dest_path = validate_download_target(
+            local_rel, out_dir, reserved_root_names=reserved_root_names
+        )
+        if dest_path in seen_local_downloads:
+            raise ColabDispatchError(f"duplicate local download destination: {local_rel!r}")
+        seen_local_downloads.add(dest_path)
         validated_downloads.append((clean_remote, dest_path))
 
     effective_high_mem = bool(high_mem and gpu_upper not in HIGH_MEM_IGNORED_GPUS)
@@ -725,8 +926,8 @@ def run_managed_session(
         }
         receipt_path = out_dir / "dispatch_receipt.json"
         receipt_path.write_text(json.dumps(receipt, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
-        if receipt_jsonl is not None:
-            _append_jsonl(receipt_jsonl, receipt)
+        if validated_jsonl is not None:
+            _append_jsonl(validated_jsonl, receipt)
         receipt["receipt_path"] = str(receipt_path)
         return receipt
 
@@ -829,6 +1030,7 @@ def run_managed_session(
 
         # Attempt downloads even if script exited non-zero so partial diagnostics/checkpoints are recovered,
         # unless exec failed before producing files (missing remote files recorded cleanly in notes).
+        out_dir_resolved = out_dir.resolve(strict=True)
         for remote_src, local_dest in validated_downloads:
             local_dest.parent.mkdir(parents=True, exist_ok=True)
             dl_cp = runner(
@@ -836,13 +1038,26 @@ def run_managed_session(
                 env=run_env,
                 timeout=300,
             )
-            if dl_cp.returncode == 0 and local_dest.is_file():
+            if dl_cp.returncode == 0 and local_dest.exists():
+                if local_dest.is_symlink():
+                    msg = f"download produced symlink (blocked): {remote_src} -> {local_dest.name}"
+                    notes.append(msg)
+                    if run_error is None:
+                        run_error = msg
+                    continue
+                resolved_dl = local_dest.resolve(strict=True)
+                if not resolved_dl.is_relative_to(out_dir_resolved) or not resolved_dl.is_file():
+                    msg = f"download target escaped output directory or is not a regular file: {local_dest.name}"
+                    notes.append(msg)
+                    if run_error is None:
+                        run_error = msg
+                    continue
                 downloaded_records.append({
                     "remote_path": remote_src,
-                    "local_path": str(local_dest),
-                    "relative_path": local_dest.relative_to(out_dir.resolve()).as_posix(),
-                    "sha256": sha256_file(local_dest),
-                    "bytes": local_dest.stat().st_size,
+                    "local_path": str(resolved_dl),
+                    "relative_path": resolved_dl.relative_to(out_dir_resolved).as_posix(),
+                    "sha256": sha256_file(resolved_dl),
+                    "bytes": resolved_dl.stat().st_size,
                 })
             else:
                 msg = f"download failed for {remote_src} -> {local_dest.name} (exit {dl_cp.returncode})"
@@ -872,6 +1087,20 @@ def run_managed_session(
                 postflight = preflight_check(resolved_bin, runner=runner, env=run_env)
             except Exception as exc:  # noqa: BLE001
                 notes.append(f"postflight check failed: {exc}")
+                if stop_error is None:
+                    stop_error = f"postflight verification failed after colab stop: {exc}"
+            else:
+                if not postflight["sessions_clear"]:
+                    active_after = postflight["sessions"].get("active_sessions") or [
+                        f"active_assignments={postflight['usage'].get('active_assignments')}"
+                    ]
+                    msg = (
+                        "postflight detected active Colab session/assignment remaining after stop: "
+                        + ", ".join(active_after)
+                    )
+                    notes.append(msg)
+                    if stop_error is None:
+                        stop_error = msg
 
         start_cu = preflight["usage"].get("balance_cu")
         end_cu = postflight["usage"].get("balance_cu") if postflight else None
@@ -899,6 +1128,7 @@ def run_managed_session(
             "elapsed_wall_seconds": round(time.monotonic() - t0, 3),
             "preflight": preflight,
             "postflight": {
+                "session_created": session_created,
                 "session_stopped": session_stopped,
                 "sessions_clear_after": postflight["sessions_clear"] if postflight else None,
                 "end_usage": postflight["usage"] if postflight else None,
@@ -934,8 +1164,8 @@ def run_managed_session(
             receipt["manifest_sha256"] = manifest_sha256
         receipt_path = out_dir / "dispatch_receipt.json"
         receipt_path.write_text(json.dumps(receipt, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
-        if receipt_jsonl is not None:
-            _append_jsonl(receipt_jsonl, receipt)
+        if validated_jsonl is not None:
+            _append_jsonl(validated_jsonl, receipt)
         receipt["receipt_path"] = str(receipt_path)
 
     if run_error is not None or stop_error is not None:
@@ -1002,7 +1232,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.command == "run":
-            uploads = [(Path(src), dst) for src, dst in (_parse_mapping_pair(item, "--upload") for item in args.upload)]
+            uploads = [
+                (Path(src), dst)
+                for src, dst in (_parse_mapping_pair(item, "--upload", split_right=True) for item in args.upload)
+            ]
             downloads = [_parse_mapping_pair(item, "--download") for item in args.download]
             receipt = run_managed_session(
                 session_name=args.session,

@@ -124,6 +124,35 @@ def _verify_all_bundles() -> dict[str, Any]:
     return bundle_checks
 
 
+def session_was_allocated(session_rec: dict[str, Any]) -> bool:
+    """Return True if a Colab runtime was allocated (fail closed on ambiguity)."""
+    explicit = session_rec.get("session_created")
+    if isinstance(explicit, bool):
+        return explicit
+    # Legacy receipts written before postflight.session_created existed: only an explicit
+    # `colab new failed` with no postflight or stop attempt proves no session was allocated.
+    err = str(session_rec.get("error_summary") or "")
+    if (
+        session_rec.get("dispatch_status") == "failed"
+        and session_rec.get("session_stopped") is False
+        and session_rec.get("sessions_clear_after") is None
+        and session_rec.get("end_balance_cu") is None
+        and session_rec.get("stop_error") is None
+        and err.startswith("colab new failed")
+    ):
+        return False
+    return True
+
+
+def all_allocated_sessions_stopped_cleanly(sessions: list[dict[str, Any]]) -> bool:
+    """Verify at least one session ran and every allocated session stopped with sessions clear."""
+    allocated = [s for s in sessions if session_was_allocated(s)]
+    return bool(allocated) and all(
+        s.get("session_stopped") is True and s.get("sessions_clear_after") is True
+        for s in allocated
+    )
+
+
 def _audit_receipts() -> dict[str, Any]:
     receipt_dirs = [
         "colab-wave1-t4-smoke",
@@ -146,12 +175,13 @@ def _audit_receipts() -> dict[str, Any]:
             continue
         doc = json.loads(rpath.read_text(encoding="utf-8"))
         pre_cu = ((doc.get("preflight") or {}).get("usage") or {}).get("balance_cu")
-        post_cu = (((doc.get("postflight") or {}).get("end_usage")) or {}).get("balance_cu")
+        post = doc.get("postflight") or {}
+        post_cu = (post.get("end_usage") or {}).get("balance_cu")
         if pre_cu is not None:
             balances.append((doc["started_utc"], float(pre_cu)))
         if post_cu is not None:
             balances.append((doc["finished_utc"], float(post_cu)))
-        sessions.append({
+        rec: dict[str, Any] = {
             "run_dir": dname,
             "session_name": doc["session_name"],
             "requested_gpu": doc["requested_gpu"],
@@ -162,12 +192,18 @@ def _audit_receipts() -> dict[str, Any]:
             "elapsed_wall_seconds": doc["elapsed_wall_seconds"],
             "start_balance_cu": pre_cu,
             "end_balance_cu": post_cu,
-            "cu_delta": (doc.get("postflight") or {}).get("cu_delta"),
-            "session_stopped": (doc.get("postflight") or {}).get("session_stopped"),
-            "sessions_clear_after": (doc.get("postflight") or {}).get("sessions_clear_after"),
-            "error_summary": (doc.get("error") or "")[:180] or None,
+            "cu_delta": post.get("cu_delta"),
+            "session_created": post.get("session_created"),
+            "session_stopped": post.get("session_stopped"),
+            "sessions_clear_after": post.get("sessions_clear_after"),
+            "stop_error": doc.get("stop_error"),
+            "error_summary": (
+                (doc.get("error") or "").replace(str(Path.home()), "~")[:180] or None
+            ),
             "receipt_sha256": sha256_file(rpath),
-        })
+        }
+        rec["session_allocated"] = session_was_allocated(rec)
+        sessions.append(rec)
     balances.sort(key=lambda item: item[0])
     start_pool_cu = balances[0][1] if balances else None
     end_pool_cu = balances[-1][1] if balances else None
@@ -178,11 +214,7 @@ def _audit_receipts() -> dict[str, Any]:
         "end_pool_balance_cu": end_pool_cu,
         "net_wave1_cu_spent": net_cu_spent,
         "within_ceiling": bool(net_cu_spent is not None and net_cu_spent <= 80.0),
-        "all_allocated_sessions_stopped_cleanly": all(
-            (s["session_stopped"] is True and s["sessions_clear_after"] is True)
-            for s in sessions
-            if s["session_stopped"] is not False or s["dispatch_status"] == "succeeded"
-        ),
+        "all_allocated_sessions_stopped_cleanly": all_allocated_sessions_stopped_cleanly(sessions),
         "sessions": sessions,
     }
 
@@ -303,6 +335,20 @@ def main() -> int:
         report_dir=bench_root / "report_iptm",
     )
 
+    # Verify the actual Biopython version recorded inside all structure_compare.py comparison JSONs
+    # (outer Colab Python 3.13.18 ran structure_compare.py, separate from boltz's isolated Python 3.12 venv).
+    comp_dir = STRUCT_ROOT / "colab-wave1-boltz2-struct" / "bundle" / "comparisons"
+    observed_eval_biopython = sorted({
+        json.loads(p.read_text(encoding="utf-8")).get("biopython_version")
+        for p in comp_dir.glob("*.json")
+        if json.loads(p.read_text(encoding="utf-8")).get("biopython_version")
+    })
+    b2_struct_runtime = dict(b2_struct["runtime_observed"])
+    b2_struct_runtime["boltz_venv_biopython_version"] = b2_struct["package_versions"].get("biopython")
+    if len(observed_eval_biopython) == 1:
+        b2_struct_runtime["biopython_version"] = observed_eval_biopython[0]
+        b2_struct_runtime["structure_compare_biopython_version"] = observed_eval_biopython[0]
+
     scorecard = {
         "schema_version": 1,
         "study_id": targets_manifest["study_id"],
@@ -324,7 +370,7 @@ def main() -> int:
                 "python": b2_struct["package_versions"]["boltz_python"],
                 "torch": b2_struct["package_versions"]["torch"],
                 "weights_observed": b2_struct["weights_observed"],
-                "runtime_observed_struct": b2_struct["runtime_observed"],
+                "runtime_observed_struct": b2_struct_runtime,
                 "runtime_observed_affinity": b2_aff["runtime_observed"],
                 "batch_timings_struct_seconds": b2_struct["batch_timings_seconds"],
                 "batch_timings_affinity_seconds": b2_aff["batch_timings_seconds"],

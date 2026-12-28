@@ -20,7 +20,7 @@ fit on 16 GB VRAM. Do these once, then point agents at the resulting keys via
 | Service | What it replaces | Cost if you stay on the free/academic tier | When to actually use it |
 |---|---|---|---|
 | Tamarind Bio | Large Boltz / AF3-class folds, design campaigns | Free tier + academic bump (job caps) | 16 GB VRAM OOM, multimers, ligands + affinity at size |
-| Colab (Google account you already have) | Occasional A100-class fold | Paid compute is metered; see [compute routes](docs/COMPUTE_PROVIDERS.md) | One showcase complex; use [the notebook](notebooks/openfold3-colab.ipynb) |
+| Colab (Google account you already have) | Occasional A100-class fold | Paid compute is metered; see [compute routes](docs/COMPUTE_PROVIDERS.md) | Bounded manual complex runs; use [colab_dispatch.py](tools/colab_dispatch.py) or [the notebook](notebooks/openfold3-colab.ipynb) |
 | RCSB / AFDB / UniProt / STRING / ChEMBL / PubChem / EuropePMC | Plugin databases | Free | Already wired in `regen` |
 | ColabFold public MSA server | Local MMseqs2 1 TB+ DBs | Free, rate-limited | Default for ColabFold sibling jobs |
 | OpenFold3 preview | Complex-structure prediction based on AlphaFold 3 | Open source; optional Docker image and model-parameter download | Use `docker compose --profile openfold3 run --rm openfold3 predict ...`; see [DOCKING.md](DOCKING.md) for caveats and data flow |

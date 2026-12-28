@@ -171,12 +171,23 @@ def _run_boltz(input_path: Path, out_dir: Path, *, use_msa_server: bool) -> subp
     return run_cmd(cmd, check=False)
 
 
+def _path_matches_stem(path: Path, stem: str) -> bool:
+    return (
+        stem in path.parts
+        or path.stem == stem
+        or path.name.startswith(f"{stem}_")
+        or path.name.startswith(f"{stem}.")
+        or path.name.startswith(f"confidence_{stem}_")
+        or path.name.startswith(f"affinity_{stem}")
+    )
+
+
 def _find_outputs(out_dir: Path, stem: str) -> tuple[Path | None, Path | None, Path | None]:
     pred_dirs = sorted(p for p in out_dir.rglob(stem) if p.is_dir())
     root = pred_dirs[0] if pred_dirs else out_dir
-    cifs = sorted(p for p in root.rglob("*.cif") if stem in p.as_posix())
-    confs = sorted(p for p in root.rglob("confidence_*.json") if stem in p.as_posix())
-    affs = sorted(p for p in root.rglob("affinity_*.json") if stem in p.as_posix())
+    cifs = sorted(p for p in root.rglob("*.cif") if _path_matches_stem(p, stem))
+    confs = sorted(p for p in root.rglob("confidence_*.json") if _path_matches_stem(p, stem))
+    affs = sorted(p for p in root.rglob("affinity_*.json") if _path_matches_stem(p, stem))
     return (cifs[0] if cifs else None, confs[0] if confs else None, affs[0] if affs else None)
 
 
@@ -309,7 +320,7 @@ def main() -> None:
         "model": "boltz2",
         "batch_scope": "bclxl_12compound_affinity_panel",
         "diffusion_samples": 1,
-        "diffusion_samples_affinity": 1,
+        "diffusion_samples_affinity": 1 if HAS_DIFFUSION_SAMPLES_AFFINITY else None,
         "seed": 42,
         "license": "MIT",
         "package_versions": versions,

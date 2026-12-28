@@ -109,8 +109,8 @@ out-of-distribution generalization.
 
 | Target (`exploratory_no_pdb_reference: true`) | `OpenFold3 0.5.1` ipTM | `Boltz-2 2.2.1` ipTM | Cross-Model Partner Pose RMSD (`Boltz-2` vs `OpenFold3`) | Interpretation |
 |---|---:|---:|---:|---|
-| `usag1_bmp2_exploratory` (human USAG-1/SOSTDC1 `Q6X4U4` 24–206 + BMP-2 homodimer `P12643` 283–396 × 2) | `0.3986` (`A,C`=0.094, `B,C`=0.111; BMP-2 dimer `A,B`=0.832) | `0.4004` | `55.57 Å` (`0/16` contacts) | Low interface confidence and severe cross-model divergence; single-sample co-folding does **not** establish a USAG-1:BMP-2 binding mode. |
-| `foxo4_p53_exploratory` (human FOXO4 FH `P98177` 86–205 + p53 TAD2 `P04637` 35–65) | `0.1675` | `0.4944` | `23.95 Å` (`1/13` contacts) | Low confidence and wide divergence on the intrinsically disordered p53 TAD2 peptide; static co-folding does **not** resolve this interface. |
+| `usag1_bmp2_exploratory` (human USAG-1/SOSTDC1 `Q6X4U4` 24–206 + BMP-2 homodimer `P12643` 283–396 × 2) | `0.3986` (`A,C`=0.094, `B,C`=0.111; BMP-2 dimer `A,B`=0.832) | `0.4004` | `55.57 Å` (`0/24` contacts) | Low interface confidence and severe cross-model divergence; single-sample co-folding does **not** establish a USAG-1:BMP-2 binding mode. |
+| `foxo4_p53_exploratory` (human FOXO4 FH `P98177` 86–205 + p53 TAD2 `P04637` 35–65) | `0.1675` | `0.4944` | `23.95 Å` (`3/34` contacts) | Low confidence and wide divergence on the intrinsically disordered p53 TAD2 peptide; static co-folding does **not** resolve this interface. |
 
 ## 3. BCL-xL (`Q07817` 1–209) 12-Compound Boltz-2 Affinity-Surrogate Control Calibration
 
@@ -141,6 +141,12 @@ primary control metrics by `tools/docking_benchmark.py`.
 - `boltz2_affinity_probability_binary` (`higher`): descriptive `ROC AUC = 1.0000`, `small_control_set_warning: true`.
 - `boltz2_affinity_pred_value` (`lower`): descriptive `ROC AUC = 1.0000`, `small_control_set_warning: true`.
 - `boltz2_complex_iptm` (`higher`): descriptive `ROC AUC = 1.0000`, `small_control_set_warning: true`, but `ipTM` compressed inactive controls up to `0.9557` (`azd5991`) and `fisetin` to `0.9354`, showing why structure confidence alone should not be mistaken for binding selectivity.
+- **Stereochemistry caveat:** The 12-compound BCL-xL affinity panel used
+  PubChem `ConnectivitySMILES` (`regen pubchem`), which omits explicit
+  `@`/`@@` stereocenters on chiral ligands (`navitoclax`, `abt737`, `s63845`,
+  `vu661013`), whereas the five PDB crystal co-folding benchmarks in Section 2A
+  used exact stereochemical PDB CCD codes (`GDM`, `N3C`, `X0B`, `3CQ`, `1XJ`).
+  Future prospective affinity panels should pin explicit isomeric SMILES.
 - **Important selectivity-cliff caveat:** On the closely related acylsulfonamide
   candidate `venetoclax` (experimentally ~100-fold weaker on BCL-xL than
   `navitoclax`, `Ki ~ 48 nM` vs `<= 0.5 nM`), Boltz-2's `affinity_pred_value`

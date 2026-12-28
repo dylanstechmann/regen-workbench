@@ -71,9 +71,19 @@ def _safe_extract_tar(tar_path: Path, dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     with tarfile.open(tar_path, "r:gz") as tf:
         for member in tf.getmembers():
-            if member.issym() or member.islnk() or member.name.startswith("/") or ".." in Path(member.name).parts:
+            if (
+                member.issym()
+                or member.islnk()
+                or not (member.isfile() or member.isdir())
+                or "\\" in member.name
+                or member.name.startswith("/")
+                or ".." in Path(member.name).parts
+            ):
                 raise RuntimeError(f"Unsafe tar member in {tar_path}: {member.name}")
-        tf.extractall(dest)
+        if sys.version_info >= (3, 12):
+            tf.extractall(dest, filter="data")
+        else:
+            tf.extractall(dest)
 
 
 def _extract_refs(manifest: dict[str, Any]) -> dict[str, Path]:
@@ -343,12 +353,23 @@ def _run_boltz_predict(
     return run_cmd(cmd, check=check)
 
 
+def _path_matches_stem(path: Path, stem: str) -> bool:
+    return (
+        stem in path.parts
+        or path.stem == stem
+        or path.name.startswith(f"{stem}_")
+        or path.name.startswith(f"{stem}.")
+        or path.name.startswith(f"confidence_{stem}_")
+        or path.name.startswith(f"affinity_{stem}")
+    )
+
+
 def _find_boltz_outputs(out_dir: Path, stem: str) -> tuple[Path | None, Path | None, Path | None]:
     pred_dirs = sorted(p for p in out_dir.rglob(stem) if p.is_dir())
     root = pred_dirs[0] if pred_dirs else out_dir
-    cifs = sorted(p for p in root.rglob("*.cif") if stem in p.as_posix())
-    confs = sorted(p for p in root.rglob("confidence_*.json") if stem in p.as_posix())
-    affs = sorted(p for p in root.rglob("affinity_*.json") if stem in p.as_posix())
+    cifs = sorted(p for p in root.rglob("*.cif") if _path_matches_stem(p, stem))
+    confs = sorted(p for p in root.rglob("confidence_*.json") if _path_matches_stem(p, stem))
+    affs = sorted(p for p in root.rglob("affinity_*.json") if _path_matches_stem(p, stem))
     return (
         cifs[0] if cifs else None,
         confs[0] if confs else None,
@@ -636,6 +657,11 @@ def main() -> None:
     ).stdout.strip()
     weights = _collect_boltz_weights()
 
+    try:
+        outer_biopython = importlib.metadata.version("biopython")
+    except importlib.metadata.PackageNotFoundError:
+        outer_biopython = versions.get("biopython")
+
     summary = {
         "schema_version": 1,
         "model": "boltz2",
@@ -649,7 +675,8 @@ def main() -> None:
             "python_version": platform.python_version(),
             "boltz_version": versions.get("boltz"),
             "torch_version": versions.get("torch"),
-            "biopython_version": versions.get("biopython"),
+            "biopython_version": outer_biopython,
+            "boltz_venv_biopython_version": versions.get("biopython"),
         },
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total_elapsed_seconds": round(time.monotonic() - t_total, 2),

@@ -278,7 +278,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "22a31ceec69118a956111ce8f3e06e37f4f6bfa00211c3ab17a143b5cd824760"
+        "report_manifest_sha256": "bf72535d14d7fff18be06b7ab212b591d2626d563d3db6ce36e38341c3be6e68"
       },
       "boltz2_affinity_probability_binary": {
         "direction": "higher",
@@ -390,7 +390,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "dfce52502215bea5318eabe382238d61f39be10012c78d6e5738ed11ede3c5bc"
+        "report_manifest_sha256": "f8f22adb45d1a4dad2b4c64c605cf64bd2649e81f74705a89331706a8057f405"
       },
       "boltz2_complex_iptm": {
         "direction": "higher",
@@ -502,7 +502,7 @@
           "small_control_set_warning": true,
           "status": "computed_descriptive_only"
         },
-        "report_manifest_sha256": "9f47b98e18e1af3b148246024b9a5eb6b5ef9cb267aadd404ebeef907eab84bb"
+        "report_manifest_sha256": "3df1ae37564f926aaf38fb98f608d9182a3db06b58c75f2ed2e773669fcf351c"
       }
     },
     "shared_msa_reused": true,
@@ -526,11 +526,14 @@
         "receipt_sha256": "cf097e3b1aa1ae228ef5e477609b54ae68aae189805192b2a083ca975951d635",
         "requested_gpu": "T4",
         "run_dir": "colab-wave1-t4-smoke",
+        "session_allocated": true,
+        "session_created": null,
         "session_name": "regen-w1-t4-smoke",
         "session_stopped": true,
         "sessions_clear_after": true,
         "start_balance_cu": 2204.06,
-        "started_utc": "2026-12-28T03:19:57Z"
+        "started_utc": "2026-12-28T03:19:57Z",
+        "stop_error": null
       },
       {
         "cu_delta": null,
@@ -543,11 +546,14 @@
         "receipt_sha256": "1a23e79baa9bb2a6833fb53f462eba20a172ae8198687a396cd4d6738dddfb03",
         "requested_gpu": "A100",
         "run_dir": "colab-wave1-openfold3",
+        "session_allocated": false,
+        "session_created": null,
         "session_name": "regen-w1-of3-a100",
         "session_stopped": false,
         "sessions_clear_after": null,
         "start_balance_cu": 2204.06,
-        "started_utc": "2026-12-28T03:21:28Z"
+        "started_utc": "2026-12-28T03:21:28Z",
+        "stop_error": null
       },
       {
         "cu_delta": null,
@@ -560,11 +566,14 @@
         "receipt_sha256": "f06e41d39ff9debce8bcf6a538af019e8251a4fdacaa4f06752e9498c939a917",
         "requested_gpu": "A100",
         "run_dir": "colab-wave1-openfold3-a100",
+        "session_allocated": false,
+        "session_created": null,
         "session_name": "regen-w1-of3-a100",
         "session_stopped": false,
         "sessions_clear_after": null,
         "start_balance_cu": 2204.06,
-        "started_utc": "2026-12-28T03:25:07Z"
+        "started_utc": "2026-12-28T03:25:07Z",
+        "stop_error": null
       },
       {
         "cu_delta": null,
@@ -577,11 +586,14 @@
         "receipt_sha256": "1ecbc1288fbea6351e3e62bc89c32fed4558f347a324404e9e3ee6f77e54a0f5",
         "requested_gpu": "H100",
         "run_dir": "colab-wave1-openfold3-h100",
+        "session_allocated": false,
+        "session_created": null,
         "session_name": "regen-w1-of3-h100",
         "session_stopped": false,
         "sessions_clear_after": null,
         "start_balance_cu": 2204.06,
-        "started_utc": "2026-12-28T03:28:42Z"
+        "started_utc": "2026-12-28T03:28:42Z",
+        "stop_error": null
       },
       {
         "cu_delta": null,
@@ -594,11 +606,14 @@
         "receipt_sha256": "6009821af26202cd355cb7313f2100e175df1420247f78c9e3f1fe54b8e04c78",
         "requested_gpu": "G4",
         "run_dir": "colab-wave1-openfold3-g4",
+        "session_allocated": false,
+        "session_created": null,
         "session_name": "regen-w1-of3-g4",
         "session_stopped": false,
         "sessions_clear_after": null,
         "start_balance_cu": 2204.06,
-        "started_utc": "2026-12-28T03:32:05Z"
+        "started_utc": "2026-12-28T03:32:05Z",
+        "stop_error": null
       },
       {
         "cu_delta": null,
@@ -611,11 +626,14 @@
         "receipt_sha256": "6c52eeae39977817ddf1b2045fedf7287e8413927ae3e2c2ff7a1ab315a10c30",
         "requested_gpu": "L4",
         "run_dir": "colab-wave1-openfold3-l4",
+        "session_allocated": false,
+        "session_created": null,
         "session_name": "regen-w1-of3-l4",
         "session_stopped": false,
         "sessions_clear_after": null,
         "start_balance_cu": 2204.06,
-        "started_utc": "2026-12-28T03:35:31Z"
+        "started_utc": "2026-12-28T03:35:31Z",
+        "stop_error": null
       },
       {
         "cu_delta": 0.99,
@@ -628,11 +646,14 @@
         "receipt_sha256": "03b0227131291a7ea3af72a93ebb1e72de70470e3b7cf76f923277580b6684a2",
         "requested_gpu": "T4",
         "run_dir": "colab-wave1-openfold3-t4",
+        "session_allocated": true,
+        "session_created": null,
         "session_name": "regen-w1-of3-t4",
         "session_stopped": true,
         "sessions_clear_after": true,
         "start_balance_cu": 2204.06,
-        "started_utc": "2026-12-28T03:40:06Z"
+        "started_utc": "2026-12-28T03:40:06Z",
+        "stop_error": null
       },
       {
         "cu_delta": 1.48,
@@ -645,11 +666,14 @@
         "receipt_sha256": "54ee998810d36fc54b61623360a61f16666ab251f564370409f630f2e0cf79e6",
         "requested_gpu": "T4",
         "run_dir": "colab-wave1-boltz2-t4",
+        "session_allocated": true,
+        "session_created": null,
         "session_name": "regen-w1-boltz2-t4",
         "session_stopped": true,
         "sessions_clear_after": true,
         "start_balance_cu": 2203.07,
-        "started_utc": "2026-12-28T04:11:51Z"
+        "started_utc": "2026-12-28T04:11:51Z",
+        "stop_error": null
       },
       {
         "cu_delta": 0.51,
@@ -662,28 +686,34 @@
         "receipt_sha256": "e1a68a8b64dd3988a06366679f46c7714335ec35f180ada79cbb79509439cbf9",
         "requested_gpu": "T4",
         "run_dir": "colab-wave1-boltz2-struct",
+        "session_allocated": true,
+        "session_created": null,
         "session_name": "regen-w1-boltz2-struct",
         "session_stopped": true,
         "sessions_clear_after": true,
         "start_balance_cu": 2201.41,
-        "started_utc": "2026-12-28T04:58:45Z"
+        "started_utc": "2026-12-28T04:58:45Z",
+        "stop_error": null
       },
       {
         "cu_delta": 0.0,
         "dispatch_status": "failed",
         "elapsed_wall_seconds": 130.491,
         "end_balance_cu": 2200.9,
-        "error_summary": "Command '['/home/vscode/.local/bin/colab', '--auth', 'adc', 'exec', '-s', 'regen-w1-boltz2-aff', '--timeout', '0', '-f', '/tmp/tmp_mvisb92.py']' timed out after 120 seconds",
+        "error_summary": "Command '['~/.local/bin/colab', '--auth', 'adc', 'exec', '-s', 'regen-w1-boltz2-aff', '--timeout', '0', '-f', '/tmp/tmp_mvisb92.py']' timed out after 120 seconds",
         "finished_utc": "2026-12-28T05:17:41Z",
         "high_mem_effective": true,
         "receipt_sha256": "b5a2408c84eacf2c36f9fcaf5839064d3702afad5f72779fa47dc5e7c22c5a3e",
         "requested_gpu": "T4",
         "run_dir": "colab-wave1-boltz2-affinity",
+        "session_allocated": true,
+        "session_created": null,
         "session_name": "regen-w1-boltz2-aff",
         "session_stopped": true,
         "sessions_clear_after": true,
         "start_balance_cu": 2200.9,
-        "started_utc": "2026-12-28T05:15:30Z"
+        "started_utc": "2026-12-28T05:15:30Z",
+        "stop_error": null
       },
       {
         "cu_delta": 0.9,
@@ -696,11 +726,14 @@
         "receipt_sha256": "e2d3d0fdb6131865b63d3303693a0e7770f1c50204e47d47de6dfe609d38f487",
         "requested_gpu": "T4",
         "run_dir": "colab-wave1-boltz2-affinity-v2",
+        "session_allocated": true,
+        "session_created": null,
         "session_name": "regen-w1-boltz2-aff2",
         "session_stopped": true,
         "sessions_clear_after": true,
         "start_balance_cu": 2200.82,
-        "started_utc": "2026-12-28T05:18:05Z"
+        "started_utc": "2026-12-28T05:18:05Z",
+        "stop_error": null
       }
     ],
     "start_pool_balance_cu": 2204.06,
@@ -713,7 +746,7 @@
     "framing": "Personal hobby and learning research workbench developed with AI assistance; all structural predictions and Boltz-2 affinity surrogates are exploratory in-silico hypotheses, never measured IC50/Ki/Kd or biological confirmation.",
     "scientific_review": "not_established_by_this_tool"
   },
-  "generated_utc": "2026-12-28T05:48:18Z",
+  "generated_utc": "2026-12-28T17:46:26Z",
   "local_manifest_verification": {
     "boltz2_affinity_bundle": {
       "files_verified": 37,
@@ -770,10 +803,12 @@
         "torch_version": "2.16.0"
       },
       "runtime_observed_struct": {
-        "biopython_version": "1.84",
+        "biopython_version": "1.89",
+        "boltz_venv_biopython_version": "1.84",
         "boltz_version": "2.2.1",
         "gpu": "Tesla T4, 15360 MiB, 580.82.07",
         "python_version": "3.13.18",
+        "structure_compare_biopython_version": "1.89",
         "torch_version": "2.16.0"
       },
       "torch": "2.16.0",

@@ -440,7 +440,10 @@ under ignored `data/structures/`), and exits after each command. It does not
 expose inference through MCP or the research desk. See
 [DOCKING.md](DOCKING.md) for commands, provider limits, and public benchmarks,
 and [docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md) for the full route
-matrix. Colab and Modal are documented-only overflow and are not auto-invoked.
+matrix. Colab has an opt-in manual ADC CLI wrapper (`tools/colab_dispatch.py`)
+and manual notebook (`notebooks/openfold3-colab.ipynb`), while Modal is
+documented-only overflow; neither is auto-invoked or exposed via MCP or the
+research desk.
 
 Saved desk-run integrity can be checked without changing data or making
 network calls:

@@ -68,9 +68,19 @@ def _extract_refs(manifest: dict[str, Any]) -> dict[str, Path]:
     REFS_DIR.mkdir(parents=True, exist_ok=True)
     with tarfile.open(REFS_TAR, "r:gz") as tf:
         for member in tf.getmembers():
-            if member.issym() or member.islnk() or member.name.startswith("/") or ".." in Path(member.name).parts:
+            if (
+                member.issym()
+                or member.islnk()
+                or not (member.isfile() or member.isdir())
+                or "\\" in member.name
+                or member.name.startswith("/")
+                or ".." in Path(member.name).parts
+            ):
                 raise RuntimeError(f"Unsafe tar member in {REFS_TAR}: {member.name}")
-        tf.extractall(REFS_DIR)
+        if sys.version_info >= (3, 12):
+            tf.extractall(REFS_DIR, filter="data")
+        else:
+            tf.extractall(REFS_DIR)
     refs: dict[str, Path] = {}
     for target in manifest["structural_targets"]:
         ref_name = target.get("reference_cif")
@@ -247,6 +257,9 @@ def _predict_cmd(
     flags: set[str],
     runner_yaml: Path | None = None,
 ) -> list[str]:
+    def _pick_flag(kebab: str, snake: str) -> str:
+        return kebab if kebab in flags else (snake if snake in flags else kebab)
+
     cmd = [
         OF3_BIN,
         "predict",
@@ -254,28 +267,32 @@ def _predict_cmd(
         str(query_path),
         "--output-dir",
         str(out_dir),
-        "--inference-ckpt-path",
+        _pick_flag("--inference-ckpt-path", "--inference_ckpt_path"),
         str(ckpt_path),
-        f"--use-msa-server={'True' if use_msa else 'False'}",
+        f"{_pick_flag('--use-msa-server', '--use_msa_server')}={'True' if use_msa else 'False'}",
     ]
     if runner_yaml is not None:
-        cmd.extend(["--runner-yaml", str(runner_yaml)])
+        cmd.extend([_pick_flag("--runner-yaml", "--runner_yaml"), str(runner_yaml)])
     if "--num-diffusion-samples" in flags or "--num_diffusion_samples" in flags:
-        cmd.append("--num-diffusion-samples=1")
+        cmd.append(f"{_pick_flag('--num-diffusion-samples', '--num_diffusion_samples')}=1")
     if "--num-model-seeds" in flags or "--num_model_seeds" in flags:
-        cmd.append("--num-model-seeds=1")
+        cmd.append(f"{_pick_flag('--num-model-seeds', '--num_model_seeds')}=1")
     return cmd
+
+
+def _path_matches_target(path: Path, tid: str) -> bool:
+    return tid in path.parts or path.stem == tid or path.name.startswith(f"{tid}_") or path.name.startswith(f"{tid}.")
 
 
 def _find_target_outputs(base_dir: Path, tid: str) -> tuple[Path | None, Path | None]:
     tdir = base_dir / tid
     search_root = tdir if tdir.is_dir() else base_dir
-    cifs = sorted(p for p in search_root.rglob("*.cif") if tid in p.as_posix())
+    cifs = sorted(p for p in search_root.rglob("*.cif") if _path_matches_target(p, tid))
     if not cifs and tdir.is_dir():
         cifs = sorted(tdir.rglob("*.cif"))
-    confs = sorted(p for p in search_root.rglob("*confidences_aggregated*.json") if tid in p.as_posix())
+    confs = sorted(p for p in search_root.rglob("*confidences_aggregated*.json") if _path_matches_target(p, tid))
     if not confs:
-        confs = sorted(p for p in search_root.rglob("*confid*.json") if tid in p.as_posix())
+        confs = sorted(p for p in search_root.rglob("*confid*.json") if _path_matches_target(p, tid))
     if not confs and tdir.is_dir():
         confs = sorted(tdir.rglob("*confid*.json"))
     return (cifs[0] if cifs else None), (confs[0] if confs else None)
@@ -593,6 +610,11 @@ def main() -> None:
         text=True,
     ).stdout.strip()
 
+    try:
+        outer_biopython = importlib.metadata.version("biopython")
+    except importlib.metadata.PackageNotFoundError:
+        outer_biopython = versions.get("biopython")
+
     summary = {
         "schema_version": 1,
         "model": "openfold3",
@@ -609,7 +631,7 @@ def main() -> None:
             "python_version": platform.python_version(),
             "openfold3_version": versions.get("openfold3"),
             "torch_version": versions.get("torch"),
-            "biopython_version": versions.get("biopython"),
+            "biopython_version": outer_biopython,
         },
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total_elapsed_seconds": round(time.monotonic() - t_total, 2),
