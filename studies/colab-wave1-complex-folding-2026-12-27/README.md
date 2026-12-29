@@ -251,7 +251,7 @@ configured (never inside the unauthenticated `workbench`/`mcp` containers):
      --download /content/boltz2_affinity_results.tar.gz:boltz2_affinity_results.tar.gz \
      --out data/structures/colab-wave1-boltz2-affinity-v2
    ```
-5. **Extract both Boltz-2 bundles and regenerate `wave1_scorecard.json` locally (0 CU):**
+5. **Extract both Boltz-2 bundles and rebuild a separate scorecard locally (0 CU):**
    ```bash
    mkdir -p data/structures/colab-wave1-boltz2-struct/bundle \
             data/structures/colab-wave1-boltz2-affinity-v2/bundle
@@ -259,5 +259,17 @@ configured (never inside the unauthenticated `workbench`/`mcp` containers):
      -C data/structures/colab-wave1-boltz2-struct/bundle
    tar -xzf data/structures/colab-wave1-boltz2-affinity-v2/boltz2_affinity_results.tar.gz \
      -C data/structures/colab-wave1-boltz2-affinity-v2/bundle
-   python3 studies/colab-wave1-complex-folding-2026-12-27/build_scorecard.py
+   python3 studies/colab-wave1-complex-folding-2026-12-27/build_scorecard.py \
+     --out data/wave1_scorecard_rebuild.json
    ```
+
+   If the bundles are already extracted, only the Python command is needed. It
+   leaves the checked-in scorecard and the dispatch artifacts untouched. Each
+   invocation keeps its benchmark CSVs and reports in a new run directory under
+   `data/wave1_scorecard_rebuild.json.reports/`; the rebuilt JSON records the
+   relative location and report manifest hashes. Benchmark manifests include
+   creation times, so their hashes can differ across otherwise equivalent builds.
+
+   Without `--out`, the builder replaces the study's `wave1_scorecard.json` and
+   retains reports in a new run directory under
+   `colab-wave1-scorecard-reports/` in the effective data root.

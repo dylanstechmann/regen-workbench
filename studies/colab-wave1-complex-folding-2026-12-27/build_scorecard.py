@@ -2,8 +2,8 @@
 """Verify Colab Wave 1 artifacts locally, run docking_benchmark.py, and emit wave1_scorecard.json.
 
 Pure Python standard library + local regen-workbench tools (no GPU or network required).
-Reads raw artifacts from gitignored data/structures/colab-wave1-* and writes compact,
-hash-linked verification summaries under studies/colab-wave1-complex-folding-2026-12-27/.
+Reads raw artifacts from gitignored data/structures/colab-wave1-* without modifying them.
+Each build retains a separate set of benchmark reports linked from the output scorecard.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import json
 import re
 import shutil
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -79,11 +80,7 @@ def _run_docking_benchmark_for_metric(
                 "label_source": row["label_source"],
             })
 
-    # Regenerate deterministic docking_benchmark.py report directory cleanly.
-    if report_dir.exists():
-        shutil.rmtree(report_dir)
-
-    report = db.create_report(
+    db.create_report(
         str(csv_path.resolve()),
         str(report_dir.resolve()),
         direction,
@@ -102,14 +99,51 @@ def _run_docking_benchmark_for_metric(
                 "score": round(float(r["score"]), 6),
             })
     return {
-        "method": metric_name,
         "direction": direction,
         "report_manifest_sha256": cd.sha256_file(report_dir / "manifest.json"),
         "input_csv_sha256": cd.sha256_file(csv_path),
-        "metrics": metrics_doc,
+        "ranking_metrics": metrics_doc["ranking"],
         "ranking": ranked_rows,
-        "report_summary": report,
     }
+
+
+def _build_docking_benchmark_reports(
+    compounds: list[dict[str, Any]], run_dir: Path,
+) -> dict[str, Any]:
+    # All generated inputs and reports are confined to this run's fresh directory.
+    metrics = {
+        "boltz2_affinity_probability_binary": ("affinity", "affinity_probability_binary", "higher", "affinity_prob"),
+        "boltz2_affinity_pred_value": ("affinity", "affinity_pred_value", "lower", "affinity_pred_value"),
+        "boltz2_complex_iptm": ("confidence", "iptm", "higher", "iptm"),
+    }
+    return {
+        name: _run_docking_benchmark_for_metric(
+            compounds,
+            metric_name=name,
+            extractor=lambda row, key=key, field=field: (row.get(key) or {}).get(field),
+            direction=direction,
+            csv_path=run_dir / f"bclxl_boltz2_{stem}.csv",
+            report_dir=run_dir / f"report_{stem}",
+            data_root=run_dir,
+        )
+        for name, (key, field, direction, stem) in metrics.items()
+    }
+
+
+def _write_scorecard(path: Path, scorecard: dict[str, Any]) -> None:
+    serialized = json.dumps(scorecard, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", newline="\n", dir=path.parent,
+            prefix=".wave1-scorecard-", suffix=".tmp", delete=False,
+        ) as handle:
+            temp_path = Path(handle.name)
+            handle.write(serialized)
+        temp_path.replace(path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
 
 def _bundle_manifest_targets(struct_root: Path) -> dict[str, Path]:
@@ -339,7 +373,23 @@ def main(
         )
         return 2
 
-    targets_manifest = json.loads((STUDY_DIR / "targets_manifest.json").read_text(encoding="utf-8"))
+    targets_path = STUDY_DIR / "targets_manifest.json"
+    target_out = out_path if out_path is not None else STUDY_DIR / "wave1_scorecard.json"
+    if out_path is not None:
+        report_parent = target_out.with_name(f"{target_out.name}.reports")
+        report_relative_to = "scorecard_directory"
+    else:
+        report_parent = eff_data / "colab-wave1-scorecard-reports"
+        report_relative_to = "data_root"
+
+    input_dirs = [(eff_struct / directory).resolve() for directory in RECEIPT_DIRS]
+    output_paths = (target_out.resolve(), report_parent.resolve())
+    if targets_path.resolve() in output_paths or any(
+        path.is_relative_to(directory) for path in output_paths for directory in input_dirs
+    ):
+        raise ValueError("scorecard and report output must be outside Wave 1 inputs")
+
+    targets_manifest = json.loads(targets_path.read_text(encoding="utf-8"))
 
     # Verify manifest-covered local artifacts before trusting any summary contents.
     bundle_verification = _verify_all_bundles(eff_struct)
@@ -409,57 +459,30 @@ def main(
         for t in targets_manifest["structural_targets"]
     ]
 
-    # Run tools/docking_benchmark.py locally on the 12-compound BCL-xL panel across 3 metrics
     panel_compounds = b2_aff["bclxl_affinity_panel"]["compounds"]
-    bench_root = eff_struct / "colab-wave1-boltz2-affinity-v2" / "docking_benchmarks"
-    bench_prob = _run_docking_benchmark_for_metric(
-        panel_compounds,
-        metric_name="boltz2_affinity_probability_binary",
-        extractor=lambda r: (r.get("affinity") or {}).get("affinity_probability_binary"),
-        direction="higher",
-        csv_path=bench_root / "bclxl_boltz2_affinity_prob.csv",
-        report_dir=bench_root / "report_affinity_prob",
-        data_root=eff_data,
-    )
-    bench_val = _run_docking_benchmark_for_metric(
-        panel_compounds,
-        metric_name="boltz2_affinity_pred_value",
-        extractor=lambda r: (r.get("affinity") or {}).get("affinity_pred_value"),
-        direction="lower",
-        csv_path=bench_root / "bclxl_boltz2_affinity_pred_value.csv",
-        report_dir=bench_root / "report_affinity_pred_value",
-        data_root=eff_data,
-    )
-    bench_iptm = _run_docking_benchmark_for_metric(
-        panel_compounds,
-        metric_name="boltz2_complex_iptm",
-        extractor=lambda r: (r.get("confidence") or {}).get("iptm"),
-        direction="higher",
-        csv_path=bench_root / "bclxl_boltz2_iptm.csv",
-        report_dir=bench_root / "report_iptm",
-        data_root=eff_data,
-    )
 
-    # Verify the actual Biopython version recorded inside all structure_compare.py comparison JSONs
-    # (outer Colab Python 3.13.18 ran structure_compare.py, separate from boltz's isolated Python 3.12 venv).
-    comp_dir = eff_struct / "colab-wave1-boltz2-struct" / "bundle" / "comparisons"
-    observed_eval_biopython_set: set[str] = set()
-    for p in sorted(comp_dir.glob("*.json")):
-        bio_ver = json.loads(p.read_text(encoding="utf-8")).get("biopython_version")
-        if bio_ver:
-            observed_eval_biopython_set.add(str(bio_ver))
-    observed_eval_biopython = sorted(observed_eval_biopython_set)
+    # The verified summary embeds the comparison results from the outer Colab Python.
+    # Do not let unlisted files in the extracted bundle supply version metadata.
+    observed_eval_biopython = {
+        version
+        for row in [*b2_by_id.values(), *of3_eval_by_id.values()]
+        for key in ("structure_compare", "cross_model_vs_openfold3")
+        if isinstance(comparison := row.get(key), dict)
+        and isinstance(version := comparison.get("biopython_version"), str)
+        and version
+    }
     b2_struct_runtime = dict(b2_struct["runtime_observed"])
     b2_struct_runtime["boltz_venv_biopython_version"] = b2_struct["package_versions"].get("biopython")
     if len(observed_eval_biopython) == 1:
-        b2_struct_runtime["biopython_version"] = observed_eval_biopython[0]
-        b2_struct_runtime["structure_compare_biopython_version"] = observed_eval_biopython[0]
+        comparison_version = next(iter(observed_eval_biopython))
+        b2_struct_runtime["biopython_version"] = comparison_version
+        b2_struct_runtime["structure_compare_biopython_version"] = comparison_version
 
     scorecard = {
         "schema_version": 1,
         "study_id": targets_manifest["study_id"],
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "targets_manifest_sha256": cd.sha256_file(STUDY_DIR / "targets_manifest.json"),
+        "targets_manifest_sha256": cd.sha256_file(targets_path),
         "epistemic_boundaries": targets_manifest["epistemic_boundaries"],
         "models": {
             "openfold3": {
@@ -508,38 +531,31 @@ def main(
                 }
                 for c in panel_compounds
             ],
-            "docking_benchmark_reports": {
-                "boltz2_affinity_probability_binary": {
-                    "direction": bench_prob["direction"],
-                    "input_csv_sha256": bench_prob["input_csv_sha256"],
-                    "report_manifest_sha256": bench_prob["report_manifest_sha256"],
-                    "ranking_metrics": bench_prob["metrics"]["ranking"],
-                    "ranking": bench_prob["ranking"],
-                },
-                "boltz2_affinity_pred_value": {
-                    "direction": bench_val["direction"],
-                    "input_csv_sha256": bench_val["input_csv_sha256"],
-                    "report_manifest_sha256": bench_val["report_manifest_sha256"],
-                    "ranking_metrics": bench_val["metrics"]["ranking"],
-                    "ranking": bench_val["ranking"],
-                },
-                "boltz2_complex_iptm": {
-                    "direction": bench_iptm["direction"],
-                    "input_csv_sha256": bench_iptm["input_csv_sha256"],
-                    "report_manifest_sha256": bench_iptm["report_manifest_sha256"],
-                    "ranking_metrics": bench_iptm["metrics"]["ranking"],
-                    "ranking": bench_iptm["ranking"],
-                },
-            },
         },
     }
 
-    target_out = out_path if out_path is not None else (STUDY_DIR / "wave1_scorecard.json")
     target_out.parent.mkdir(parents=True, exist_ok=True)
-    target_out.write_text(json.dumps(scorecard, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+    report_parent.mkdir(parents=True, exist_ok=True)
+    run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=report_parent))
+    try:
+        reports = _build_docking_benchmark_reports(panel_compounds, run_dir)
+        scorecard["bclxl_affinity_calibration"].update({
+            "docking_benchmark_reports": reports,
+            "docking_benchmark_report_location": {
+                "relative_to": report_relative_to,
+                "path": (Path(report_parent.name) / run_dir.name).as_posix(),
+            },
+        })
+        _write_scorecard(target_out, scorecard)
+    except Exception:
+        # This directory belongs only to the current build; earlier reports are never removed.
+        shutil.rmtree(run_dir, ignore_errors=True)
+        raise
+
     print(f"Wrote {target_out} ({target_out.stat().st_size} B)")
+    print(f"Benchmark reports: {run_dir}")
     print(f"Net Wave 1 CU spent: {cu_audit['net_wave1_cu_spent']} / {WAVE1_CU_CEILING} ceiling")
-    for k, rep in scorecard["bclxl_affinity_calibration"]["docking_benchmark_reports"].items():
+    for k, rep in reports.items():
         rm = rep["ranking_metrics"]
         print(f"  docking_benchmark {k}: ROC_AUC={rm['roc_auc']:.4f} small_set_warning={rm['small_control_set_warning']}")
     return 0
@@ -566,7 +582,8 @@ def cli_main(argv: list[str] | None = None) -> int:
         "--out",
         type=Path,
         default=None,
-        help="Override output scorecard JSON path (default: studies/.../wave1_scorecard.json)",
+        help="Override scorecard JSON path (default: studies/.../wave1_scorecard.json); "
+             "write reports in a new run under <output>.reports/ when set",
     )
     args = parser.parse_args(argv)
     return main(struct_root=args.struct_root, data_root=args.data_root, out_path=args.out)

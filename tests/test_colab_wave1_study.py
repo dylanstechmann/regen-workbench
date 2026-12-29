@@ -183,7 +183,10 @@ class ColabWave1StudyTests(unittest.TestCase):
                     "status": "ok",
                     "structure_sha256": "b" * 64,
                     "confidence": {"iptm": 0.88, "ptm": 0.91},
-                    "structure_compare": {"alignment": {"ca_rmsd_angstrom": 0.9, "matched_ca_atoms": 50}},
+                    "structure_compare": {
+                        "alignment": {"ca_rmsd_angstrom": 0.9, "matched_ca_atoms": 50},
+                        "biopython_version": "1.89",
+                    },
                 }
                 if t.get("exploratory_no_pdb_reference"):
                     # Monomer/minimal cross_model dict (no partner key) tests defensive extraction
@@ -215,7 +218,8 @@ class ColabWave1StudyTests(unittest.TestCase):
             )
             comp_dir = struct_root / "colab-wave1-boltz2-struct" / "bundle" / "comparisons"
             comp_dir.mkdir(parents=True, exist_ok=True)
-            (comp_dir / "sample.json").write_text(json.dumps({"biopython_version": "1.89"}), encoding="utf-8")
+            # A leftover comparison file not in the bundle manifest is not a source of runtime metadata.
+            (comp_dir / "stale.json").write_text(json.dumps({"biopython_version": "0.0"}), encoding="utf-8")
             b2s_path = struct_root / "colab-wave1-boltz2-struct" / "boltz2_wave1_summary.json"
             _write_summary_pair(
                 b2s_path,
@@ -241,8 +245,9 @@ class ColabWave1StudyTests(unittest.TestCase):
                     },
                     "confidence": {"iptm": 0.92 if is_active else 0.6},
                 })
+            affinity_dir = struct_root / "colab-wave1-boltz2-affinity-v2"
             _write_summary_pair(
-                struct_root / "colab-wave1-boltz2-affinity-v2" / "boltz2_affinity_summary.json",
+                affinity_dir / "boltz2_affinity_summary.json",
                 json.dumps({
                     "weights_observed": [
                         {"filename": "boltz2_conf.ckpt", "bytes": 1, "sha256": "1" * 64},
@@ -259,11 +264,20 @@ class ColabWave1StudyTests(unittest.TestCase):
                 }),
             )
 
+            legacy_benchmarks = affinity_dir / "docking_benchmarks"
+            legacy_manifest = legacy_benchmarks / "report_affinity_prob" / "manifest.json"
+            legacy_manifest.parent.mkdir(parents=True)
+            legacy_manifest.write_bytes(b"previous run")
+            legacy_csv = legacy_benchmarks / "bclxl_boltz2_affinity_prob.csv"
+            legacy_csv.write_bytes(b"previous input")
+
             out_scorecard = Path(td) / "out_scorecard.json"
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
                 rc = bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
             self.assertEqual(rc, 0)
+            self.assertEqual(legacy_manifest.read_bytes(), b"previous run")
+            self.assertEqual(legacy_csv.read_bytes(), b"previous input")
             doc = json.loads(out_scorecard.read_text(encoding="utf-8"))
             self.assertEqual(
                 [w["filename"] for w in doc["models"]["boltz2"]["weights_observed"]],
@@ -271,9 +285,55 @@ class ColabWave1StudyTests(unittest.TestCase):
             )
             self.assertEqual(doc["colab_cu_audit"]["net_wave1_cu_spent"], 1.0)
             self.assertEqual(doc["colab_cu_audit"]["hard_wave1_cu_ceiling"], 80.0)
+            runtime = doc["models"]["boltz2"]["runtime_observed_struct"]
+            self.assertEqual(runtime["structure_compare_biopython_version"], "1.89")
+            self.assertEqual(runtime["boltz_venv_biopython_version"], "1.85")
             by_id = {r["id"]: r for r in doc["structural_benchmarks"]}
             self.assertNotIn("structure_compare_error", by_id["1ubq_nomsa"]["openfold3_v051"])
             self.assertTrue(by_id["1ubq_nomsa"]["openfold3_v051"]["occupancy_default_injected"])
+
+            calibration = doc["bclxl_affinity_calibration"]
+            location = calibration["docking_benchmark_report_location"]
+            self.assertEqual(location["relative_to"], "scorecard_directory")
+            first_run = out_scorecard.parent / location["path"]
+            self.assertEqual(first_run.parent, out_scorecard.with_name("out_scorecard.json.reports"))
+            first_reports = {p: p.read_bytes() for p in first_run.glob("*/manifest.json")}
+            self.assertEqual(len(first_reports), 3)
+            self.assertEqual(
+                {hashlib.sha256(raw).hexdigest() for raw in first_reports.values()},
+                {r["report_manifest_sha256"] for r in calibration["docking_benchmark_reports"].values()},
+            )
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard), 0)
+            latest_scorecard = out_scorecard.read_bytes()
+            latest_location = json.loads(latest_scorecard)["bclxl_affinity_calibration"]["docking_benchmark_report_location"]
+            self.assertNotEqual(location["path"], latest_location["path"])
+            self.assertEqual(len(list((out_scorecard.parent / latest_location["path"]).glob("*/manifest.json"))), 3)
+
+            previous_runs = set(first_run.parent.iterdir())
+            with mock.patch.object(bs.db, "create_report", side_effect=ValueError("test report failure")):
+                with self.assertRaisesRegex(ValueError, "test report failure"):
+                    bs.main(struct_root=struct_root, data_root=data_root, out_path=out_scorecard)
+            self.assertEqual(set(first_run.parent.iterdir()), previous_runs)
+            self.assertEqual(out_scorecard.read_bytes(), latest_scorecard)
+            for path, contents in first_reports.items():
+                self.assertEqual(path.read_bytes(), contents)
+
+            # A path typo must not turn a scorecard rebuild into a rewrite of hashed inputs.
+            with self.assertRaisesRegex(ValueError, "output must be outside Wave 1 inputs"):
+                bs.main(struct_root=struct_root, data_root=data_root, out_path=of3_path)
+
+            local_study_dir = Path(td) / "study"
+            local_study_dir.mkdir()
+            (local_study_dir / "targets_manifest.json").write_text(json.dumps(targets), encoding="utf-8")
+            with mock.patch.object(bs, "STUDY_DIR", local_study_dir), contextlib.redirect_stdout(stdout):
+                self.assertEqual(bs.main(struct_root=struct_root), 0)
+            default_doc = json.loads((local_study_dir / "wave1_scorecard.json").read_bytes())
+            default_location = default_doc["bclxl_affinity_calibration"]["docking_benchmark_report_location"]
+            self.assertEqual(default_location["relative_to"], "data_root")
+            default_run = data_root / default_location["path"]
+            self.assertEqual(default_run.parent, data_root / "colab-wave1-scorecard-reports")
+            self.assertEqual(len(list(default_run.glob("*/manifest.json"))), 3)
 
             # Tampering with openfold3_cif_sha256 or omitting structure_sha256 must fail closed!
             # Mutations update both copies and both manifests so the deeper semantic checks are exercised.
