@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "study_id": "colab-wave2-senolytic-docking-md-2026-12-29",
+  "title": "Colab GPU Wave 2: Orthogonal Control-Aware Senolytic Docking (Vina + GNINA CNN) & Short Explicit-Solvent OpenMM CUDA MD Rescoring",
+  "created_utc": "2026-12-29T01:20:00Z",
+  "status": "pre_execution_harness_ready",
+  "wave1_comparison_reference": {
+    "study_id": "colab-wave1-complex-folding-2026-12-27",
+    "targets_manifest_rel": "studies/colab-wave1-complex-folding-2026-12-27/targets_manifest.json",
+    "scorecard_rel": "studies/colab-wave1-complex-folding-2026-12-27/wave1_scorecard.json",
+    "pdb_refs_archive_rel": "data/structures/colab-wave1-refs/pdb_refs.tar.gz"
+  },
+  "compute_policy": {
+    "cu_budget_ceiling": 45.0,
+    "recommended_gpu_order": ["L4", "A100", "T4"],
+    "t4_high_mem_compatible": true,
+    "single_active_gpu_required": true,
+    "opt_in_cli_only": true,
+    "remote_execution_via_mcp_allowed": false,
+    "remote_execution_via_desk_allowed": false
+  },
+  "data_policy": {
+    "public_structures_and_compounds_only": true,
+    "no_private_or_proprietary_data": true,
+    "reuse_wave1_pinned_pdb_refs": true
+  },
+  "epistemic_boundaries": {
+    "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+    "confirmatory_claim_allowed": false,
+    "clinical_or_cosmetic_intervention_authorized": false,
+    "scientific_review": "not_established_by_this_tool",
+    "framing": "Personal hobby and learning research workbench developed with AI assistance. AutoDock Vina affinities, GNINA CNNscore/CNNaffinity values, redocking RMSDs, and 5 ns explicit-solvent OpenMM MD trajectories are exploratory computational hypotheses — never measured binding free energy, IC50/Ki/Kd, cellular senolysis, clinical efficacy, or anti-aging benefit."
+  },
+  "gnina_binary": {
+    "version": "v1.3.3",
+    "filename": "gnina.cuda12.8.static",
+    "url": "https://github.com/gnina/gnina/releases/download/v1.3.3/gnina.cuda12.8.static",
+    "expected_bytes": 2056131000,
+    "expected_sha256": "3340c1f49cd3c7c84d8699182a1c6af13c7fa2a22448d1204640446106f72172",
+    "min_cuda_driver_major": 570,
+    "license": "Apache-2.0 / GPL-2.0"
+  },
+  "gnina_fallback_binary": {
+    "version": "v1.3.2",
+    "filename": "gnina.1.3.2",
+    "url": "https://github.com/gnina/gnina/releases/download/v1.3.2/gnina.1.3.2",
+    "expected_bytes": 1426790536,
+    "expected_sha256": "5d33538324b40050a03aa262d51832837e0ea6cc100945abbd2d7b732589690e",
+    "min_cuda_driver_major": 525,
+    "license": "Apache-2.0 / GPL-2.0"
+  },
+  "docking_params": {
+    "seed": 42,
+    "exhaustiveness": 16,
+    "num_modes": 9,
+    "autobox_add_angstrom": 6.0,
+    "cnn_scoring": "rescore",
+    "redock_rmsd_threshold_angstrom": 2.0,
+    "bedroc_alpha": 20.0,
+    "max_wall_seconds": 2400
+  },
+  "md_params": {
+    "production_ns": 5.0,
+    "equilibration_nvt_ps": 100.0,
+    "equilibration_npt_ps": 200.0,
+    "report_interval_ps": 100.0,
+    "timestep_fs": 2.0,
+    "temperature_kelvin": 300.0,
+    "pressure_bar": 1.0,
+    "ionic_strength_molar": 0.15,
+    "padding_nm": 1.0,
+    "water_model": "tip3p",
+    "protein_forcefield": "amber14-all.xml",
+    "water_forcefield": "amber14/tip3p.xml",
+    "ligand_forcefield": "openff-2.1.0",
+    "seed": 42,
+    "stability_rmsd_threshold_angstrom": 3.0,
+    "contact_cutoff_angstrom": 4.5,
+    "max_wall_seconds": 2400,
+    "caveat": "5 ns explicit-solvent MD tests local steric/electrostatic pose relaxation and gross pocket retention only; it does not estimate binding free energy (dG), k_off, experimental IC50/Ki/Kd, or biological activity."
+  },
+  "native_redock_targets": [
+    {
+      "id": "4qnq_bclxl_navitoclax",
+      "pdb_id": "4QNQ",
+      "target_family": "BCL-xL",
+      "description": "Human BCL-xL co-crystallized with Navitoclax / ABT-263 (CCD 1XJ)",
+      "reference_cif": "pdb-4qnq.cif",
+      "reference_sha256": "feed601e9d9b1c831c6f4d3af2058062ee14e29466c923da3fb5a7a3dd470072",
+      "receptor_chain": "A",
+      "ligand_ccd": "1XJ",
+      "compound_id": "navitoclax",
+      "ligand_smiles": "CC1(CCC(=C(C1)CN2CCN(CC2)C3=CC=C(C=C3)C(=O)NS(=O)(=O)C4=CC(=C(C=C4)NC(CCN5CCOCC5)CSC6=CC=CC=C6)S(=O)(=O)C(F)(F)F)C7=CC=C(C=C7)Cl)C"
+    },
+    {
+      "id": "2yxj_bclxl_abt737",
+      "pdb_id": "2YXJ",
+      "target_family": "BCL-xL",
+      "description": "Human BCL-xL co-crystallized with ABT-737 (CCD N3C)",
+      "reference_cif": "pdb-2yxj.cif",
+      "reference_sha256": "5300ddf32f42624dd5da03cf1b2beee63d224542ad46bb6bdf055f28bfa969a4",
+      "receptor_chain": "A",
+      "ligand_ccd": "N3C",
+      "compound_id": "abt737",
+      "ligand_smiles": "CN(C)CCC(CSC1=CC=CC=C1)NC2=C(C=C(C=C2)S(=O)(=O)NC(=O)C3=CC=C(C=C3)N4CCN(CC4)CC5=CC=CC=C5C6=CC=C(C=C6)Cl)[N+](=O)[O-]"
+    },
+    {
+      "id": "3zlr_bclxl_wehi539",
+      "pdb_id": "3ZLR",
+      "target_family": "BCL-xL",
+      "description": "Human BCL-xL co-crystallized with WEHI-539 (CCD X0B)",
+      "reference_cif": "pdb-3zlr.cif",
+      "reference_sha256": "6fe830095b4e939a16065ce663874ce948044be06a2a80225bbf4377a9f051d2",
+      "receptor_chain": "A",
+      "ligand_ccd": "X0B",
+      "compound_id": "wehi539",
+      "ligand_smiles": "C1CC2=C(C=C(C=C2)C3=NC(=C(S3)CCCOC4=CC=C(C=C4)CN)C(=O)O)C(=NNC5=NC6=CC=CC=C6S5)C1"
+    },
+    {
+      "id": "4qvx_bclxl_a1155463",
+      "pdb_id": "4QVX",
+      "target_family": "BCL-xL",
+      "description": "Human BCL-xL co-crystallized with A-1155463 (CCD 3CQ)",
+      "reference_cif": "pdb-4qvx.cif",
+      "reference_sha256": "260ff2ec1db916b47743779991ea690899345947e7f99d857b2d1408a91d382e",
+      "receptor_chain": "A",
+      "ligand_ccd": "3CQ",
+      "compound_id": "a1155463",
+      "ligand_smiles": "CN(C)CC#CC1=CC(=C(C=C1)OCCCC2=C(N=C(S2)N3CCC4=C(C3)C(=CC=C4)C(=O)NC5=NC6=CC=CC=C6S5)C(=O)O)F"
+    },
+    {
+      "id": "1yet_hsp90_gdm",
+      "pdb_id": "1YET",
+      "target_family": "HSP90",
+      "description": "Human HSP90 N-terminal domain co-crystallized with Geldanamycin (CCD GDM)",
+      "reference_cif": "pdb-1yet.cif",
+      "reference_sha256": "551e1bcc90a9b1ec2e92452f2156e1c783f0716a61560d81320343dca7ec2a23",
+      "receptor_chain": "A",
+      "ligand_ccd": "GDM",
+      "compound_id": "geldanamycin",
+      "ligand_smiles": "CC1CC(C(C(C=C(C(C(C=CC=C(C(=O)NC2=CC(=O)C(=C(C1)C2=O)OC)C)OC)OC(=O)N)C)C)O)OC"
+    }
+  ],
+  "bclxl_cross_docking_panel": {
+    "target_name": "Human BCL-xL (BCL2L1, UniProt Q07817) crystal pockets 4QNQ and 2YXJ",
+    "uniprot_accession": "Q07817",
+    "receptor_target_ids": [
+      "4qnq_bclxl_navitoclax",
+      "2yxj_bclxl_abt737"
+    ],
+    "control_design_note": "Identical 12-compound hard-negative panel to Wave 1 Boltz-2 calibration: 5 active_control BCL-xL inhibitors (Ki/IC50 <= 1.1 nM) vs 5 inactive_control MCL-1-selective BH3-mimetics (BCL-xL Ki/IC50 > 10 uM) to avoid trivial molecular-weight separation, plus 2 candidates (venetoclax, fisetin) excluded from primary control metrics. Includes an explicit MW-only confounder baseline alongside Vina and GNINA CNN scores.",
+    "compounds": [
+      {
+        "compound_id": "navitoclax",
+        "role": "active_control",
+        "pubchem_cid": 24978538,
+        "smiles": "CC1(CCC(=C(C1)CN2CCN(CC2)C3=CC=C(C=C3)C(=O)NS(=O)(=O)C4=CC(=C(C=C4)NC(CCN5CCOCC5)CSC6=CC=CC=C6)S(=O)(=O)C(F)(F)F)C7=CC=C(C=C7)Cl)C",
+        "assay_id": "BCL-xL_TR-FRET_Ki_le_0.5nM",
+        "label_source": "https://doi.org/10.1158/0008-5472.CAN-07-5836 (Tse et al. 2008 Cancer Res 68:3421; PMID 18451170)"
+      },
+      {
+        "compound_id": "abt737",
+        "role": "active_control",
+        "pubchem_cid": 11228183,
+        "smiles": "CN(C)CCC(CSC1=CC=CC=C1)NC2=C(C=C(C=C2)S(=O)(=O)NC(=O)C3=CC=C(C=C3)N4CCN(CC4)CC5=CC=CC=C5C6=CC=C(C=C6)Cl)[N+](=O)[O-]",
+        "assay_id": "BCL-xL_FP_Ki_le_1nM",
+        "label_source": "https://doi.org/10.1038/nature03579 (Oltersdorf et al. 2005 Nature 435:677; PMID 15902208)"
+      },
+      {
+        "compound_id": "wehi539",
+        "role": "active_control",
+        "pubchem_cid": 71297207,
+        "smiles": "C1CC2=C(C=C(C=C2)C3=NC(=C(S3)CCCOC4=CC=C(C=C4)CN)C(=O)O)C(=NNC5=NC6=CC=CC=C6S5)C1",
+        "assay_id": "BCL-xL_AlphaScreen_IC50_1.1nM",
+        "label_source": "https://doi.org/10.1038/nchembio.1246 (Lessene et al. 2013 Nat Chem Biol 9:390; PMID 23603658)"
+      },
+      {
+        "compound_id": "a1155463",
+        "role": "active_control",
+        "pubchem_cid": 59447577,
+        "smiles": "CN(C)CC#CC1=CC(=C(C=C1)OCCCC2=C(N=C(S2)N3CCC4=C(C3)C(=CC=C4)C(=O)NC5=NC6=CC=CC=C6S5)C(=O)O)F",
+        "assay_id": "BCL-xL_TR-FRET_Ki_lt_0.01nM",
+        "label_source": "https://doi.org/10.1021/ml5001867 (Tao et al. 2014 ACS Med Chem Lett 5:1088; PMID 25313317)"
+      },
+      {
+        "compound_id": "a1331852",
+        "role": "active_control",
+        "pubchem_cid": 71565985,
+        "smiles": "CC1=C(C=NN1CC23CC4CC(C2)CC(C4)C3)C5=C(N=C(C=C5)N6CCC7=C(C6)C(=CC=C7)C(=O)NC8=NC9=CC=CC=C9S8)C(=O)O",
+        "assay_id": "BCL-xL_TR-FRET_Ki_lt_0.01nM",
+        "label_source": "https://doi.org/10.1126/scitranslmed.aaa4642 (Leverson et al. 2015 Sci Transl Med 7:279ra40; PMID 25787766)"
+      },
+      {
+        "compound_id": "s63845",
+        "role": "inactive_control",
+        "pubchem_cid": 122197581,
+        "smiles": "CC1=C(C=CC(=C1Cl)OCCN2CCN(CC2)C)C3=C(SC4=NC=NC(=C34)OC(CC5=CC=CC=C5OCC6=CC=NN6CC(F)(F)F)C(=O)O)C7=CC=C(O7)F",
+        "assay_id": "BCL-xL_FP_Ki_gt_10uM_MCL1_selective",
+        "label_source": "https://doi.org/10.1038/nature19830 (Kotschy et al. 2016 Nature 538:477; PMID 27760111)"
+      },
+      {
+        "compound_id": "azd5991",
+        "role": "inactive_control",
+        "pubchem_cid": 131634760,
+        "smiles": "CC1=C2C(=NN1C)CSCC3=NN(C(=C3)CSC4=CC5=CC=CC=C5C(=C4)OCCCC6=C(N(C7=C6C=CC(=C27)Cl)C)C(=O)O)C",
+        "assay_id": "BCL-xL_FRET_Ki_gt_10uM_MCL1_selective",
+        "label_source": "https://doi.org/10.1038/s41467-018-07551-w (Tron et al. 2018 Nat Commun 9:5341; PMID 30559369)"
+      },
+      {
+        "compound_id": "vu661013",
+        "role": "inactive_control",
+        "pubchem_cid": 134828256,
+        "smiles": "CC1CN(C(=O)C2=C(C3=C(N12)C(=C(C=C3)Cl)C4=C(N(N=C4C)C)C)CCCOC5=CC(=C(C(=C5)C)Cl)C)C6=CN(C7=C6C=C(C=C7)C(=O)O)C",
+        "assay_id": "BCL-xL_TR-FRET_Ki_gt_40uM_MCL1_selective",
+        "label_source": "https://doi.org/10.1158/2159-8290.CD-18-0140 (Ramsey et al. 2018 Cancer Discov 8:1566; PMID 30185627)"
+      },
+      {
+        "compound_id": "mim1",
+        "role": "inactive_control",
+        "pubchem_cid": 135691163,
+        "smiles": "CC1=CSC(=NC2CCCCC2)N1N=CC3=C(C(=C(C=C3)O)O)O",
+        "assay_id": "BCL-xL_FP_IC50_gt_50uM_MCL1_selective",
+        "label_source": "https://doi.org/10.1016/j.chembiol.2012.07.018 (Cohen et al. 2012 Chem Biol 19:1175; PMID 22999885)"
+      },
+      {
+        "compound_id": "umi77",
+        "role": "inactive_control",
+        "pubchem_cid": 992586,
+        "smiles": "C1=CC=C2C(=C1)C(=CC(=C2O)SCC(=O)O)NS(=O)(=O)C3=CC=C(C=C3)Br",
+        "assay_id": "BCL-xL_FP_Ki_32.99uM_MCL1_selective",
+        "label_source": "https://doi.org/10.1158/1535-7163.MCT-13-0733 (Abulwerdi et al. 2014 Mol Cancer Ther 13:565; PMID 24362467)"
+      },
+      {
+        "compound_id": "venetoclax",
+        "role": "candidate",
+        "pubchem_cid": 49846579,
+        "smiles": "CC1(CCC(=C(C1)C2=CC=C(C=C2)Cl)CN3CCN(CC3)C4=CC(=C(C=C4)C(=O)NS(=O)(=O)C5=CC(=C(C=C5)NCC6CCOCC6)[N+](=O)[O-])OC7=CN=C8C(=C7)C=CN8)C",
+        "assay_id": "BCL-2_selective_reference_weak_BCL-xL_Ki_48nM",
+        "label_source": "https://doi.org/10.1038/nm.3048 (Souers et al. 2013 Nat Med 19:202; PMID 23291630)"
+      },
+      {
+        "compound_id": "fisetin",
+        "role": "candidate",
+        "pubchem_cid": 5281614,
+        "smiles": "C1=CC(=C(C=C1C2=C(C(=O)C3=C(O2)C=C(C=C3)O)O)O)O",
+        "assay_id": "flavonol_reference_from_senolytic_likeness_screen",
+        "label_source": "projects/senolytic-likeness-screen/reference_compounds.tsv"
+      }
+    ]
+  },
+  "md_rescore_panel": [
+    {
+      "id": "4qnq_navitoclax",
+      "receptor_target_id": "4qnq_bclxl_navitoclax",
+      "compound_id": "navitoclax",
+      "pose_source": "native_redock",
+      "role": "active_control",
+      "rationale": "Matched BCL-xL active control (Ki <= 0.5 nM) redocked into 4QNQ"
+    },
+    {
+      "id": "4qnq_a1155463",
+      "receptor_target_id": "4qnq_bclxl_navitoclax",
+      "compound_id": "a1155463",
+      "pose_source": "cross_dock",
+      "role": "active_control",
+      "rationale": "High-potency BCL-xL active control (Ki < 0.01 nM) cross-docked into 4QNQ"
+    },
+    {
+      "id": "4qnq_s63845",
+      "receptor_target_id": "4qnq_bclxl_navitoclax",
+      "compound_id": "s63845",
+      "pose_source": "cross_dock",
+      "role": "inactive_control",
+      "rationale": "MW-matched MCL-1-selective negative control (BCL-xL Ki > 10 uM) in 4QNQ"
+    },
+    {
+      "id": "4qnq_azd5991",
+      "receptor_target_id": "4qnq_bclxl_navitoclax",
+      "compound_id": "azd5991",
+      "pose_source": "cross_dock",
+      "role": "inactive_control",
+      "rationale": "Macrocyclic MCL-1-selective negative control (BCL-xL Ki > 10 uM) in 4QNQ"
+    },
+    {
+      "id": "4qnq_venetoclax",
+      "receptor_target_id": "4qnq_bclxl_navitoclax",
+      "compound_id": "venetoclax",
+      "pose_source": "cross_dock",
+      "role": "candidate",
+      "rationale": "BCL-2-selective BH3-mimetic candidate (BCL-xL Ki 48 nM) in 4QNQ"
+    },
+    {
+      "id": "1yet_geldanamycin",
+      "receptor_target_id": "1yet_hsp90_gdm",
+      "compound_id": "geldanamycin",
+      "pose_source": "native_redock",
+      "role": "active_control",
+      "rationale": "Cross-target HSP90 positive MD control (native Geldanamycin redocked into 1YET)"
+    }
+  ]
+}
