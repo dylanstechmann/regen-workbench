@@ -39,6 +39,15 @@ w2_dock = _load_study_module("wave2_test_run_docking", "run_docking_colab.py")
 w2_md = _load_study_module("wave2_test_run_md", "run_md_rescore_colab.py")
 
 
+def _try_symlink(link_path: Path, target: Path, *, is_dir: bool = False) -> bool:
+    """Create a symlink portably across Linux/macOS/Windows; return False if OS disallows symlinks."""
+    try:
+        link_path.symlink_to(target, target_is_directory=is_dir)
+        return True
+    except (OSError, NotImplementedError):
+        return False
+
+
 def _make_tar_with_entries(tar_path: Path, entries: list[tuple[str, bytes, int, str | None]]) -> None:
     """Create a tar.gz containing regular files, directories, or adversarial links."""
     with tarfile.open(tar_path, "w:gz") as tf:
@@ -449,8 +458,8 @@ class ColabWave2StudyTests(unittest.TestCase):
             # Older R570 driver must stay on cuda12 even when cuda-13* directory exists
             self.assertEqual(w2_md._openmm_cuda_extra(fake_usr, driver_major=570), "openmm[cuda12]")
             # Active /usr/local/cuda -> cuda-12.8 symlink wins over presence of cuda-13.1 dir
-            (fake_usr / "cuda").symlink_to(fake_usr / "cuda-12.8")
-            self.assertEqual(w2_md._openmm_cuda_extra(fake_usr, driver_major=580), "openmm[cuda12]")
+            if _try_symlink(fake_usr / "cuda", fake_usr / "cuda-12.8", is_dir=True):
+                self.assertEqual(w2_md._openmm_cuda_extra(fake_usr, driver_major=580), "openmm[cuda12]")
 
     def test_collect_nvidia_cu12_lib_dirs_ignores_cwd_and_symlinks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -464,7 +473,7 @@ class ColabWave2StudyTests(unittest.TestCase):
             disallowed_lib = site_dir / "nvidia" / "evil_pkg" / "lib"
             disallowed_lib.mkdir(parents=True)
             sym_pkg = site_dir / "nvidia" / "cublas"
-            sym_pkg.symlink_to(cwd_dir / "nvidia" / "cuda_runtime")
+            _try_symlink(sym_pkg, cwd_dir / "nvidia" / "cuda_runtime", is_dir=True)
 
             with mock.patch.object(sys, "path", [str(cwd_dir), "", *sys.path]):
                 default_dirs = w2_dock._collect_nvidia_cu12_lib_dirs()
@@ -596,11 +605,14 @@ class ColabWave2StudyTests(unittest.TestCase):
             valid_xml.write_text("<ForceField/>\n", encoding="utf-8")
             outside_xml = root / "evil.xml"
             outside_xml.write_text("<ForceField><Script>1/0</Script></ForceField>\n", encoding="utf-8")
-            (data_dir / "sym.xml").symlink_to(outside_xml)
+            has_sym_xml = _try_symlink(data_dir / "sym.xml", outside_xml)
 
             resolved = w2_md._resolve_builtin_openmm_xml("amber14/tip3p.xml", data_dir=data_dir)
             self.assertEqual(Path(resolved), valid_xml.resolve())
-            for bad_xml in ("../evil.xml", "/etc/passwd.xml", "sym.xml", "amber14\\tip3p.xml", "not_found.xml"):
+            bad_xmls = ["../evil.xml", "/etc/passwd.xml", "amber14\\tip3p.xml", "not_found.xml"]
+            if has_sym_xml:
+                bad_xmls.append("sym.xml")
+            for bad_xml in bad_xmls:
                 with self.assertRaises(ValueError):
                     w2_md._resolve_builtin_openmm_xml(bad_xml, data_dir=data_dir)
 
@@ -611,12 +623,11 @@ class ColabWave2StudyTests(unittest.TestCase):
             valid_off.write_text("<SMIRNOFF/>\n", encoding="utf-8")
             sym_off_dir = root / "sym_ff"
             sym_off_dir.mkdir()
-            (sym_off_dir / "openff_unconstrained-2.1.0.offxml").symlink_to(outside_xml)
-
             resolved_off = w2_md._resolve_builtin_openff_offxml("openff-2.1.0", ff_dirs=[ff_dir])
             self.assertEqual(Path(resolved_off), valid_off.resolve())
-            with self.assertRaises(ValueError):
-                w2_md._resolve_builtin_openff_offxml("openff-2.1.0", ff_dirs=[sym_off_dir])
+            if _try_symlink(sym_off_dir / "openff_unconstrained-2.1.0.offxml", outside_xml):
+                with self.assertRaises(ValueError):
+                    w2_md._resolve_builtin_openff_offxml("openff-2.1.0", ff_dirs=[sym_off_dir])
 
     def test_safe_extract_tar_rejects_traversal_links_duplicates_symlinks_and_accepts_root_dot(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -633,9 +644,9 @@ class ColabWave2StudyTests(unittest.TestCase):
 
                 # Symlinked dest_dir fails closed
                 sym_dest = root / f"sym_{mod.__name__}"
-                sym_dest.symlink_to(root / f"out_{mod.__name__}_ok")
-                with self.assertRaises(ValueError):
-                    mod._safe_extract_tar(t_ok, sym_dest)
+                if _try_symlink(sym_dest, root / f"out_{mod.__name__}_ok", is_dir=True):
+                    with self.assertRaises(ValueError):
+                        mod._safe_extract_tar(t_ok, sym_dest)
 
                 for label, entries, kwargs in (
                     ("trav", [("../escape.txt", b"bad", tarfile.REGTYPE, None)], {}),
@@ -672,7 +683,7 @@ class ColabWave2StudyTests(unittest.TestCase):
                 (bdir / ".hidden.tmp").write_text("must be excluded\n", encoding="utf-8")
                 outside = root / f"{label}_outside.txt"
                 outside.write_text("secret\n", encoding="utf-8")
-                (bdir / "link.txt").symlink_to(outside)
+                _try_symlink(bdir / "link.txt", outside)
 
                 dispatch_dir = root / f"{label}_dispatch" / "nested_out"
                 summary_path = dispatch_dir / sum_name
@@ -863,15 +874,15 @@ class ColabWave2StudyTests(unittest.TestCase):
                     repo_root=ROOT,
                 )
             sym_out = tmp_root / "sym_out.json"
-            sym_out.symlink_to(tmp_root / "real_target.json")
-            with self.assertRaises(ValueError):
-                w2_scorecard.build_wave2_scorecard(
-                    manifest_path=STUDY_DIR / "wave2_manifest.json",
-                    data_root=data_root,
-                    out_path=sym_out,
-                    custom_out=True,
-                    repo_root=ROOT,
-                )
+            if _try_symlink(sym_out, tmp_root / "real_target.json"):
+                with self.assertRaises(ValueError):
+                    w2_scorecard.build_wave2_scorecard(
+                        manifest_path=STUDY_DIR / "wave2_manifest.json",
+                        data_root=data_root,
+                        out_path=sym_out,
+                        custom_out=True,
+                        repo_root=ROOT,
+                    )
 
             # 2. Clean build verifies every bundled file, receipts, allowlist+secret redaction, framing note, location
             out_file = tmp_root / "wave2_scorecard_test.json"
@@ -1156,37 +1167,37 @@ class ColabWave2StudyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dr, _ = _build_synthetic_wave2_fixture(Path(tmp), manifest, manifest_sha)
             sym_dr = Path(tmp) / "sym_data_root"
-            sym_dr.symlink_to(dr)
-            with self.assertRaises(ValueError):
-                w2_scorecard.build_wave2_scorecard(
-                    manifest_path=STUDY_DIR / "wave2_manifest.json",
-                    data_root=sym_dr,
-                    out_path=Path(tmp) / "out.json",
-                    custom_out=True,
-                    repo_root=ROOT,
-                )
+            if _try_symlink(sym_dr, dr, is_dir=True):
+                with self.assertRaises(ValueError):
+                    w2_scorecard.build_wave2_scorecard(
+                        manifest_path=STUDY_DIR / "wave2_manifest.json",
+                        data_root=sym_dr,
+                        out_path=Path(tmp) / "out.json",
+                        custom_out=True,
+                        repo_root=ROOT,
+                    )
             out_with_sym_rep = Path(tmp) / "symrep.json"
-            (Path(tmp) / "symrep.json.reports").symlink_to(dr / "colab-wave2-docking")
-            with self.assertRaises(ValueError):
-                w2_scorecard.build_wave2_scorecard(
-                    manifest_path=STUDY_DIR / "wave2_manifest.json",
-                    data_root=dr,
-                    out_path=out_with_sym_rep,
-                    custom_out=True,
-                    repo_root=ROOT,
-                )
+            if _try_symlink(Path(tmp) / "symrep.json.reports", dr / "colab-wave2-docking", is_dir=True):
+                with self.assertRaises(ValueError):
+                    w2_scorecard.build_wave2_scorecard(
+                        manifest_path=STUDY_DIR / "wave2_manifest.json",
+                        data_root=dr,
+                        out_path=out_with_sym_rep,
+                        custom_out=True,
+                        repo_root=ROOT,
+                    )
             real_rec = Path(tmp) / "real_rec.json"
             real_rec.write_text((dr / "colab-wave2-md" / "dispatch_receipt.json").read_text(encoding="utf-8"), encoding="utf-8")
             (dr / "colab-wave2-md" / "dispatch_receipt.json").unlink()
-            (dr / "colab-wave2-md" / "dispatch_receipt.json").symlink_to(real_rec)
-            with self.assertRaises(ValueError):
-                w2_scorecard.build_wave2_scorecard(
-                    manifest_path=STUDY_DIR / "wave2_manifest.json",
-                    data_root=dr,
-                    out_path=Path(tmp) / "out2.json",
-                    custom_out=True,
-                    repo_root=ROOT,
-                )
+            if _try_symlink(dr / "colab-wave2-md" / "dispatch_receipt.json", real_rec):
+                with self.assertRaises(ValueError):
+                    w2_scorecard.build_wave2_scorecard(
+                        manifest_path=STUDY_DIR / "wave2_manifest.json",
+                        data_root=dr,
+                        out_path=Path(tmp) / "out2.json",
+                        custom_out=True,
+                        repo_root=ROOT,
+                    )
 
         # 12. Partial MD error -> status "partial", error secret redacted
         with tempfile.TemporaryDirectory() as tmp:
@@ -1391,9 +1402,9 @@ class ColabWave2StudyTests(unittest.TestCase):
             real_outside = root / "outside_pose.sdf"
             real_outside.write_bytes(pose_b)
             (bundle / "cross_dock_poses" / "t1__c1.sdf").unlink()
-            (bundle / "cross_dock_poses" / "t1__c1.sdf").symlink_to(real_outside)
-            _, cross_sym, _ = w2_dock._load_resumable_records(summary_path, bundle, msha)
-            self.assertNotIn(("t1", "c1"), cross_sym)
+            if _try_symlink(bundle / "cross_dock_poses" / "t1__c1.sdf", real_outside):
+                _, cross_sym, _ = w2_dock._load_resumable_records(summary_path, bundle, msha)
+                self.assertNotIn(("t1", "c1"), cross_sym)
 
             # Wrong manifest SHA -> fail closed
             with self.assertRaises(ValueError):
