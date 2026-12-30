@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import math
 import re
@@ -23,6 +24,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -115,6 +117,13 @@ def _resolve_verified_pose_inputs(
     """Resolve and SHA-256-verify receptor PDB + pose SDF for each MD panel entry."""
     redock_by_id = {r["id"]: r for r in (docking_summary.get("native_redock") or [])}
     cross_by_rec = docking_summary.get("bclxl_cross_docking") or {}
+    smiles_by_cid: dict[str, str] = {}
+    for t in manifest.get("native_redock_targets") or []:
+        if t.get("compound_id") and t.get("ligand_smiles"):
+            smiles_by_cid[t["compound_id"]] = t["ligand_smiles"]
+    for c in (manifest.get("bclxl_cross_docking_panel") or {}).get("compounds") or []:
+        if c.get("compound_id") and c.get("smiles"):
+            smiles_by_cid[c["compound_id"]] = c["smiles"]
     resolved: list[dict[str, Any]] = []
     root = docking_bundle_dir.resolve()
 
@@ -153,6 +162,7 @@ def _resolve_verified_pose_inputs(
 
         resolved.append({
             **entry,
+            "compound_smiles": smiles_by_cid.get(cid),
             "receptor_pdb": rec_path,
             "receptor_pdb_sha256": rec_sha,
             "pose_sdf": pose_path,
@@ -222,40 +232,216 @@ def _aligned_ligand_rmsd_and_contacts(
     return rec_rmsd, lig_rmsd, retention
 
 
-def _ensure_openmm_deps() -> dict[str, str]:
-    """Verify OpenMM + OpenFF + PDBFixer + RDKit are installed (install via conda/pip if absent)."""
+def _openmm_cuda_extra() -> str:
+    """Choose openmm[cuda13] vs openmm[cuda12] to match the host CUDA toolkit."""
+    if Path("/usr/local/cuda-13").exists() or Path("/usr/local/cuda-13.0").exists():
+        return "openmm[cuda13]"
+    return "openmm[cuda12]"
+
+
+def _ensure_openmm_deps() -> dict[str, Any]:
+    """Install OpenMM CUDA + OpenFF + Interchange + PDBFixer + RDKit into the active venv if absent."""
     missing = []
-    for mod in ("openmm", "openmmforcefields", "openff.toolkit", "pdbfixer", "rdkit", "numpy"):
+    for mod in ("openmm", "openff.toolkit", "openforcefields", "openff.interchange", "pdbfixer", "rdkit", "numpy", "tinydb"):
         try:
             __import__(mod)
         except ImportError:
             missing.append(mod)
     if missing:
-        log(f"Installing MD dependencies (missing: {', '.join(missing)})")
-        if shutil.which("mamba") or shutil.which("conda"):
-            mgr = shutil.which("mamba") or shutil.which("conda")
-            subprocess.run(
-                [mgr, "install", "-y", "-q", "-c", "conda-forge",
-                 "openmm", "openmmforcefields", "openff-toolkit", "pdbfixer", "rdkit"],
-                check=True,
-                timeout=900,
-            )
-        else:
-            subprocess.run(
-                [sys.executable, "-m", "pip", "install", "--quiet",
-                 "openmm", "openmmforcefields", "openff-toolkit", "pdbfixer", "rdkit==2026.3.6"],
-                check=True,
-                timeout=900,
-            )
+        cuda_pkg = _openmm_cuda_extra()
+        log(f"Installing MD dependencies via pip ({cuda_pkg}; missing: {', '.join(missing)})")
+        subprocess.run(
+            [
+                sys.executable, "-m", "pip", "install", "--quiet",
+                cuda_pkg,
+                "openff-toolkit",
+                "openff-forcefields",
+                "openff-interchange",
+                "tinydb",
+                "pdbfixer",
+                "rdkit==2026.3.6",
+            ],
+            check=True,
+            timeout=900,
+        )
     import openmm
+    import openff.interchange
     import openff.toolkit
     from rdkit import rdBase
+    platforms = [openmm.Platform.getPlatform(i).getName() for i in range(openmm.Platform.getNumPlatforms())]
     return {
         "python_version": sys.version.split()[0],
         "openmm_version": openmm.__version__,
+        "openmm_platforms": platforms,
         "openff_toolkit_version": openff.toolkit.__version__,
+        "openff_interchange_version": openff.interchange.__version__,
         "rdkit_version": rdBase.rdkitVersion,
     }
+
+
+def _unconstrained_openff_name(ff_name: str) -> str:
+    """Resolve an OpenFF Sage forcefield name to its unconstrained variant for OpenMM ForceField XML.
+
+    Standard `openff-2.1.0.offxml` converts X-H bonds into System constraints and drops them
+    from HarmonicBondForce; exporting XML from the unconstrained variant preserves all X-H
+    bond equilibrium lengths so OpenMM `createSystem(..., constraints=app.HBonds)` constrains
+    every ligand X-H bond cleanly.
+    """
+    base = ff_name.removesuffix(".offxml")
+    if base.startswith("openff-") and not base.startswith("openff_unconstrained-"):
+        base = "openff_unconstrained-" + base.removeprefix("openff-")
+    return f"{base}.offxml"
+
+
+def _ligand_system_to_openmm_xml(off_mol: Any, sys_lig: Any, resname: str = "LIG") -> str:
+    """Serialize an OpenFF Interchange OpenMM System for one ligand into OpenMM ForceField XML.
+
+    Preserves exact SMIRNOFF 1-4 scaling (coulomb14scale=1/1.2, lj14scale=0.5), all bonded
+    X-H equilibrium lengths (including any constraints), and trefoil improper ordering
+    (`ordering="smirnoff"`), matching Interchange vacuum potential energies to <1e-5 kJ/mol
+    without requiring conda-only `openmmforcefields`.
+    """
+    import openmm
+    from openmm import unit
+
+    bset = (
+        {(b.atom1_index, b.atom2_index) for b in off_mol.bonds}
+        | {(b.atom2_index, b.atom1_index) for b in off_mol.bonds}
+    )
+    root = ET.Element("ForceField")
+    atypes = ET.SubElement(root, "AtomTypes")
+    residues = ET.SubElement(root, "Residues")
+    res_el = ET.SubElement(residues, "Residue", name=resname)
+    hbonds = ET.SubElement(root, "HarmonicBondForce")
+    hangles = ET.SubElement(root, "HarmonicAngleForce")
+    ptors = ET.SubElement(root, "PeriodicTorsionForce", ordering="smirnoff")
+    nb_el = ET.SubElement(root, "NonbondedForce", coulomb14scale="0.8333333333333334", lj14scale="0.5")
+    ET.SubElement(nb_el, "UseAttributeFromResidue", name="charge")
+
+    nb_force = next(f for f in sys_lig.getForces() if isinstance(f, openmm.NonbondedForce))
+    names: list[str] = []
+    for i, atom in enumerate(off_mol.atoms):
+        aname = f"{atom.symbol}{i}"
+        atype = f"{resname}_{i}"
+        names.append(aname)
+        mass = sys_lig.getParticleMass(i).value_in_unit(unit.dalton)
+        q, sig, eps = nb_force.getParticleParameters(i)
+        ET.SubElement(atypes, "Type", name=atype, **{"class": atype}, element=atom.symbol, mass=f"{mass:.8f}")
+        ET.SubElement(
+            res_el, "Atom", name=aname, type=atype,
+            charge=f"{q.value_in_unit(unit.elementary_charge):.10f}",
+        )
+        ET.SubElement(
+            nb_el, "Atom", type=atype,
+            sigma=f"{sig.value_in_unit(unit.nanometer):.10f}",
+            epsilon=f"{eps.value_in_unit(unit.kilojoule_per_mole):.10f}",
+        )
+    for bond in off_mol.bonds:
+        ET.SubElement(res_el, "Bond", atomName1=names[bond.atom1_index], atomName2=names[bond.atom2_index])
+
+    emitted_bonds: set[tuple[int, int]] = set()
+    for f in sys_lig.getForces():
+        if isinstance(f, openmm.HarmonicBondForce):
+            for idx in range(f.getNumBonds()):
+                i, j, length, k = f.getBondParameters(idx)
+                pair = (min(i, j), max(i, j))
+                emitted_bonds.add(pair)
+                ET.SubElement(
+                    hbonds, "Bond", type1=f"{resname}_{i}", type2=f"{resname}_{j}",
+                    length=f"{length.value_in_unit(unit.nanometer):.10f}",
+                    k=f"{k.value_in_unit(unit.kilojoule_per_mole / unit.nanometer**2):.10f}",
+                )
+        elif isinstance(f, openmm.HarmonicAngleForce):
+            for idx in range(f.getNumAngles()):
+                i, j, k_idx, angle, k = f.getAngleParameters(idx)
+                ET.SubElement(
+                    hangles, "Angle",
+                    type1=f"{resname}_{i}", type2=f"{resname}_{j}", type3=f"{resname}_{k_idx}",
+                    angle=f"{angle.value_in_unit(unit.radian):.10f}",
+                    k=f"{k.value_in_unit(unit.kilojoule_per_mole / unit.radian**2):.10f}",
+                )
+        elif isinstance(f, openmm.PeriodicTorsionForce):
+            gp: dict[tuple[int, int, int, int], list[tuple[int, float, float]]] = {}
+            gi: dict[tuple[int, frozenset[int]], tuple[tuple[int, int, int, int], list[tuple[int, float, float]]]] = {}
+            for idx in range(f.getNumTorsions()):
+                i, j, k_idx, l_idx, per, phase, k = f.getTorsionParameters(idx)
+                is_proper = (i, j) in bset and (j, k_idx) in bset and (k_idx, l_idx) in bset
+                term = (int(per), phase.value_in_unit(unit.radian), k.value_in_unit(unit.kilojoule_per_mole))
+                if is_proper:
+                    gp.setdefault((i, j, k_idx, l_idx), []).append(term)
+                else:
+                    key_center = (i, frozenset((j, k_idx, l_idx)))
+                    first_quad, terms = gi.setdefault(key_center, ((i, j, k_idx, l_idx), []))
+                    if (i, j, k_idx, l_idx) == first_quad:
+                        terms.append(term)
+            for tag, grouped in (("Proper", gp), ("Improper", {q: t for q, t in gi.values()})):
+                for (i, j, k_idx, l_idx), terms in grouped.items():
+                    attrs = {
+                        "type1": f"{resname}_{i}",
+                        "type2": f"{resname}_{j}",
+                        "type3": f"{resname}_{k_idx}",
+                        "type4": f"{resname}_{l_idx}",
+                    }
+                    for t_i, (per, phase, k_val) in enumerate(terms, 1):
+                        attrs[f"periodicity{t_i}"] = str(per)
+                        attrs[f"phase{t_i}"] = f"{phase:.10f}"
+                        attrs[f"k{t_i}"] = f"{k_val:.10f}"
+                    ET.SubElement(ptors, tag, **attrs)
+    # Defensively emit any bond that Interchange placed into System constraints
+    for c_idx in range(sys_lig.getNumConstraints()):
+        i, j, dist = sys_lig.getConstraintParameters(c_idx)
+        pair = (min(i, j), max(i, j))
+        if pair not in emitted_bonds:
+            emitted_bonds.add(pair)
+            ET.SubElement(
+                hbonds, "Bond", type1=f"{resname}_{i}", type2=f"{resname}_{j}",
+                length=f"{dist.value_in_unit(unit.nanometer):.10f}",
+                k="300000.0",
+            )
+    return ET.tostring(root, encoding="unicode")
+
+
+def _split_pdb_chain_breaks(src_pdb: Path, dst_pdb: Path, max_cn_bond_angstrom: float = 2.0) -> int:
+    """Split internal crystallographic chain breaks into distinct chain IDs for PDBFixer."""
+    lines = src_pdb.read_text(encoding="utf-8", errors="ignore").splitlines()
+    chain_pool = list("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+    chain_idx = 0
+    out_lines: list[str] = []
+    prev_c: tuple[float, float, float] | None = None
+    prev_res_key: tuple[str, str] | None = None
+    cur_res_c: tuple[float, float, float] | None = None
+    splits = 0
+
+    for line in lines:
+        if line.startswith(("ATOM  ", "HETATM")):
+            atom_name = line[12:16].strip()
+            res_key = (line[21:22], line[22:27])
+            x, y, z = float(line[30:38]), float(line[38:46]), float(line[46:54])
+            if res_key != prev_res_key:
+                if prev_res_key is not None:
+                    prev_c = cur_res_c
+                cur_res_c = None
+                prev_res_key = res_key
+                if atom_name == "N" and prev_c is not None:
+                    dist = math.dist((x, y, z), prev_c)
+                    if dist > max_cn_bond_angstrom:
+                        out_lines.append("TER")
+                        chain_idx = min(chain_idx + 1, len(chain_pool) - 1)
+                        splits += 1
+            if atom_name == "C":
+                cur_res_c = (x, y, z)
+            ch = chain_pool[chain_idx]
+            out_lines.append(line[:21] + ch + line[22:])
+        elif line.startswith("TER"):
+            out_lines.append("TER")
+            prev_c = None
+            prev_res_key = None
+            cur_res_c = None
+            chain_idx = min(chain_idx + 1, len(chain_pool) - 1)
+        elif line.startswith("END"):
+            out_lines.append("END")
+    dst_pdb.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+    return splits
 
 
 def _run_single_md(
@@ -267,10 +453,12 @@ def _run_single_md(
     import numpy as np
     import openmm
     from openmm import Platform, app, unit
-    from openff.toolkit.topology import Molecule
-    from openmmforcefields.generators import SMIRNOFFTemplateGenerator
+    from openff.interchange import Interchange
+    from openff.toolkit import ForceField as OFFForceField, Molecule
+    from openff.units.openmm import to_openmm
     from pdbfixer import PDBFixer
     from rdkit import Chem
+    from rdkit.Chem import AllChem
 
     t0 = time.monotonic()
     cid = entry["id"]
@@ -281,6 +469,7 @@ def _run_single_md(
     npt_ps = float(md_params.get("equilibration_npt_ps", 200.0))
     report_ps = float(md_params.get("report_interval_ps", 100.0))
     dt_fs = float(md_params.get("timestep_fs", 2.0))
+    hmr_amu = float(md_params.get("hydrogen_mass_amu", 1.5))
     temp_k = float(md_params.get("temperature_kelvin", 300.0))
     press_bar = float(md_params.get("pressure_bar", 1.0))
     ionic_m = float(md_params.get("ionic_strength_molar", 0.15))
@@ -288,38 +477,65 @@ def _run_single_md(
     cutoff_a = float(md_params.get("contact_cutoff_angstrom", 4.5))
     stable_thresh = float(md_params.get("stability_rmsd_threshold_angstrom", 3.0))
 
-    # 1. Prepare receptor via PDBFixer (fill missing heavy atoms/hydrogens at pH 7.4)
-    fixer = PDBFixer(filename=str(entry["receptor_pdb"]))
-    fixer.findMissingResidues()
-    fixer.missingResidues = {}  # Do not fabricate long unmodeled terminal loops
-    fixer.findMissingAtoms()
-    fixer.addMissingAtoms()
-    fixer.addMissingHydrogens(7.4)
+    # 1. Split internal crystal chain breaks and prepare receptor via PDBFixer (pH 7.4)
+    split_pdb = out_dir / f".{cid}_split.pdb"
+    _split_pdb_chain_breaks(entry["receptor_pdb"], split_pdb)
+    try:
+        fixer = PDBFixer(filename=str(split_pdb))
+        fixer.findMissingResidues()
+        fixer.missingResidues = {}  # Do not fabricate unmodeled loops
+        fixer.findMissingAtoms()
+        fixer.addMissingAtoms()
+        fixer.addMissingHydrogens(7.4)
+    finally:
+        split_pdb.unlink(missing_ok=True)
 
-    # 2. Load selected docked ligand pose with explicit hydrogens
-    suppl = Chem.SDMolSupplier(str(entry["pose_sdf"]), removeHs=False, sanitize=True)
+    # 2. Load selected docked ligand pose and add explicit 3D hydrogens
     mode_idx = int(entry["pose_mode_index"])
-    rd_mol = suppl[mode_idx]
-    if rd_mol is None:
-        raise ValueError(f"Could not read mode {mode_idx} from {entry['pose_sdf'].name}")
+    smiles = entry.get("compound_smiles")
+    rd_mol = Chem.SDMolSupplier(str(entry["pose_sdf"]), removeHs=False, sanitize=True)[mode_idx]
+    if rd_mol is None or any(a.GetNumRadicalElectrons() > 0 for a in rd_mol.GetAtoms()):
+        suppl_raw = Chem.SDMolSupplier(str(entry["pose_sdf"]), removeHs=True, sanitize=False)
+        rd_mol = suppl_raw[mode_idx]
+        if rd_mol is None:
+            raise ValueError(f"Could not read mode {mode_idx} from {entry['pose_sdf'].name}")
+        for atom in rd_mol.GetAtoms():
+            atom.SetNumRadicalElectrons(0)
+            atom.SetNoImplicit(False)
+        if smiles:
+            tmpl = Chem.MolFromSmiles(smiles)
+            if tmpl is not None:
+                rd_mol = AllChem.AssignBondOrdersFromTemplate(tmpl, rd_mol)
+        Chem.SanitizeMol(rd_mol)
     rd_mol_h = Chem.AddHs(rd_mol, addCoords=True)
     off_mol = Molecule.from_rdkit(rd_mol_h, allow_undefined_stereo=True)
     off_mol.assign_partial_charges(partial_charge_method="gasteiger")
+    for i, atom in enumerate(off_mol.atoms):
+        atom.name = f"{atom.symbol}{i}"
+        atom.metadata["residue_name"] = "LIG"
 
-    # 3. Combine receptor + ligand and solvate in TIP3P + 0.15 M NaCl
+    # 3. Parameterize ligand with unconstrained OpenFF via Interchange -> exact SMIRNOFF OpenMM XML,
+    #    then combine with AMBER ff14SB + TIP3P + 0.15 M NaCl in OpenMM Modeller
+    lig_ff_name = _unconstrained_openff_name(md_params.get("ligand_forcefield", "openff-2.1.0"))
+    ic_lig = Interchange.from_smirnoff(
+        OFFForceField(lig_ff_name),
+        off_mol.to_topology(),
+        charge_from_molecules=[off_mol],
+    )
+    sys_lig = ic_lig.to_openmm_system()
+    lig_xml = _ligand_system_to_openmm_xml(off_mol, sys_lig, resname="LIG")
+
     ff = app.ForceField(
         md_params.get("protein_forcefield", "amber14-all.xml"),
         md_params.get("water_forcefield", "amber14/tip3p.xml"),
+        io.StringIO(lig_xml),
     )
-    smirnoff = SMIRNOFFTemplateGenerator(
-        molecules=[off_mol],
-        forcefield=md_params.get("ligand_forcefield", "openff-2.1.0"),
-    )
-    ff.registerTemplateGenerator(smirnoff.generator)
 
     modeller = app.Modeller(fixer.topology, fixer.positions)
     lig_top = off_mol.to_topology().to_openmm()
-    lig_pos = off_mol.conformers[0].to_openmm()
+    for res in lig_top.residues():
+        res.name = "LIG"
+    lig_pos = to_openmm(off_mol.conformers[0])
     modeller.add(lig_top, lig_pos)
     modeller.addSolvent(
         ff,
@@ -334,8 +550,20 @@ def _run_single_md(
         nonbondedMethod=app.PME,
         nonbondedCutoff=1.0 * unit.nanometers,
         constraints=app.HBonds,
-        hydrogenMass=1.5 * unit.amu,
+        hydrogenMass=hmr_amu * unit.amu,
     )
+    # Guard: every ligand hydrogen bond must be constrained under app.HBonds
+    n_protein_atoms = sum(1 for _ in fixer.topology.atoms())
+    n_lig_atoms = sum(1 for _ in lig_top.atoms())
+    lig_h_count = sum(1 for a in lig_top.atoms() if a.element is not None and a.element.symbol == "H")
+    lig_cons_count = sum(
+        1 for i in range(system.getNumConstraints())
+        if n_protein_atoms <= system.getConstraintParameters(i)[0] < n_protein_atoms + n_lig_atoms
+    )
+    if lig_h_count > 0 and lig_cons_count < lig_h_count:
+        raise RuntimeError(
+            f"Ligand X-H constraints incomplete ({lig_cons_count}/{lig_h_count}); refusing unstable MD"
+        )
     integrator = openmm.LangevinMiddleIntegrator(
         temp_k * unit.kelvin,
         1.0 / unit.picosecond,
@@ -382,8 +610,8 @@ def _run_single_md(
     sim.context.reinitialize(preserveState=True)
     sim.step(int(round(npt_ps * 1000.0 / dt_fs)))
 
-    # Reference coordinates at production t=0
-    state0 = sim.context.getState(getPositions=True, getEnergy=True)
+    # Reference coordinates at production t=0 (unwrapped via enforcePeriodicBox=False)
+    state0 = sim.context.getState(getPositions=True, getEnergy=True, enforcePeriodicBox=False)
     pos0_a = np.asarray(state0.getPositions(asNumpy=True).value_in_unit(unit.angstroms), dtype=np.float64)
     rec_ca_ref = pos0_a[rec_ca_idx]
     lig_ref = pos0_a[lig_heavy_idx]
@@ -399,7 +627,7 @@ def _run_single_md(
 
     for rep_i in range(1, n_reports + 1):
         sim.step(steps_per_report)
-        st = sim.context.getState(getPositions=True, getEnergy=True)
+        st = sim.context.getState(getPositions=True, getEnergy=True, enforcePeriodicBox=False)
         pe_kj = float(st.getPotentialEnergy().value_in_unit(unit.kilojoules_per_mole))
         if not math.isfinite(pe_kj):
             raise RuntimeError(f"Non-finite potential energy at frame {rep_i}")
@@ -459,6 +687,34 @@ def _pack_md_bundle(bundle_dir: Path, summary_path: Path, out_tar: Path) -> str:
     return sha256_file(out_tar)
 
 
+def _load_resumable_md_records(
+    summary_path: Path,
+    bundle_dir: Path,
+    manifest_sha: str,
+    docking_sha: str,
+) -> tuple[dict[str, dict[str, Any]], float]:
+    """Load SHA-256-verified completed MD trajectories for deterministic --resume."""
+    if not summary_path.is_file() or summary_path.is_symlink():
+        return {}, 0.0
+    prev = json.loads(summary_path.read_text(encoding="utf-8"))
+    if prev.get("wave2_manifest_sha256") != manifest_sha:
+        raise ValueError("Cannot --resume MD: wave2_manifest_sha256 mismatch")
+    if prev.get("docking_summary_sha256") != docking_sha:
+        raise ValueError("Cannot --resume MD: docking_summary_sha256 mismatch")
+
+    root = bundle_dir.resolve()
+    reusable: dict[str, dict[str, Any]] = {}
+    for row in prev.get("trajectories") or []:
+        tid = row.get("id")
+        ts_rel = row.get("timeseries_csv_rel")
+        ts_sha = row.get("timeseries_csv_sha256")
+        if tid and row.get("status") == "ok" and isinstance(ts_rel, str) and _is_valid_hex64(ts_sha):
+            ts_path = (root / ts_rel).resolve()
+            if root in ts_path.parents and ts_path.is_file() and not ts_path.is_symlink() and sha256_file(ts_path) == ts_sha:
+                reusable[tid] = row
+    return reusable, float(prev.get("elapsed_seconds") or 0.0)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Colab Wave 2 OpenMM CUDA explicit-solvent MD runner")
     parser.add_argument("--manifest", default="/content/wave2_manifest.json")
@@ -468,14 +724,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--summary-out", default="/content/wave2_md_summary.json")
     parser.add_argument("--bundle-out", default="/content/wave2_md_results.tar.gz")
     parser.add_argument("--production-ns", type=float, default=None)
+    parser.add_argument("--timestep-fs", type=float, default=None)
+    parser.add_argument("--hydrogen-mass-amu", type=float, default=None)
+    parser.add_argument("--resume", action="store_true", help="Reuse SHA-256-verified completed trajectories from --summary-out")
     parser.add_argument("--max-wall-seconds", type=int, default=None)
     args = parser.parse_args(argv)
 
     start_mono = time.monotonic()
     manifest_path = Path(args.manifest).resolve()
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_sha = sha256_file(manifest_path)
     docking_summary_path = Path(args.docking_summary).resolve()
     docking_summary = json.loads(docking_summary_path.read_text(encoding="utf-8"))
+    docking_sha = sha256_file(docking_summary_path)
 
     work_dir = Path(args.work_dir).resolve()
     dock_extract = work_dir / "docking_bundle"
@@ -486,29 +747,58 @@ def main(argv: list[str] | None = None) -> int:
     _safe_extract_tar(Path(args.docking_bundle).resolve(), dock_extract)
     # Confirm uploaded docking summary matches bundle's internal summary byte-for-byte
     bundle_dock_sum = dock_extract / "wave2_docking_summary.json"
-    if not bundle_dock_sum.is_file() or sha256_file(bundle_dock_sum) != sha256_file(docking_summary_path):
+    if not bundle_dock_sum.is_file() or sha256_file(bundle_dock_sum) != docking_sha:
         raise ValueError("Uploaded wave2_docking_summary.json does not match bundle internal summary byte-for-byte")
 
     resolved_entries = _resolve_verified_pose_inputs(manifest, docking_summary, dock_extract)
     versions = _ensure_openmm_deps()
+
+    summary_path = Path(args.summary_out).resolve()
+    prev_md: dict[str, dict[str, Any]] = {}
+    prev_elapsed = 0.0
+    if args.resume:
+        prev_md, prev_elapsed = _load_resumable_md_records(summary_path, bundle_dir, manifest_sha, docking_sha)
+        if prev_md:
+            log(f"Resume mode: verified {len(prev_md)} prior Stage C trajectory(ies)")
 
     md_params = dict(manifest.get("md_params") or {})
     if args.production_ns is not None:
         if args.production_ns <= 0 or not math.isfinite(args.production_ns):
             raise ValueError("--production-ns must be positive and finite")
         md_params["production_ns"] = float(args.production_ns)
+    if args.timestep_fs is not None:
+        if args.timestep_fs <= 0 or args.timestep_fs > 4.0 or not math.isfinite(args.timestep_fs):
+            raise ValueError("--timestep-fs must be in (0, 4.0]")
+        md_params["timestep_fs"] = float(args.timestep_fs)
+    if args.hydrogen_mass_amu is not None:
+        if args.hydrogen_mass_amu < 1.0 or args.hydrogen_mass_amu > 4.0 or not math.isfinite(args.hydrogen_mass_amu):
+            raise ValueError("--hydrogen-mass-amu must be in [1.0, 4.0]")
+        md_params["hydrogen_mass_amu"] = float(args.hydrogen_mass_amu)
     max_wall = int(args.max_wall_seconds or md_params.get("max_wall_seconds", 2400))
 
     results: list[dict[str, Any]] = []
+    reused_count = 0
     for entry in resolved_entries:
+        if entry["id"] in prev_md:
+            results.append(prev_md[entry["id"]])
+            reused_count += 1
+            log(f"[Stage C] Reusing verified trajectory for {entry['id']}")
+            continue
         if time.monotonic() - start_mono > max_wall:
             results.append({"id": entry["id"], "role": entry["role"], "status": "skipped_wall_budget"})
             continue
         log(f"[Stage C] Running {md_params['production_ns']} ns explicit-solvent MD for {entry['id']} ({entry['role']})")
         try:
             res = _run_single_md(entry, md_params, ts_dir)
+            log(
+                f"[Stage C] Done {entry['id']}: platform={res.get('platform')} "
+                f"elapsed={res.get('elapsed_seconds')}s "
+                f"med_lig_rmsd={res.get('median_ligand_rmsd_tail_angstrom')}A "
+                f"contact_ret={res.get('median_contact_retention_tail')}"
+            )
         except Exception as exc:
             res = {"status": "error", "error": f"{type(exc).__name__}: {exc}"[:400]}
+            log(f"[Stage C] ERROR {entry['id']}: {res['error']}")
         results.append({
             "id": entry["id"],
             "receptor_target_id": entry["receptor_target_id"],
@@ -524,20 +814,24 @@ def main(argv: list[str] | None = None) -> int:
             **res,
         })
 
+    run_elapsed = round(time.monotonic() - start_mono, 2)
     summary = {
         "schema_version": 1,
         "study_id": manifest["study_id"],
         "stage": "md_openmm_cuda",
         "completed_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "elapsed_seconds": round(time.monotonic() - start_mono, 2),
-        "wave2_manifest_sha256": sha256_file(manifest_path),
-        "docking_summary_sha256": sha256_file(docking_summary_path),
+        "elapsed_seconds": round(prev_elapsed + run_elapsed, 2) if reused_count else run_elapsed,
+        "wave2_manifest_sha256": manifest_sha,
+        "docking_summary_sha256": docking_sha,
         "epistemic_boundaries": manifest["epistemic_boundaries"],
-        "runtime_observed": versions,
+        "runtime_observed": {
+            **versions,
+            "resumed_from_previous_run": bool(reused_count > 0),
+            "reused_trajectory_count": reused_count,
+        },
         "md_params": md_params,
         "trajectories": results,
     }
-    summary_path = Path(args.summary_out).resolve()
     summary_path.parent.mkdir(parents=True, exist_ok=True)
     summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=True, allow_nan=False) + "\n", encoding="utf-8")
     bundle_sha = _pack_md_bundle(bundle_dir, summary_path, Path(args.bundle_out).resolve())

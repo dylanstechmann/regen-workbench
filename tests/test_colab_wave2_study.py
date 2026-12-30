@@ -60,6 +60,8 @@ class ColabWave2StudyTests(unittest.TestCase):
         self.assertEqual(sel_550["version"], "v1.3.2")
         sel_forced = w2_dock._select_gnina_spec(manifest, driver_major=580, force_fallback=True)
         self.assertEqual(sel_forced["version"], "v1.3.2")
+        self.assertIn(w2_md._openmm_cuda_extra(), {"openmm[cuda12]", "openmm[cuda13]"})
+        self.assertIsInstance(w2_dock._collect_nvidia_cu12_lib_dirs(), list)
 
     def test_safe_extract_tar_rejects_traversal_links_colons_and_caps(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -252,6 +254,27 @@ class ColabWave2StudyTests(unittest.TestCase):
                 md_dir / "wave2_md_results.tar.gz",
                 [("wave2_md_summary.json", md_bytes, tarfile.REGTYPE, None)],
             )
+            (dock_dir / "dispatch_receipt.json").write_text(
+                json.dumps({
+                    "session_name": "test-dock",
+                    "requested_gpu": "CPU",
+                    "high_mem_effective": True,
+                    "dispatch_status": "completed",
+                    "started_utc": "2026-12-29T18:00:00Z",
+                    "finished_utc": "2026-12-29T18:30:00Z",
+                    "elapsed_wall_seconds": 1800.0,
+                    "preflight": {"usage": {"balance_cu": 2000.0}},
+                    "postflight": {
+                        "end_usage": {"balance_cu": 1999.5},
+                        "cu_delta": 0.5,
+                        "session_created": True,
+                        "allocation_uncertain": False,
+                        "session_stopped": True,
+                        "sessions_clear_after": True,
+                    },
+                }),
+                encoding="utf-8",
+            )
 
             # 1. Refuse writing inside input directory or overwriting manifest
             with self.assertRaises(ValueError):
@@ -294,6 +317,9 @@ class ColabWave2StudyTests(unittest.TestCase):
                 )
             self.assertEqual(sc["md_rescore"]["status"], "completed")
             self.assertEqual(len(sc["md_rescore"]["trajectories"]), 6)
+            self.assertTrue(sc["colab_cu_audit"]["within_ceiling"])
+            self.assertTrue(sc["colab_cu_audit"]["all_allocated_sessions_stopped_cleanly"])
+            self.assertAlmostEqual(sc["colab_cu_audit"]["net_cu_spent"], 0.5)
             self.assertIsNotNone(sc["wave1_boltz2_vs_wave2_docking"])
             reports_root = tmp_root / "wave2_scorecard_test.json.reports"
             self.assertTrue(reports_root.is_dir())
@@ -363,6 +389,139 @@ class ColabWave2StudyTests(unittest.TestCase):
             (bundle / "native_redock_poses" / "4qnq_bclxl_navitoclax_redock.sdf").write_bytes(b"tampered\n")
             with self.assertRaises(ValueError):
                 w2_md._resolve_verified_pose_inputs(manifest, summary, bundle)
+
+    def test_split_pdb_chain_breaks_splits_gaps_and_preserves_contiguous_bonds(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "in.pdb"
+            dst = root / "out.pdb"
+            src.write_text(
+                "ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00 20.00           N\n"
+                "ATOM      2  C   ALA A   1       1.000   0.000   0.000  1.00 20.00           C\n"
+                "ATOM      3  N   GLY A   2       2.330   0.000   0.000  1.00 20.00           N\n"
+                "ATOM      4  C   GLY A   2       3.500   0.000   0.000  1.00 20.00           C\n"
+                "ATOM      5  N   VAL A  20      15.000   0.000   0.000  1.00 20.00           N\n"
+                "ATOM      6  C   VAL A  20      16.200   0.000   0.000  1.00 20.00           C\n"
+                "END\n",
+                encoding="utf-8",
+            )
+            splits = w2_md._split_pdb_chain_breaks(src, dst)
+            self.assertEqual(splits, 1)
+            out_lines = dst.read_text(encoding="utf-8").splitlines()
+            self.assertIn("TER", out_lines)
+            atom_chains = [ln[21] for ln in out_lines if ln.startswith("ATOM  ")]
+            self.assertEqual(atom_chains, ["A", "A", "A", "A", "B", "B"])
+
+    def test_docking_resume_verifies_sha256_and_manifest_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle = root / "bundle"
+            (bundle / "receptors").mkdir(parents=True)
+            (bundle / "native_ligands").mkdir(parents=True)
+            (bundle / "native_redock_poses").mkdir(parents=True)
+            (bundle / "cross_dock_poses").mkdir(parents=True)
+
+            rec_b, nat_b, pose_b = b"REC\n", b"NAT\n", b"POSE\n"
+            (bundle / "receptors" / "t1_receptor.pdb").write_bytes(rec_b)
+            (bundle / "native_ligands" / "t1_native.sdf").write_bytes(nat_b)
+            (bundle / "native_redock_poses" / "t1_redock.sdf").write_bytes(pose_b)
+            (bundle / "cross_dock_poses" / "t1__c1.sdf").write_bytes(pose_b)
+
+            msha = "a" * 64
+            summary_path = root / "prev_summary.json"
+            summary_path.write_text(
+                json.dumps({
+                    "wave2_manifest_sha256": msha,
+                    "elapsed_seconds": 123.4,
+                    "native_redock": [{
+                        "id": "t1",
+                        "status": "ok",
+                        "pose_sdf_rel": "native_redock_poses/t1_redock.sdf",
+                        "pose_sdf_sha256": hashlib.sha256(pose_b).hexdigest(),
+                        "receptor_pdb_rel": "receptors/t1_receptor.pdb",
+                        "native_sdf_rel": "native_ligands/t1_native.sdf",
+                        "preparation": {
+                            "receptor_pdb_sha256": hashlib.sha256(rec_b).hexdigest(),
+                            "native_sdf_sha256": hashlib.sha256(nat_b).hexdigest(),
+                        },
+                    }],
+                    "bclxl_cross_docking": {
+                        "t1": [
+                            {
+                                "compound_id": "c1",
+                                "status": "ok",
+                                "pose_sdf_rel": "cross_dock_poses/t1__c1.sdf",
+                                "pose_sdf_sha256": hashlib.sha256(pose_b).hexdigest(),
+                            },
+                            {"compound_id": "c2", "status": "skipped_wall_budget"},
+                        ]
+                    },
+                }),
+                encoding="utf-8",
+            )
+            redock, cross, prev_elapsed = w2_dock._load_resumable_records(summary_path, bundle, msha)
+            self.assertIn("t1", redock)
+            self.assertIn(("t1", "c1"), cross)
+            self.assertNotIn(("t1", "c2"), cross)
+            self.assertAlmostEqual(prev_elapsed, 123.4)
+
+            # Corrupt pose file -> record must NOT be reused
+            (bundle / "cross_dock_poses" / "t1__c1.sdf").write_bytes(b"TAMPERED\n")
+            _r2, cross2, _e2 = w2_dock._load_resumable_records(summary_path, bundle, msha)
+            self.assertNotIn(("t1", "c1"), cross2)
+
+            # Wrong manifest SHA -> fail closed with ValueError
+            with self.assertRaises(ValueError):
+                w2_dock._load_resumable_records(summary_path, bundle, "b" * 64)
+
+    def test_unconstrained_openff_name_normalization(self) -> None:
+        self.assertEqual(w2_md._unconstrained_openff_name("openff-2.1.0"), "openff_unconstrained-2.1.0.offxml")
+        self.assertEqual(w2_md._unconstrained_openff_name("openff-2.1.0.offxml"), "openff_unconstrained-2.1.0.offxml")
+        self.assertEqual(
+            w2_md._unconstrained_openff_name("openff_unconstrained-2.1.0.offxml"),
+            "openff_unconstrained-2.1.0.offxml",
+        )
+
+    def test_committed_wave2_scorecard_invariants_and_readme_sync(self) -> None:
+        manifest = json.loads((STUDY_DIR / "wave2_manifest.json").read_text(encoding="utf-8"))
+        scorecard = json.loads((STUDY_DIR / "wave2_scorecard.json").read_text(encoding="utf-8"))
+        readme = (STUDY_DIR / "README.md").read_text(encoding="utf-8")
+
+        for doc in (manifest, scorecard):
+            eb = doc["epistemic_boundaries"]
+            self.assertEqual(eb["evidence_tier_ceiling"], "in_silico_or_synthetic_only")
+            self.assertFalse(eb["confirmatory_claim_allowed"])
+            self.assertFalse(eb["clinical_or_cosmetic_intervention_authorized"])
+            self.assertEqual(eb["scientific_review"], "not_established_by_this_tool")
+
+        self.assertEqual(scorecard["wave2_manifest_sha256"], w2_scorecard.cd.sha256_file(STUDY_DIR / "wave2_manifest.json"))
+        self.assertEqual(scorecard["native_redock_summary"]["n_targets"], 5)
+        self.assertEqual(scorecard["native_redock_summary"]["n_within_2a_top_cnn"], 2)
+        self.assertEqual(scorecard["native_redock_summary"]["n_within_2a_top_vina"], 1)
+
+        for rec_tid in ("4qnq_bclxl_navitoclax", "2yxj_bclxl_abt737"):
+            rec_bench = scorecard["bclxl_cross_docking_benchmark"][rec_tid]
+            for method in ("vina_affinity_kcal_mol", "gnina_cnn_score", "gnina_cnn_affinity", "mw_confounder_baseline"):
+                self.assertIn(method, rec_bench)
+                self.assertTrue(rec_bench[method]["ranking_metrics"]["small_control_set_warning"])
+                self.assertTrue(rec_bench[method]["bedroc"]["small_control_set_warning"])
+
+        md = scorecard["md_rescore"]
+        self.assertEqual(md["status"], "completed")
+        self.assertEqual(len(md["trajectories"]), 6)
+        self.assertTrue(all(t["status"] == "ok" for t in md["trajectories"]))
+        self.assertEqual(md["md_params"]["production_ns"], 2.0)
+
+        cu = scorecard["colab_cu_audit"]
+        self.assertTrue(cu["within_ceiling"])
+        self.assertLessEqual(cu["net_cu_spent"], 45.0)
+        self.assertTrue(cu["all_allocated_sessions_stopped_cleanly"])
+
+        # README must honestly reflect negative redocking & MD caveats
+        self.assertIn("`3.522`", readme)
+        self.assertIn("`11.48`", readme)
+        self.assertIn("`small_control_set_warning: true`", readme)
+        self.assertIn("in_silico_or_synthetic_only", readme)
 
 
 if __name__ == "__main__":

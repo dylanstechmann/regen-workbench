@@ -268,6 +268,54 @@ def _ensure_python_deps() -> dict[str, str]:
     }
 
 
+def _collect_nvidia_cu12_lib_dirs() -> list[str]:
+    """Find pip-installed nvidia-*-cu12 shared library dirs in the active Python environment."""
+    dirs: list[str] = []
+    for base in sys.path:
+        nv_root = Path(base) / "nvidia"
+        if not nv_root.is_dir():
+            continue
+        for lib_dir in sorted(nv_root.glob("*/lib")):
+            if lib_dir.is_dir():
+                dirs.append(str(lib_dir))
+    return dirs
+
+
+def _build_gnina_env(gnina_bin: Path) -> dict[str, str]:
+    """Ensure CUDA 12 shared libs are available on LD_LIBRARY_PATH (needed on CUDA 13 Colab VMs)."""
+    env = os.environ.copy()
+    ld_dirs = _collect_nvidia_cu12_lib_dirs()
+    if ld_dirs:
+        prev = env.get("LD_LIBRARY_PATH", "")
+        env["LD_LIBRARY_PATH"] = ":".join(ld_dirs + ([prev] if prev else []))
+    probe = subprocess.run([str(gnina_bin), "--version"], env=env, capture_output=True, text=True, timeout=30, check=False)
+    if probe.returncode == 0:
+        return env
+    err_txt = (probe.stderr or probe.stdout or "")
+    if "libcudart.so.12" in err_txt or "libcublas.so.12" in err_txt or "libcufft.so.11" in err_txt or "libcusolver.so.11" in err_txt:
+        log("Installing isolated CUDA 12 runtime libraries for GNINA on CUDA 13 host")
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--quiet",
+                "nvidia-cuda-runtime-cu12",
+                "nvidia-cublas-cu12",
+                "nvidia-cufft-cu12",
+                "nvidia-cusolver-cu12",
+                "nvidia-nvjitlink-cu12",
+            ],
+            check=True,
+            timeout=600,
+        )
+        ld_dirs = _collect_nvidia_cu12_lib_dirs()
+        prev = os.environ.get("LD_LIBRARY_PATH", "")
+        env["LD_LIBRARY_PATH"] = ":".join(ld_dirs + ([prev] if prev else []))
+    return env
+
+
 def _prepare_receptor_and_native_ligand(
     cif_path: Path,
     chain_id: str,
@@ -279,7 +327,7 @@ def _prepare_receptor_and_native_ligand(
     """Extract clean protein chain PDB + template-bond-ordered native ligand SDF in shared frame."""
     from Bio.PDB import MMCIFParser, PDBIO, Select
     from rdkit import Chem
-    from rdkit.Chem import AllChem
+    from rdkit.Chem import AllChem, rdDetermineBonds
 
     parser = MMCIFParser(QUIET=True)
     structure = parser.get_structure("rec", str(cif_path))
@@ -297,13 +345,12 @@ def _prepare_receptor_and_native_ligand(
         def accept_atom(self, atom):
             return atom.get_altloc() in (" ", "A", "1")
 
-    # Find native ligand residue matching CCD code on chain_id (or largest copy)
+    # Find native ligand residue matching CCD code on chain_id first, then fallback across model 0
     lig_candidates = [
         res for res in model[chain_id]
         if res.id[0] != " " and res.get_resname().strip() == ligand_ccd
     ]
     if not lig_candidates:
-        # Fallback: search any chain in model 0 if ligand assigned separate auth chain
         for ch in model:
             for res in ch:
                 if res.id[0] != " " and res.get_resname().strip() == ligand_ccd:
@@ -311,29 +358,35 @@ def _prepare_receptor_and_native_ligand(
     if not lig_candidates:
         raise ValueError(f"Ligand CCD {ligand_ccd!r} not found in {cif_path.name}")
     native_res = max(lig_candidates, key=lambda r: len(list(r.get_atoms())))
-    native_chain_id = native_res.get_parent().id
 
     out_receptor_pdb.parent.mkdir(parents=True, exist_ok=True)
     io = PDBIO()
     io.set_structure(model)
     io.save(str(out_receptor_pdb), ProteinChainSelect())
 
-    class ExactLigandSelect(Select):
-        def accept_chain(self, chain):
-            return chain.id == native_chain_id
+    # Build RDKit molecule directly from mmCIF heavy-atom elements + 3D coordinates (avoids PDB format loss)
+    heavy_atoms = []
+    for atom in native_res.get_atoms():
+        if atom.is_disordered():
+            alts = sorted(atom.disordered_get_id_list())
+            chosen = "A" if "A" in alts else alts[0]
+            atom = atom.disordered_get(chosen)
+        el = (atom.element or "").strip()
+        if not el or el.upper() == "H":
+            continue
+        el = el[0].upper() + el[1:].lower()
+        heavy_atoms.append((el, atom.get_coord()))
+    if not heavy_atoms:
+        raise ValueError(f"No heavy atoms found for native ligand {ligand_ccd} in {cif_path.name}")
 
-        def accept_residue(self, residue):
-            return residue is native_res
-
-        def accept_atom(self, atom):
-            return atom.get_altloc() in (" ", "A", "1")
-
-    tmp_lig_pdb = out_native_sdf.with_suffix(".tmp.pdb")
-    io.save(str(tmp_lig_pdb), ExactLigandSelect())
-    raw_mol = Chem.MolFromPDBFile(str(tmp_lig_pdb), sanitize=False, removeHs=True)
-    tmp_lig_pdb.unlink(missing_ok=True)
-    if raw_mol is None:
-        raise ValueError(f"RDKit failed to parse extracted native ligand {ligand_ccd} from {cif_path.name}")
+    rw = Chem.RWMol()
+    conf = Chem.Conformer(len(heavy_atoms))
+    for idx, (el, coord) in enumerate(heavy_atoms):
+        rw.AddAtom(Chem.Atom(el))
+        conf.SetAtomPosition(idx, (float(coord[0]), float(coord[1]), float(coord[2])))
+    raw_mol = rw.GetMol()
+    raw_mol.AddConformer(conf, assignId=True)
+    rdDetermineBonds.DetermineConnectivity(raw_mol, useHueckel=False)
 
     template = Chem.MolFromSmiles(ligand_smiles)
     if template is None:
@@ -346,7 +399,13 @@ def _prepare_receptor_and_native_ligand(
         mol_to_write = assigned
         bond_order_assigned = True
     except Exception:
-        Chem.SanitizeMol(raw_mol)
+        try:
+            Chem.SanitizeMol(raw_mol)
+        except Exception:
+            Chem.SanitizeMol(
+                raw_mol,
+                sanitizeOps=Chem.SanitizeFlags.SANITIZE_ALL ^ Chem.SanitizeFlags.SANITIZE_PROPERTIES,
+            )
         mol_to_write = raw_mol
 
     mol_to_write.SetProp("_Name", f"{cif_path.stem}_{ligand_ccd}_native")
@@ -456,47 +515,15 @@ def _compute_pose_rmsd(docked_sdf: Path, native_sdf: Path, mode_index: int = 0) 
         return None, f"unavailable:{type(exc).__name__}"
 
 
-def _run_gnina_dock(
-    gnina_bin: Path,
-    receptor_pdb: Path,
-    autobox_ligand_sdf: Path,
-    ligand_sdf: Path,
-    out_sdf: Path,
-    params: dict[str, Any],
-    timeout_seconds: int = 300,
-) -> dict[str, Any]:
-    out_sdf.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        str(gnina_bin),
-        "--receptor", str(receptor_pdb),
-        "--ligand", str(ligand_sdf),
-        "--autobox_ligand", str(autobox_ligand_sdf),
-        "--autobox_add", str(params.get("autobox_add_angstrom", 6.0)),
-        "--exhaustiveness", str(params.get("exhaustiveness", 16)),
-        "--num_modes", str(params.get("num_modes", 9)),
-        "--seed", str(params.get("seed", 42)),
-        "--cnn_scoring", str(params.get("cnn_scoring", "rescore")),
-        "--out", str(out_sdf),
-    ]
-    t0 = time.monotonic()
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_seconds, check=False)
-    elapsed = round(time.monotonic() - t0, 3)
-    if proc.returncode != 0 or not out_sdf.is_file() or out_sdf.stat().st_size == 0:
-        err_tail = (proc.stderr or proc.stdout or "").strip()[-400:]
-        return {
-            "status": "error",
-            "returncode": proc.returncode,
-            "elapsed_seconds": elapsed,
-            "error": err_tail or "gnina produced empty output",
-        }
+def _summarize_gnina_sdf(out_sdf: Path, *, elapsed: float | None = None) -> dict[str, Any] | None:
+    """Parse a completed GNINA output SDF into a standardized docking result record."""
+    if not out_sdf.is_file() or out_sdf.is_symlink() or out_sdf.stat().st_size == 0:
+        return None
     modes = _parse_gnina_sdf_scores(out_sdf)
     if not modes:
-        return {
-            "status": "error",
-            "returncode": proc.returncode,
-            "elapsed_seconds": elapsed,
-            "error": "No valid docked poses parsed from SDF",
-        }
+        return None
+    if not any("vina_affinity_kcal_mol" in m and "cnn_score" in m and "cnn_affinity" in m for m in modes):
+        return None
     best_vina = min(
         (m for m in modes if "vina_affinity_kcal_mol" in m),
         key=lambda m: m["vina_affinity_kcal_mol"],
@@ -529,6 +556,65 @@ def _run_gnina_dock(
     }
 
 
+def _run_gnina_dock(
+    gnina_bin: Path,
+    receptor_pdb: Path,
+    autobox_ligand_sdf: Path,
+    ligand_sdf: Path,
+    out_sdf: Path,
+    params: dict[str, Any],
+    timeout_seconds: int = 300,
+    env: dict[str, str] | None = None,
+    no_gpu: bool = False,
+    cpu_threads: int | None = None,
+) -> dict[str, Any]:
+    out_sdf.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        str(gnina_bin),
+        "--receptor", str(receptor_pdb),
+        "--ligand", str(ligand_sdf),
+        "--autobox_ligand", str(autobox_ligand_sdf),
+        "--autobox_add", str(params.get("autobox_add_angstrom", 6.0)),
+        "--exhaustiveness", str(params.get("exhaustiveness", 16)),
+        "--num_modes", str(params.get("num_modes", 9)),
+        "--seed", str(params.get("seed", 42)),
+        "--cnn_scoring", str(params.get("cnn_scoring", "rescore")),
+        "--out", str(out_sdf),
+    ]
+    if no_gpu:
+        cmd.append("--no_gpu")
+    if cpu_threads is not None and cpu_threads > 0:
+        cmd.extend(["--cpu", str(int(cpu_threads))])
+    t0 = time.monotonic()
+    try:
+        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout_seconds, check=False)
+    except subprocess.TimeoutExpired:
+        out_sdf.unlink(missing_ok=True)
+        return {
+            "status": "timeout",
+            "elapsed_seconds": round(time.monotonic() - t0, 3),
+            "error": f"gnina timed out after {timeout_seconds}s",
+        }
+    elapsed = round(time.monotonic() - t0, 3)
+    if proc.returncode != 0 or not out_sdf.is_file() or out_sdf.stat().st_size == 0:
+        err_tail = (proc.stderr or proc.stdout or "").strip()[-400:]
+        return {
+            "status": "error",
+            "returncode": proc.returncode,
+            "elapsed_seconds": elapsed,
+            "error": err_tail or "gnina produced empty output",
+        }
+    parsed = _summarize_gnina_sdf(out_sdf, elapsed=elapsed)
+    if parsed is None:
+        return {
+            "status": "error",
+            "returncode": proc.returncode,
+            "elapsed_seconds": elapsed,
+            "error": "No valid docked poses with Vina+CNN scores parsed from SDF",
+        }
+    return parsed
+
+
 def _pack_results_bundle(bundle_dir: Path, summary_path: Path, out_tar: Path) -> str:
     bundle_copy = bundle_dir / summary_path.name
     shutil.copyfile(summary_path, bundle_copy)
@@ -541,6 +627,59 @@ def _pack_results_bundle(bundle_dir: Path, summary_path: Path, out_tar: Path) ->
     return sha256_file(out_tar)
 
 
+def _verify_bundle_rel_file(bundle_dir: Path, rel: Any, expected_sha: Any) -> bool:
+    """Confirm `rel` stays inside `bundle_dir`, is a regular file, and matches expected SHA-256."""
+    if not isinstance(rel, str) or not rel or not _is_valid_hex64(expected_sha):
+        return False
+    root = bundle_dir.resolve()
+    path = (root / rel).resolve()
+    if root not in path.parents or not path.is_file() or path.is_symlink():
+        return False
+    return sha256_file(path) == expected_sha
+
+
+def _load_resumable_records(
+    summary_path: Path,
+    bundle_dir: Path,
+    manifest_sha: str,
+) -> tuple[dict[str, dict[str, Any]], dict[tuple[str, str], dict[str, Any]], float]:
+    """Load SHA-256-verified completed records from an earlier partial run for deterministic --resume."""
+    if not summary_path.is_file() or summary_path.is_symlink():
+        return {}, {}, 0.0
+    prev = json.loads(summary_path.read_text(encoding="utf-8"))
+    if prev.get("wave2_manifest_sha256") != manifest_sha:
+        raise ValueError("Cannot --resume: previous docking summary wave2_manifest_sha256 does not match manifest")
+
+    prev_redock: dict[str, dict[str, Any]] = {}
+    for row in prev.get("native_redock") or []:
+        tid = row.get("id")
+        prep = row.get("preparation") or {}
+        if (
+            tid
+            and row.get("status") == "ok"
+            and _verify_bundle_rel_file(bundle_dir, row.get("pose_sdf_rel"), row.get("pose_sdf_sha256"))
+            and _verify_bundle_rel_file(bundle_dir, row.get("receptor_pdb_rel"), prep.get("receptor_pdb_sha256"))
+            and _verify_bundle_rel_file(bundle_dir, row.get("native_sdf_rel"), prep.get("native_sdf_sha256"))
+        ):
+            prev_redock[tid] = row
+
+    prev_cross: dict[tuple[str, str], dict[str, Any]] = {}
+    for rec_tid, rows in (prev.get("bclxl_cross_docking") or {}).items():
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            cid = row.get("compound_id")
+            if (
+                cid
+                and row.get("status") == "ok"
+                and _verify_bundle_rel_file(bundle_dir, row.get("pose_sdf_rel"), row.get("pose_sdf_sha256"))
+            ):
+                prev_cross[(rec_tid, cid)] = row
+
+    prev_elapsed = float(prev.get("elapsed_seconds") or 0.0)
+    return prev_redock, prev_cross, prev_elapsed
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Colab Wave 2 Vina + GNINA CNN docking runner")
     parser.add_argument("--manifest", default="/content/wave2_manifest.json")
@@ -549,6 +688,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--summary-out", default="/content/wave2_docking_summary.json")
     parser.add_argument("--bundle-out", default="/content/wave2_docking_results.tar.gz")
     parser.add_argument("--force-fallback-gnina", action="store_true")
+    parser.add_argument("--no-gpu", action="store_true", help="Run GNINA Vina + CNN rescoring on CPU (--no_gpu)")
+    parser.add_argument("--cpu", type=int, default=None, help="Explicit CPU thread count passed to gnina --cpu")
+    parser.add_argument("--resume", action="store_true", help="Reuse SHA-256-verified completed poses from --summary-out")
+    parser.add_argument("--recover-existing-sdfs", action="store_true", help="Also recover completed scored SDFs already present in work-dir/bundle")
+    parser.add_argument("--per-ligand-timeout", type=int, default=None, help="Per-ligand GNINA timeout seconds (default 900 CPU / 300 GPU)")
     parser.add_argument("--max-wall-seconds", type=int, default=None)
     args = parser.parse_args(argv)
 
@@ -560,6 +704,7 @@ def main(argv: list[str] | None = None) -> int:
 
     docking_params = dict(manifest.get("docking_params") or {})
     max_wall = int(args.max_wall_seconds or docking_params.get("max_wall_seconds", 2400))
+    per_lig_timeout = int(args.per_ligand_timeout or (900 if args.no_gpu else 300))
     work_dir = Path(args.work_dir).resolve()
     refs_dir = work_dir / "pdb_refs"
     bundle_dir = work_dir / "bundle"
@@ -571,27 +716,85 @@ def main(argv: list[str] | None = None) -> int:
     for d in (refs_dir, receptors_dir, native_dir, inputs_dir, redock_dir, cross_dir):
         d.mkdir(parents=True, exist_ok=True)
 
+    summary_path = Path(args.summary_out).resolve()
+    prev_redock: dict[str, dict[str, Any]] = {}
+    prev_cross: dict[tuple[str, str], dict[str, Any]] = {}
+    prev_elapsed = 0.0
+    if args.resume:
+        prev_redock, prev_cross, prev_elapsed = _load_resumable_records(summary_path, bundle_dir, manifest_sha)
+        if prev_redock or prev_cross:
+            log(f"Resume mode: verified {len(prev_redock)} Stage A + {len(prev_cross)} Stage B prior records")
+
     gpu_info = _detect_gpu_driver()
     py_versions = _ensure_python_deps()
     gnina_spec = _select_gnina_spec(manifest, gpu_info.get("driver_major"), force_fallback=args.force_fallback_gnina)
     gnina_bin, gnina_sha = _ensure_gnina_binary(gnina_spec, work_dir / "bin")
-    gnina_ver_out = subprocess.run([str(gnina_bin), "--version"], capture_output=True, text=True, timeout=30, check=False)
+    gnina_env = _build_gnina_env(gnina_bin)
+    gnina_ver_out = subprocess.run([str(gnina_bin), "--version"], env=gnina_env, capture_output=True, text=True, timeout=30, check=False)
+    if gnina_ver_out.returncode != 0:
+        raise RuntimeError(f"GNINA binary failed --version (rc={gnina_ver_out.returncode}): {(gnina_ver_out.stderr or gnina_ver_out.stdout).strip()[:300]}")
 
     verified_cifs = _extract_and_verify_pdb_refs(Path(args.pdb_refs_tar).resolve(), refs_dir, manifest["native_redock_targets"])
     log(f"Verified {len(verified_cifs)} experimental PDB references from {args.pdb_refs_tar}")
 
+    def _write_summary_checkpoint() -> dict[str, Any]:
+        run_elapsed = round(time.monotonic() - start_mono, 2)
+        doc = {
+            "schema_version": 1,
+            "study_id": manifest["study_id"],
+            "stage": "docking_vina_gnina",
+            "completed_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "elapsed_seconds": round(prev_elapsed + run_elapsed, 2) if reused_count else run_elapsed,
+            "wave2_manifest_sha256": manifest_sha,
+            "epistemic_boundaries": manifest["epistemic_boundaries"],
+            "runtime_observed": {
+                **gpu_info,
+                **py_versions,
+                "gnina_version_spec": gnina_spec["version"],
+                "gnina_binary_name": gnina_spec["filename"],
+                "gnina_binary_sha256": gnina_sha,
+                "gnina_device": "cpu" if args.no_gpu else "cuda",
+                "cpu_count": os.cpu_count(),
+                "per_ligand_timeout_seconds": per_lig_timeout,
+                "resumed_from_previous_run": bool(reused_count > 0),
+                "reused_record_count": reused_count,
+                "gnina_cli_version": (gnina_ver_out.stdout or gnina_ver_out.stderr or "").strip()[:200],
+            },
+            "docking_params": docking_params,
+            "native_redock": native_redock_results,
+            "bclxl_cross_docking": cross_docking,
+        }
+        summary_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_sum = summary_path.with_suffix(".tmp.json")
+        tmp_sum.write_text(json.dumps(doc, indent=2, ensure_ascii=True, allow_nan=False) + "\n", encoding="utf-8")
+        tmp_sum.replace(summary_path)
+        return doc
+
     # Stage A: Prepare receptors + native ligands and run native co-crystal redocking
     prepared_receptors: dict[str, dict[str, Any]] = {}
     native_redock_results: list[dict[str, Any]] = []
+    cross_docking: dict[str, list[dict[str, Any]]] = {}
     rmsd_thresh = float(docking_params.get("redock_rmsd_threshold_angstrom", 2.0))
+    reused_count = 0
 
     for target in manifest["native_redock_targets"]:
         tid = target["id"]
+        rec_pdb = receptors_dir / f"{tid}_receptor.pdb"
+        nat_sdf = native_dir / f"{tid}_native.sdf"
+        if tid in prev_redock:
+            prev_row = prev_redock[tid]
+            prepared_receptors[tid] = {
+                **(prev_row.get("preparation") or {}),
+                "receptor_pdb_path": rec_pdb,
+                "native_sdf_path": nat_sdf,
+            }
+            native_redock_results.append(prev_row)
+            reused_count += 1
+            log(f"[Stage A] Reusing verified native redock for {tid}")
+            continue
         if time.monotonic() - start_mono > max_wall:
             native_redock_results.append({"id": tid, "status": "skipped_wall_budget"})
             continue
-        rec_pdb = receptors_dir / f"{tid}_receptor.pdb"
-        nat_sdf = native_dir / f"{tid}_native.sdf"
         prep = _prepare_receptor_and_native_ligand(
             verified_cifs[tid],
             target["receptor_chain"],
@@ -608,8 +811,17 @@ def main(argv: list[str] | None = None) -> int:
         lig_in_sdf = inputs_dir / f"{tid}_{target['compound_id']}_in.sdf"
         lig_meta = _smiles_to_3d_sdf(target["ligand_smiles"], target["compound_id"], lig_in_sdf, seed=int(docking_params.get("seed", 42)))
         out_pose_sdf = redock_dir / f"{tid}_redock.sdf"
-        log(f"[Stage A] Native redocking {tid} ({target['pdb_id']} / {target['ligand_ccd']})")
-        dock_res = _run_gnina_dock(gnina_bin, rec_pdb, nat_sdf, lig_in_sdf, out_pose_sdf, docking_params)
+        recovered = _summarize_gnina_sdf(out_pose_sdf) if args.recover_existing_sdfs else None
+        if recovered is not None:
+            dock_res = recovered
+            reused_count += 1
+            log(f"[Stage A] Recovered existing scored native redock SDF for {tid}")
+        else:
+            log(f"[Stage A] Native redocking {tid} ({target['pdb_id']} / {target['ligand_ccd']})")
+            dock_res = _run_gnina_dock(
+                gnina_bin, rec_pdb, nat_sdf, lig_in_sdf, out_pose_sdf, docking_params,
+                timeout_seconds=per_lig_timeout, env=gnina_env, no_gpu=args.no_gpu, cpu_threads=args.cpu,
+            )
         if dock_res["status"] == "ok":
             rmsd_cnn, rmsd_cnn_status = _compute_pose_rmsd(out_pose_sdf, nat_sdf, mode_index=dock_res["top_pose_index"])
             rmsd_vina, rmsd_vina_status = _compute_pose_rmsd(out_pose_sdf, nat_sdf, mode_index=dock_res["vina_best_mode_index"])
@@ -630,6 +842,10 @@ def main(argv: list[str] | None = None) -> int:
                 "within_2a_top_cnn": bool(rmsd_cnn is not None and rmsd_cnn <= rmsd_thresh),
                 "within_2a_top_vina": bool(rmsd_vina is not None and rmsd_vina <= rmsd_thresh),
             })
+            log(
+                f"[Stage A] Done {tid}: vina={dock_res.get('vina_affinity_kcal_mol')} "
+                f"cnn={dock_res.get('cnn_score')} rmsd_cnn={rmsd_cnn}A rmsd_vina={rmsd_vina}A"
+            )
         native_redock_results.append({
             "id": tid,
             "pdb_id": target["pdb_id"],
@@ -641,6 +857,7 @@ def main(argv: list[str] | None = None) -> int:
             "descriptors": lig_meta["descriptors"],
             **dock_res,
         })
+        _write_summary_checkpoint()
 
     # Stage B: Control-aware 12-compound BCL-xL cross-docking across both 4QNQ & 2YXJ pockets
     panel = manifest["bclxl_cross_docking_panel"]
@@ -651,30 +868,52 @@ def main(argv: list[str] | None = None) -> int:
         meta = _smiles_to_3d_sdf(comp["smiles"], cid, in_sdf, seed=int(docking_params.get("seed", 42)))
         panel_inputs[cid] = {**meta, "sdf_path": in_sdf}
 
-    cross_docking: dict[str, list[dict[str, Any]]] = {}
     for rec_tid in panel["receptor_target_ids"]:
         rec_info = prepared_receptors.get(rec_tid)
         if rec_info is None:
             raise RuntimeError(f"Receptor {rec_tid} was not prepared in Stage A")
         rows: list[dict[str, Any]] = []
+        cross_docking[rec_tid] = rows
         for comp in panel["compounds"]:
             cid = comp["compound_id"]
+            if (rec_tid, cid) in prev_cross:
+                rows.append(prev_cross[(rec_tid, cid)])
+                reused_count += 1
+                log(f"[Stage B] Reusing verified cross-dock for {cid} into {rec_tid}")
+                continue
             if time.monotonic() - start_mono > max_wall:
                 rows.append({"compound_id": cid, "role": comp["role"], "status": "skipped_wall_budget"})
                 continue
             out_sdf = cross_dir / f"{rec_tid}__{cid}.sdf"
-            log(f"[Stage B] Cross-docking {cid} ({comp['role']}) into {rec_tid}")
-            dock_res = _run_gnina_dock(
-                gnina_bin,
-                rec_info["receptor_pdb_path"],
-                rec_info["native_sdf_path"],
-                panel_inputs[cid]["sdf_path"],
-                out_sdf,
-                docking_params,
-            )
+            recovered = _summarize_gnina_sdf(out_sdf) if args.recover_existing_sdfs else None
+            if recovered is not None:
+                dock_res = recovered
+                reused_count += 1
+                log(f"[Stage B] Recovered existing scored cross-dock SDF for {cid} into {rec_tid}")
+            else:
+                log(f"[Stage B] Cross-docking {cid} ({comp['role']}) into {rec_tid}")
+                dock_res = _run_gnina_dock(
+                    gnina_bin,
+                    rec_info["receptor_pdb_path"],
+                    rec_info["native_sdf_path"],
+                    panel_inputs[cid]["sdf_path"],
+                    out_sdf,
+                    docking_params,
+                    timeout_seconds=per_lig_timeout,
+                    env=gnina_env,
+                    no_gpu=args.no_gpu,
+                    cpu_threads=args.cpu,
+                )
             if dock_res["status"] == "ok":
                 dock_res["pose_sdf_rel"] = f"cross_dock_poses/{out_sdf.name}"
                 dock_res["receptor_pdb_rel"] = f"receptors/{rec_info['receptor_pdb_path'].name}"
+                log(
+                    f"[Stage B] Done {rec_tid}/{cid}: vina={dock_res.get('vina_affinity_kcal_mol')} "
+                    f"cnn_score={dock_res.get('cnn_score')} cnn_aff={dock_res.get('cnn_affinity')} "
+                    f"elapsed={dock_res.get('elapsed_seconds')}s"
+                )
+            else:
+                log(f"[Stage B] {dock_res.get('status')} {rec_tid}/{cid}: {dock_res.get('error')}")
             rows.append({
                 "compound_id": cid,
                 "role": comp["role"],
@@ -684,31 +923,9 @@ def main(argv: list[str] | None = None) -> int:
                 "descriptors": panel_inputs[cid]["descriptors"],
                 **dock_res,
             })
-        cross_docking[rec_tid] = rows
+            _write_summary_checkpoint()
 
-    summary = {
-        "schema_version": 1,
-        "study_id": manifest["study_id"],
-        "stage": "docking_vina_gnina",
-        "completed_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "elapsed_seconds": round(time.monotonic() - start_mono, 2),
-        "wave2_manifest_sha256": manifest_sha,
-        "epistemic_boundaries": manifest["epistemic_boundaries"],
-        "runtime_observed": {
-            **gpu_info,
-            **py_versions,
-            "gnina_version_spec": gnina_spec["version"],
-            "gnina_binary_name": gnina_spec["filename"],
-            "gnina_binary_sha256": gnina_sha,
-            "gnina_cli_version": (gnina_ver_out.stdout or gnina_ver_out.stderr or "").strip()[:200],
-        },
-        "docking_params": docking_params,
-        "native_redock": native_redock_results,
-        "bclxl_cross_docking": cross_docking,
-    }
-    summary_path = Path(args.summary_out).resolve()
-    summary_path.parent.mkdir(parents=True, exist_ok=True)
-    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=True, allow_nan=False) + "\n", encoding="utf-8")
+    _write_summary_checkpoint()
     bundle_sha = _pack_results_bundle(bundle_dir, summary_path, Path(args.bundle_out).resolve())
     log(f"Done! Summary={summary_path} Bundle={args.bundle_out} (sha256={bundle_sha[:16]}...)")
     return 0

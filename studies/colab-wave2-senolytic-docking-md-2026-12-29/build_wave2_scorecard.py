@@ -588,9 +588,17 @@ def build_wave2_scorecard(
                 receipt_files.append(rp)
         cu_ceiling = float((manifest.get("compute_policy") or {}).get("cu_budget_ceiling", 45.0))
         cu_audit = (
-            cd.audit_receipts(receipt_files, max_cu_budget=cu_ceiling)
+            cd.audit_receipts(receipt_files, cu_ceiling=cu_ceiling)
             if receipt_files
-            else {"receipt_count": 0, "net_cu_delta": 0.0, "max_cu_budget": cu_ceiling, "within_budget": True}
+            else {
+                "cu_ceiling": cu_ceiling,
+                "start_pool_balance_cu": None,
+                "end_pool_balance_cu": None,
+                "net_cu_spent": 0.0,
+                "within_ceiling": True,
+                "all_allocated_sessions_stopped_cleanly": True,
+                "sessions": [],
+            }
         )
 
         # Build compact Wave 1 vs Wave 2 comparison

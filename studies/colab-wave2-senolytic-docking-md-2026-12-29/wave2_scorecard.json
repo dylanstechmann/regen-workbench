@@ -1,0 +1,1283 @@
+{
+  "schema_version": 1,
+  "study_id": "colab-wave2-senolytic-docking-md-2026-12-29",
+  "generated_utc": "2026-12-30T00:08:22+00:00",
+  "wave2_manifest_sha256": "e4b93b7d59f5c120986a6380649412a402bd989741df2d9130cc881916b759cc",
+  "docking_summary_sha256": "3ca8af51f52857de831ca18540a3478c7d9410e6d24e7502dee44b45ade1b4ee",
+  "epistemic_boundaries": {
+    "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+    "confirmatory_claim_allowed": false,
+    "clinical_or_cosmetic_intervention_authorized": false,
+    "scientific_review": "not_established_by_this_tool",
+    "framing": "Personal hobby and learning research workbench developed with AI assistance. AutoDock Vina affinities, GNINA CNNscore/CNNaffinity values, redocking RMSDs, and 5 ns explicit-solvent OpenMM MD trajectories are exploratory computational hypotheses \u2014 never measured binding free energy, IC50/Ki/Kd, cellular senolysis, clinical efficacy, or anti-aging benefit."
+  },
+  "runtime_observed_docking": {
+    "gpu": "unknown",
+    "driver_version": null,
+    "driver_major": null,
+    "python_version": "3.13.18",
+    "rdkit_version": "2026.03.6",
+    "biopython_version": "1.89",
+    "gnina_version_spec": "v1.3.3",
+    "gnina_binary_name": "gnina.cuda12.8.static",
+    "gnina_binary_sha256": "3340c1f49cd3c7c84d8699182a1c6af13c7fa2a22448d1204640446106f72172",
+    "gnina_device": "cpu",
+    "cpu_count": 8,
+    "per_ligand_timeout_seconds": 900,
+    "resumed_from_previous_run": true,
+    "reused_record_count": 10,
+    "gnina_cli_version": "gnina v1.3.3 master:6fe1ce2   Built Jun 30 2026."
+  },
+  "benchmark_reports_run_dir": "run-20261230T000814Z-mo3i1ck3",
+  "native_redock_summary": {
+    "n_targets": 5,
+    "n_within_2a_top_cnn": 2,
+    "n_within_2a_top_vina": 1,
+    "targets": [
+      {
+        "id": "4qnq_bclxl_navitoclax",
+        "pdb_id": "4QNQ",
+        "target_family": "BCL-xL",
+        "ligand_ccd": "1XJ",
+        "compound_id": "navitoclax",
+        "status": "ok",
+        "vina_affinity_kcal_mol": -10.6655,
+        "cnn_score": 0.925529,
+        "cnn_affinity": 9.027248,
+        "rmsd_top_cnn_angstrom": 1.5726,
+        "rmsd_top_vina_angstrom": 1.6641,
+        "rmsd_best_of_modes_angstrom": 1.5726,
+        "within_2a_top_cnn": true,
+        "within_2a_top_vina": true
+      },
+      {
+        "id": "2yxj_bclxl_abt737",
+        "pdb_id": "2YXJ",
+        "target_family": "BCL-xL",
+        "ligand_ccd": "N3C",
+        "compound_id": "abt737",
+        "status": "ok",
+        "vina_affinity_kcal_mol": -10.65069,
+        "cnn_score": 0.950383,
+        "cnn_affinity": 8.572946,
+        "rmsd_top_cnn_angstrom": 1.4181,
+        "rmsd_top_vina_angstrom": 2.1348,
+        "rmsd_best_of_modes_angstrom": 1.4181,
+        "within_2a_top_cnn": true,
+        "within_2a_top_vina": false
+      },
+      {
+        "id": "3zlr_bclxl_wehi539",
+        "pdb_id": "3ZLR",
+        "target_family": "BCL-xL",
+        "ligand_ccd": "X0B",
+        "compound_id": "wehi539",
+        "status": "ok",
+        "vina_affinity_kcal_mol": -10.59857,
+        "cnn_score": 0.638151,
+        "cnn_affinity": 7.418499,
+        "rmsd_top_cnn_angstrom": 7.0914,
+        "rmsd_top_vina_angstrom": 10.3273,
+        "rmsd_best_of_modes_angstrom": 7.0914,
+        "within_2a_top_cnn": false,
+        "within_2a_top_vina": false
+      },
+      {
+        "id": "4qvx_bclxl_a1155463",
+        "pdb_id": "4QVX",
+        "target_family": "BCL-xL",
+        "ligand_ccd": "3CQ",
+        "compound_id": "a1155463",
+        "status": "ok",
+        "vina_affinity_kcal_mol": -11.08239,
+        "cnn_score": 0.852293,
+        "cnn_affinity": 8.207978,
+        "rmsd_top_cnn_angstrom": 11.4783,
+        "rmsd_top_vina_angstrom": 11.4783,
+        "rmsd_best_of_modes_angstrom": 8.0502,
+        "within_2a_top_cnn": false,
+        "within_2a_top_vina": false
+      },
+      {
+        "id": "1yet_hsp90_gdm",
+        "pdb_id": "1YET",
+        "target_family": "HSP90",
+        "ligand_ccd": "GDM",
+        "compound_id": "geldanamycin",
+        "status": "ok",
+        "vina_affinity_kcal_mol": -7.49679,
+        "cnn_score": 0.4774,
+        "cnn_affinity": 6.715539,
+        "rmsd_top_cnn_angstrom": 6.4722,
+        "rmsd_top_vina_angstrom": 4.6651,
+        "rmsd_best_of_modes_angstrom": 4.6651,
+        "within_2a_top_cnn": false,
+        "within_2a_top_vina": false
+      }
+    ]
+  },
+  "bclxl_cross_docking_benchmark": {
+    "4qnq_bclxl_navitoclax": {
+      "vina_affinity_kcal_mol": {
+        "direction": "lower",
+        "report_manifest_sha256": "cba3129e310ad1be766e8237ccf7140f68e65376f902b08bb6b4d8872d670e8b",
+        "input_csv_sha256": "e2262d61bb0742d610c6835e67a5f4389b4e4342b225fd45543ef2b36e50e00e",
+        "ranking_metrics": {
+          "status": "computed_descriptive_only",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 0.88,
+          "enrichment": {
+            "1%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "5%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "10%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            }
+          },
+          "small_control_set_warning": true,
+          "decoys_excluded_from_primary_metrics": 0,
+          "candidates_excluded_from_control_metrics": 2,
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit."
+        },
+        "bedroc": {
+          "alpha": 20.0,
+          "bedroc": 0.984201,
+          "rie": 1.968314,
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "small_control_set_warning": true
+        },
+        "ranking": [
+          {
+            "rank": 1,
+            "compound_id": "a1331852",
+            "role": "active_control",
+            "score": -12.22926
+          },
+          {
+            "rank": 2,
+            "compound_id": "venetoclax",
+            "role": "candidate",
+            "score": -10.67629
+          },
+          {
+            "rank": 3,
+            "compound_id": "navitoclax",
+            "role": "active_control",
+            "score": -10.6655
+          },
+          {
+            "rank": 4,
+            "compound_id": "vu661013",
+            "role": "inactive_control",
+            "score": -9.9599
+          },
+          {
+            "rank": 5,
+            "compound_id": "abt737",
+            "role": "active_control",
+            "score": -9.8293
+          },
+          {
+            "rank": 6,
+            "compound_id": "wehi539",
+            "role": "active_control",
+            "score": -9.60456
+          },
+          {
+            "rank": 7,
+            "compound_id": "a1155463",
+            "role": "active_control",
+            "score": -9.32285
+          },
+          {
+            "rank": 8,
+            "compound_id": "azd5991",
+            "role": "inactive_control",
+            "score": -9.07894
+          },
+          {
+            "rank": 9,
+            "compound_id": "s63845",
+            "role": "inactive_control",
+            "score": -8.55641
+          },
+          {
+            "rank": 10,
+            "compound_id": "fisetin",
+            "role": "candidate",
+            "score": -8.09457
+          },
+          {
+            "rank": 11,
+            "compound_id": "mim1",
+            "role": "inactive_control",
+            "score": -8.07516
+          },
+          {
+            "rank": 12,
+            "compound_id": "umi77",
+            "role": "inactive_control",
+            "score": -7.14458
+          }
+        ]
+      },
+      "gnina_cnn_score": {
+        "direction": "higher",
+        "report_manifest_sha256": "d5b449c863db8ea308357892e49e3675cc00f11a7bdd3ea778c673a2350fc4ef",
+        "input_csv_sha256": "88ed89a05cb30fee9cd8a4f16274f4ba19b6d4df429e23ad6819d4e8ecdb9e34",
+        "ranking_metrics": {
+          "status": "computed_descriptive_only",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 0.72,
+          "enrichment": {
+            "1%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "5%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "10%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            }
+          },
+          "small_control_set_warning": true,
+          "decoys_excluded_from_primary_metrics": 0,
+          "candidates_excluded_from_control_metrics": 2,
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit."
+        },
+        "bedroc": {
+          "alpha": 20.0,
+          "bedroc": 0.983878,
+          "rie": 1.967667,
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "small_control_set_warning": true
+        },
+        "ranking": [
+          {
+            "rank": 1,
+            "compound_id": "navitoclax",
+            "role": "active_control",
+            "score": 0.925529
+          },
+          {
+            "rank": 2,
+            "compound_id": "abt737",
+            "role": "active_control",
+            "score": 0.901083
+          },
+          {
+            "rank": 3,
+            "compound_id": "fisetin",
+            "role": "candidate",
+            "score": 0.887445
+          },
+          {
+            "rank": 4,
+            "compound_id": "s63845",
+            "role": "inactive_control",
+            "score": 0.820486
+          },
+          {
+            "rank": 5,
+            "compound_id": "a1155463",
+            "role": "active_control",
+            "score": 0.795142
+          },
+          {
+            "rank": 6,
+            "compound_id": "mim1",
+            "role": "inactive_control",
+            "score": 0.777486
+          },
+          {
+            "rank": 7,
+            "compound_id": "umi77",
+            "role": "inactive_control",
+            "score": 0.754903
+          },
+          {
+            "rank": 8,
+            "compound_id": "a1331852",
+            "role": "active_control",
+            "score": 0.69478
+          },
+          {
+            "rank": 9,
+            "compound_id": "venetoclax",
+            "role": "candidate",
+            "score": 0.63708
+          },
+          {
+            "rank": 10,
+            "compound_id": "wehi539",
+            "role": "active_control",
+            "score": 0.595577
+          },
+          {
+            "rank": 11,
+            "compound_id": "vu661013",
+            "role": "inactive_control",
+            "score": 0.340877
+          },
+          {
+            "rank": 12,
+            "compound_id": "azd5991",
+            "role": "inactive_control",
+            "score": 0.161151
+          }
+        ]
+      },
+      "gnina_cnn_affinity": {
+        "direction": "higher",
+        "report_manifest_sha256": "1d816d574f0c8b9dd7c55c550945080755e9c62e66cc462e9f76598d1ce8d741",
+        "input_csv_sha256": "86ff158fbeccbfe7251c4ef58138817ff9659426a299319e25d0d076e6bfb72d",
+        "ranking_metrics": {
+          "status": "computed_descriptive_only",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 0.8,
+          "enrichment": {
+            "1%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "5%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "10%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            }
+          },
+          "small_control_set_warning": true,
+          "decoys_excluded_from_primary_metrics": 0,
+          "candidates_excluded_from_control_metrics": 2,
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit."
+        },
+        "bedroc": {
+          "alpha": 20.0,
+          "bedroc": 0.983916,
+          "rie": 1.967744,
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "small_control_set_warning": true
+        },
+        "ranking": [
+          {
+            "rank": 1,
+            "compound_id": "navitoclax",
+            "role": "active_control",
+            "score": 9.027248
+          },
+          {
+            "rank": 2,
+            "compound_id": "venetoclax",
+            "role": "candidate",
+            "score": 8.528625
+          },
+          {
+            "rank": 3,
+            "compound_id": "abt737",
+            "role": "active_control",
+            "score": 8.410867
+          },
+          {
+            "rank": 4,
+            "compound_id": "s63845",
+            "role": "inactive_control",
+            "score": 8.279748
+          },
+          {
+            "rank": 5,
+            "compound_id": "a1155463",
+            "role": "active_control",
+            "score": 7.60424
+          },
+          {
+            "rank": 6,
+            "compound_id": "vu661013",
+            "role": "inactive_control",
+            "score": 7.602959
+          },
+          {
+            "rank": 7,
+            "compound_id": "a1331852",
+            "role": "active_control",
+            "score": 7.55793
+          },
+          {
+            "rank": 8,
+            "compound_id": "wehi539",
+            "role": "active_control",
+            "score": 7.321906
+          },
+          {
+            "rank": 9,
+            "compound_id": "azd5991",
+            "role": "inactive_control",
+            "score": 6.681273
+          },
+          {
+            "rank": 10,
+            "compound_id": "mim1",
+            "role": "inactive_control",
+            "score": 6.314425
+          },
+          {
+            "rank": 11,
+            "compound_id": "fisetin",
+            "role": "candidate",
+            "score": 6.116604
+          },
+          {
+            "rank": 12,
+            "compound_id": "umi77",
+            "role": "inactive_control",
+            "score": 5.821944
+          }
+        ]
+      },
+      "mw_confounder_baseline": {
+        "direction": "higher",
+        "report_manifest_sha256": "122e946a2e0ab1e02b7200b96fafad6dc7e2f04633b58b68fc0a861b72008f9f",
+        "input_csv_sha256": "b37f1d2f9b4896dcfd4879e08742e5d8d36a69e302c93a94eac2b0c732d772a2",
+        "ranking_metrics": {
+          "status": "computed_descriptive_only",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 0.6,
+          "enrichment": {
+            "1%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "5%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "10%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            }
+          },
+          "small_control_set_warning": true,
+          "decoys_excluded_from_primary_metrics": 0,
+          "candidates_excluded_from_control_metrics": 2,
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit."
+        },
+        "bedroc": {
+          "alpha": 20.0,
+          "bedroc": 0.880581,
+          "rie": 1.761094,
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "small_control_set_warning": true
+        },
+        "ranking": [
+          {
+            "rank": 1,
+            "compound_id": "navitoclax",
+            "role": "active_control",
+            "score": 974.634
+          },
+          {
+            "rank": 2,
+            "compound_id": "venetoclax",
+            "role": "candidate",
+            "score": 868.457
+          },
+          {
+            "rank": 3,
+            "compound_id": "s63845",
+            "role": "inactive_control",
+            "score": 829.273
+          },
+          {
+            "rank": 4,
+            "compound_id": "abt737",
+            "role": "active_control",
+            "score": 813.446
+          },
+          {
+            "rank": 5,
+            "compound_id": "vu661013",
+            "role": "inactive_control",
+            "score": 712.678
+          },
+          {
+            "rank": 6,
+            "compound_id": "azd5991",
+            "role": "inactive_control",
+            "score": 672.276
+          },
+          {
+            "rank": 7,
+            "compound_id": "a1155463",
+            "role": "active_control",
+            "score": 669.804
+          },
+          {
+            "rank": 8,
+            "compound_id": "a1331852",
+            "role": "active_control",
+            "score": 658.828
+          },
+          {
+            "rank": 9,
+            "compound_id": "wehi539",
+            "role": "active_control",
+            "score": 583.739
+          },
+          {
+            "rank": 10,
+            "compound_id": "umi77",
+            "role": "inactive_control",
+            "score": 468.35
+          },
+          {
+            "rank": 11,
+            "compound_id": "mim1",
+            "role": "inactive_control",
+            "score": 347.44
+          },
+          {
+            "rank": 12,
+            "compound_id": "fisetin",
+            "role": "candidate",
+            "score": 286.239
+          }
+        ]
+      }
+    },
+    "2yxj_bclxl_abt737": {
+      "vina_affinity_kcal_mol": {
+        "direction": "lower",
+        "report_manifest_sha256": "1fba2ca8393578f7c103143f9bf71e3d4b30ec7692fa2c93765bac431fc366c5",
+        "input_csv_sha256": "ab84f1ce76be8972f40aa618dc3729cfd450ce147dc5cf32de9bb011405cb755",
+        "ranking_metrics": {
+          "status": "computed_descriptive_only",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 1.0,
+          "enrichment": {
+            "1%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "5%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "10%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            }
+          },
+          "small_control_set_warning": true,
+          "decoys_excluded_from_primary_metrics": 0,
+          "candidates_excluded_from_control_metrics": 2,
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit."
+        },
+        "bedroc": {
+          "alpha": 20.0,
+          "bedroc": 1.0,
+          "rie": 1.999909,
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "small_control_set_warning": true
+        },
+        "ranking": [
+          {
+            "rank": 1,
+            "compound_id": "venetoclax",
+            "role": "candidate",
+            "score": -11.68604
+          },
+          {
+            "rank": 2,
+            "compound_id": "a1331852",
+            "role": "active_control",
+            "score": -11.33684
+          },
+          {
+            "rank": 3,
+            "compound_id": "abt737",
+            "role": "active_control",
+            "score": -10.65069
+          },
+          {
+            "rank": 4,
+            "compound_id": "a1155463",
+            "role": "active_control",
+            "score": -10.39115
+          },
+          {
+            "rank": 5,
+            "compound_id": "navitoclax",
+            "role": "active_control",
+            "score": -10.12417
+          },
+          {
+            "rank": 6,
+            "compound_id": "wehi539",
+            "role": "active_control",
+            "score": -9.46965
+          },
+          {
+            "rank": 7,
+            "compound_id": "s63845",
+            "role": "inactive_control",
+            "score": -9.12618
+          },
+          {
+            "rank": 8,
+            "compound_id": "vu661013",
+            "role": "inactive_control",
+            "score": -8.99813
+          },
+          {
+            "rank": 9,
+            "compound_id": "umi77",
+            "role": "inactive_control",
+            "score": -8.82444
+          },
+          {
+            "rank": 10,
+            "compound_id": "mim1",
+            "role": "inactive_control",
+            "score": -8.20564
+          },
+          {
+            "rank": 11,
+            "compound_id": "fisetin",
+            "role": "candidate",
+            "score": -8.06337
+          },
+          {
+            "rank": 12,
+            "compound_id": "azd5991",
+            "role": "inactive_control",
+            "score": -7.50155
+          }
+        ]
+      },
+      "gnina_cnn_score": {
+        "direction": "higher",
+        "report_manifest_sha256": "b0ababe66d94a09520a9d79d75a6bdd45a491bc4010afdf1c0f2ed6f03d5783c",
+        "input_csv_sha256": "530f9e914dba2c966aa1715456e6b500193e2adbcee2d455f147b1acea2dc050",
+        "ranking_metrics": {
+          "status": "computed_descriptive_only",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 0.76,
+          "enrichment": {
+            "1%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "5%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "10%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            }
+          },
+          "small_control_set_warning": true,
+          "decoys_excluded_from_primary_metrics": 0,
+          "candidates_excluded_from_control_metrics": 2,
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit."
+        },
+        "bedroc": {
+          "alpha": 20.0,
+          "bedroc": 0.882724,
+          "rie": 1.765379,
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "small_control_set_warning": true
+        },
+        "ranking": [
+          {
+            "rank": 1,
+            "compound_id": "abt737",
+            "role": "active_control",
+            "score": 0.950383
+          },
+          {
+            "rank": 2,
+            "compound_id": "venetoclax",
+            "role": "candidate",
+            "score": 0.788001
+          },
+          {
+            "rank": 3,
+            "compound_id": "umi77",
+            "role": "inactive_control",
+            "score": 0.77027
+          },
+          {
+            "rank": 4,
+            "compound_id": "navitoclax",
+            "role": "active_control",
+            "score": 0.741498
+          },
+          {
+            "rank": 5,
+            "compound_id": "fisetin",
+            "role": "candidate",
+            "score": 0.733848
+          },
+          {
+            "rank": 6,
+            "compound_id": "wehi539",
+            "role": "active_control",
+            "score": 0.728189
+          },
+          {
+            "rank": 7,
+            "compound_id": "mim1",
+            "role": "inactive_control",
+            "score": 0.700165
+          },
+          {
+            "rank": 8,
+            "compound_id": "a1155463",
+            "role": "active_control",
+            "score": 0.645285
+          },
+          {
+            "rank": 9,
+            "compound_id": "a1331852",
+            "role": "active_control",
+            "score": 0.551919
+          },
+          {
+            "rank": 10,
+            "compound_id": "vu661013",
+            "role": "inactive_control",
+            "score": 0.356344
+          },
+          {
+            "rank": 11,
+            "compound_id": "s63845",
+            "role": "inactive_control",
+            "score": 0.26923
+          },
+          {
+            "rank": 12,
+            "compound_id": "azd5991",
+            "role": "inactive_control",
+            "score": 0.171049
+          }
+        ]
+      },
+      "gnina_cnn_affinity": {
+        "direction": "higher",
+        "report_manifest_sha256": "3089f6a7b48a4b1992637d5481ade53f89766f7e99816fd941730a6030763c01",
+        "input_csv_sha256": "c7dd4613b03f7be3d82610ca139a3879c4a4de18d6cd28a7ca78464798bfaf90",
+        "ranking_metrics": {
+          "status": "computed_descriptive_only",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 0.84,
+          "enrichment": {
+            "1%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "5%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "10%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            }
+          },
+          "small_control_set_warning": true,
+          "decoys_excluded_from_primary_metrics": 0,
+          "candidates_excluded_from_control_metrics": 2,
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit."
+        },
+        "bedroc": {
+          "alpha": 20.0,
+          "bedroc": 0.997611,
+          "rie": 1.995132,
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "small_control_set_warning": true
+        },
+        "ranking": [
+          {
+            "rank": 1,
+            "compound_id": "venetoclax",
+            "role": "candidate",
+            "score": 8.863046
+          },
+          {
+            "rank": 2,
+            "compound_id": "abt737",
+            "role": "active_control",
+            "score": 8.572946
+          },
+          {
+            "rank": 3,
+            "compound_id": "navitoclax",
+            "role": "active_control",
+            "score": 8.522279
+          },
+          {
+            "rank": 4,
+            "compound_id": "a1331852",
+            "role": "active_control",
+            "score": 7.919421
+          },
+          {
+            "rank": 5,
+            "compound_id": "vu661013",
+            "role": "inactive_control",
+            "score": 7.842274
+          },
+          {
+            "rank": 6,
+            "compound_id": "s63845",
+            "role": "inactive_control",
+            "score": 7.836424
+          },
+          {
+            "rank": 7,
+            "compound_id": "a1155463",
+            "role": "active_control",
+            "score": 7.787634
+          },
+          {
+            "rank": 8,
+            "compound_id": "wehi539",
+            "role": "active_control",
+            "score": 7.591147
+          },
+          {
+            "rank": 9,
+            "compound_id": "azd5991",
+            "role": "inactive_control",
+            "score": 6.690148
+          },
+          {
+            "rank": 10,
+            "compound_id": "mim1",
+            "role": "inactive_control",
+            "score": 6.019873
+          },
+          {
+            "rank": 11,
+            "compound_id": "umi77",
+            "role": "inactive_control",
+            "score": 5.965651
+          },
+          {
+            "rank": 12,
+            "compound_id": "fisetin",
+            "role": "candidate",
+            "score": 5.236425
+          }
+        ]
+      },
+      "mw_confounder_baseline": {
+        "direction": "higher",
+        "report_manifest_sha256": "746f84b305b74767a89aee9b0785870888ee89212c4a4e53ade178aefb7f36d6",
+        "input_csv_sha256": "523874e2f8ca51255b9c7f8962632775222a8aef2f5cad5701e1d9d6dc59d0e1",
+        "ranking_metrics": {
+          "status": "computed_descriptive_only",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 0.6,
+          "enrichment": {
+            "1%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "5%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            },
+            "10%": {
+              "selected_controls": 1,
+              "active_hits": 1.0,
+              "fraction_of_actives_recovered": 0.2,
+              "enrichment_factor": 2.0,
+              "cutoff_tie_count": 1
+            }
+          },
+          "small_control_set_warning": true,
+          "decoys_excluded_from_primary_metrics": 0,
+          "candidates_excluded_from_control_metrics": 2,
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit."
+        },
+        "bedroc": {
+          "alpha": 20.0,
+          "bedroc": 0.880581,
+          "rie": 1.761094,
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "small_control_set_warning": true
+        },
+        "ranking": [
+          {
+            "rank": 1,
+            "compound_id": "navitoclax",
+            "role": "active_control",
+            "score": 974.634
+          },
+          {
+            "rank": 2,
+            "compound_id": "venetoclax",
+            "role": "candidate",
+            "score": 868.457
+          },
+          {
+            "rank": 3,
+            "compound_id": "s63845",
+            "role": "inactive_control",
+            "score": 829.273
+          },
+          {
+            "rank": 4,
+            "compound_id": "abt737",
+            "role": "active_control",
+            "score": 813.446
+          },
+          {
+            "rank": 5,
+            "compound_id": "vu661013",
+            "role": "inactive_control",
+            "score": 712.678
+          },
+          {
+            "rank": 6,
+            "compound_id": "azd5991",
+            "role": "inactive_control",
+            "score": 672.276
+          },
+          {
+            "rank": 7,
+            "compound_id": "a1155463",
+            "role": "active_control",
+            "score": 669.804
+          },
+          {
+            "rank": 8,
+            "compound_id": "a1331852",
+            "role": "active_control",
+            "score": 658.828
+          },
+          {
+            "rank": 9,
+            "compound_id": "wehi539",
+            "role": "active_control",
+            "score": 583.739
+          },
+          {
+            "rank": 10,
+            "compound_id": "umi77",
+            "role": "inactive_control",
+            "score": 468.35
+          },
+          {
+            "rank": 11,
+            "compound_id": "mim1",
+            "role": "inactive_control",
+            "score": 347.44
+          },
+          {
+            "rank": 12,
+            "compound_id": "fisetin",
+            "role": "candidate",
+            "score": 286.239
+          }
+        ]
+      }
+    }
+  },
+  "wave1_boltz2_vs_wave2_docking": {
+    "wave1_scorecard_sha256": "56a0bb9d652b13f7c29af56bc65176d4da898a8a3e1242c89cfe8b5f6a9727a2",
+    "wave1_methods": {
+      "boltz2_affinity_pred_value": {
+        "direction": "lower",
+        "roc_auc": 1.0,
+        "ef_1pct": 2.0,
+        "ef_10pct": 2.0,
+        "small_control_set_warning": true
+      },
+      "boltz2_affinity_probability_binary": {
+        "direction": "higher",
+        "roc_auc": 1.0,
+        "ef_1pct": 2.0,
+        "ef_10pct": 2.0,
+        "small_control_set_warning": true
+      },
+      "boltz2_complex_iptm": {
+        "direction": "higher",
+        "roc_auc": 1.0,
+        "ef_1pct": 2.0,
+        "ef_10pct": 2.0,
+        "small_control_set_warning": true
+      }
+    }
+  },
+  "md_rescore": {
+    "status": "completed",
+    "md_summary_sha256": "81bea0693f01d52169e2434f3ed99a16a8f17c889f0a4bf8a699f7f5f3abbed7",
+    "runtime_observed": {
+      "python_version": "3.13.18",
+      "openmm_version": "8.6.1",
+      "openmm_platforms": [
+        "Reference",
+        "CPU",
+        "CUDA",
+        "OpenCL"
+      ],
+      "openff_toolkit_version": "0.19.1",
+      "openff_interchange_version": "0.5.5.post1",
+      "rdkit_version": "2026.03.6",
+      "resumed_from_previous_run": true,
+      "reused_trajectory_count": 4
+    },
+    "md_params": {
+      "production_ns": 2.0,
+      "equilibration_nvt_ps": 100.0,
+      "equilibration_npt_ps": 200.0,
+      "report_interval_ps": 100.0,
+      "timestep_fs": 4.0,
+      "temperature_kelvin": 300.0,
+      "pressure_bar": 1.0,
+      "ionic_strength_molar": 0.15,
+      "padding_nm": 1.0,
+      "water_model": "tip3p",
+      "protein_forcefield": "amber14-all.xml",
+      "water_forcefield": "amber14/tip3p.xml",
+      "ligand_forcefield": "openff-2.1.0",
+      "seed": 42,
+      "stability_rmsd_threshold_angstrom": 3.0,
+      "contact_cutoff_angstrom": 4.5,
+      "max_wall_seconds": 2400,
+      "caveat": "5 ns explicit-solvent MD tests local steric/electrostatic pose relaxation and gross pocket retention only; it does not estimate binding free energy (dG), k_off, experimental IC50/Ki/Kd, or biological activity.",
+      "hydrogen_mass_amu": 3.0
+    },
+    "trajectories": [
+      {
+        "id": "4qnq_navitoclax",
+        "receptor_target_id": "4qnq_bclxl_navitoclax",
+        "compound_id": "navitoclax",
+        "role": "active_control",
+        "status": "ok",
+        "production_ns": 2.0,
+        "median_ligand_rmsd_tail_angstrom": 1.0267,
+        "max_ligand_rmsd_angstrom": 1.4007,
+        "median_receptor_ca_rmsd_tail_angstrom": 0.9141,
+        "median_contact_retention_tail": 0.6649,
+        "pose_retained_below_threshold": true
+      },
+      {
+        "id": "4qnq_a1155463",
+        "receptor_target_id": "4qnq_bclxl_navitoclax",
+        "compound_id": "a1155463",
+        "role": "active_control",
+        "status": "ok",
+        "production_ns": 2.0,
+        "median_ligand_rmsd_tail_angstrom": 2.2359,
+        "max_ligand_rmsd_angstrom": 2.7505,
+        "median_receptor_ca_rmsd_tail_angstrom": 1.0533,
+        "median_contact_retention_tail": 0.5146,
+        "pose_retained_below_threshold": true
+      },
+      {
+        "id": "4qnq_s63845",
+        "receptor_target_id": "4qnq_bclxl_navitoclax",
+        "compound_id": "s63845",
+        "role": "inactive_control",
+        "status": "ok",
+        "production_ns": 2.0,
+        "median_ligand_rmsd_tail_angstrom": 1.7569,
+        "max_ligand_rmsd_angstrom": 3.5264,
+        "median_receptor_ca_rmsd_tail_angstrom": 1.0046,
+        "median_contact_retention_tail": 0.5,
+        "pose_retained_below_threshold": true
+      },
+      {
+        "id": "4qnq_azd5991",
+        "receptor_target_id": "4qnq_bclxl_navitoclax",
+        "compound_id": "azd5991",
+        "role": "inactive_control",
+        "status": "ok",
+        "production_ns": 2.0,
+        "median_ligand_rmsd_tail_angstrom": 3.5221,
+        "max_ligand_rmsd_angstrom": 4.4408,
+        "median_receptor_ca_rmsd_tail_angstrom": 1.5031,
+        "median_contact_retention_tail": 0.2615,
+        "pose_retained_below_threshold": false
+      },
+      {
+        "id": "4qnq_venetoclax",
+        "receptor_target_id": "4qnq_bclxl_navitoclax",
+        "compound_id": "venetoclax",
+        "role": "candidate",
+        "status": "ok",
+        "production_ns": 2.0,
+        "median_ligand_rmsd_tail_angstrom": 1.0116,
+        "max_ligand_rmsd_angstrom": 1.8909,
+        "median_receptor_ca_rmsd_tail_angstrom": 0.9188,
+        "median_contact_retention_tail": 0.692,
+        "pose_retained_below_threshold": true
+      },
+      {
+        "id": "1yet_geldanamycin",
+        "receptor_target_id": "1yet_hsp90_gdm",
+        "compound_id": "geldanamycin",
+        "role": "active_control",
+        "status": "ok",
+        "production_ns": 2.0,
+        "median_ligand_rmsd_tail_angstrom": 1.5986,
+        "max_ligand_rmsd_angstrom": 1.8264,
+        "median_receptor_ca_rmsd_tail_angstrom": 1.3552,
+        "median_contact_retention_tail": 0.4453,
+        "pose_retained_below_threshold": true
+      }
+    ]
+  },
+  "colab_cu_audit": {
+    "cu_ceiling": 45.0,
+    "start_pool_balance_cu": 2187.8258,
+    "end_pool_balance_cu": 2179.3299,
+    "net_cu_spent": 8.4959,
+    "within_ceiling": true,
+    "all_allocated_sessions_stopped_cleanly": true,
+    "sessions": [
+      {
+        "run_dir": "colab-wave2-docking",
+        "session_name": "regen-w2-dock-cpu",
+        "requested_gpu": "CPU",
+        "high_mem_effective": true,
+        "dispatch_status": "completed",
+        "started_utc": "2026-12-29T18:00:22Z",
+        "finished_utc": "2026-12-29T19:25:14Z",
+        "elapsed_wall_seconds": 5092.0,
+        "start_balance_cu": 2187.8258,
+        "end_balance_cu": 2185.4439,
+        "cu_delta": 2.3819,
+        "session_created": true,
+        "allocation_uncertain": false,
+        "session_stopped": true,
+        "sessions_clear_after": true,
+        "stop_error": null,
+        "error_summary": null,
+        "receipt_sha256": "ff96d02fbcaca585815f38cecd21a1c1705b07165eb8172a412e721a9f4e4d7c",
+        "session_allocated": true
+      },
+      {
+        "run_dir": "colab-wave2-md",
+        "session_name": "regen-w2-md-t4",
+        "requested_gpu": "T4",
+        "high_mem_effective": false,
+        "dispatch_status": "completed",
+        "started_utc": "2026-12-29T22:47:42Z",
+        "finished_utc": "2026-12-30T00:07:38Z",
+        "elapsed_wall_seconds": 4796.0,
+        "start_balance_cu": 2180.9813,
+        "end_balance_cu": 2179.3299,
+        "cu_delta": 1.6514,
+        "session_created": true,
+        "allocation_uncertain": false,
+        "session_stopped": true,
+        "sessions_clear_after": true,
+        "stop_error": null,
+        "error_summary": null,
+        "receipt_sha256": "32eeaf645364327e0ef7c5435d63c8ae54dfc7158e89bd4f31e5a01540d04133",
+        "session_allocated": true
+      }
+    ]
+  }
+}
