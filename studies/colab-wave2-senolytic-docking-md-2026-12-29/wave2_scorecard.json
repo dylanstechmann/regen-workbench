@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "study_id": "colab-wave2-senolytic-docking-md-2026-12-29",
-  "generated_utc": "2026-12-30T00:08:22+00:00",
+  "generated_utc": "2026-12-30T02:08:38Z",
   "wave2_manifest_sha256": "e4b93b7d59f5c120986a6380649412a402bd989741df2d9130cc881916b759cc",
   "docking_summary_sha256": "3ca8af51f52857de831ca18540a3478c7d9410e6d24e7502dee44b45ade1b4ee",
   "epistemic_boundaries": {
@@ -9,6 +9,7 @@
     "confirmatory_claim_allowed": false,
     "clinical_or_cosmetic_intervention_authorized": false,
     "scientific_review": "not_established_by_this_tool",
+    "executed_md_note": "Live Stage C OpenMM CUDA MD executed at 2 ns (4 fs, 3 amu HMR, Gasteiger partial charges); manifest framing reflects the SHA-256-pinned 5.0 ns default.",
     "framing": "Personal hobby and learning research workbench developed with AI assistance. AutoDock Vina affinities, GNINA CNNscore/CNNaffinity values, redocking RMSDs, and 5 ns explicit-solvent OpenMM MD trajectories are exploratory computational hypotheses \u2014 never measured binding free energy, IC50/Ki/Kd, cellular senolysis, clinical efficacy, or anti-aging benefit."
   },
   "runtime_observed_docking": {
@@ -28,7 +29,17 @@
     "reused_record_count": 10,
     "gnina_cli_version": "gnina v1.3.3 master:6fe1ce2   Built Jun 30 2026."
   },
-  "benchmark_reports_run_dir": "run-20261230T000814Z-mo3i1ck3",
+  "bundle_verification": {
+    "docking_bundle_sha256": "7edc1b09186348fe9a18834a7b225c1b3f80d67de4eb915c0bd28ae1ca18884c",
+    "docking_files_verified": 40,
+    "md_bundle_sha256": "b188797ca10b672a6a65eaaf111aa202eafd303d634cde31955abd40496ec734",
+    "md_files_verified": 7
+  },
+  "benchmark_reports_run_dir": "data/structures/colab-wave2-scorecard-reports/run-20261230T020835Z-sb15_ftb",
+  "benchmark_reports_location": {
+    "relative_to": "repo_root",
+    "path": "data/structures/colab-wave2-scorecard-reports/run-20261230T020835Z-sb15_ftb"
+  },
   "native_redock_summary": {
     "n_targets": 5,
     "n_within_2a_top_cnn": 2,
@@ -45,7 +56,9 @@
         "cnn_score": 0.925529,
         "cnn_affinity": 9.027248,
         "rmsd_top_cnn_angstrom": 1.5726,
+        "rmsd_top_cnn_status": "computed",
         "rmsd_top_vina_angstrom": 1.6641,
+        "rmsd_top_vina_status": "computed",
         "rmsd_best_of_modes_angstrom": 1.5726,
         "within_2a_top_cnn": true,
         "within_2a_top_vina": true
@@ -61,7 +74,9 @@
         "cnn_score": 0.950383,
         "cnn_affinity": 8.572946,
         "rmsd_top_cnn_angstrom": 1.4181,
+        "rmsd_top_cnn_status": "computed",
         "rmsd_top_vina_angstrom": 2.1348,
+        "rmsd_top_vina_status": "computed",
         "rmsd_best_of_modes_angstrom": 1.4181,
         "within_2a_top_cnn": true,
         "within_2a_top_vina": false
@@ -77,7 +92,9 @@
         "cnn_score": 0.638151,
         "cnn_affinity": 7.418499,
         "rmsd_top_cnn_angstrom": 7.0914,
+        "rmsd_top_cnn_status": "computed",
         "rmsd_top_vina_angstrom": 10.3273,
+        "rmsd_top_vina_status": "computed",
         "rmsd_best_of_modes_angstrom": 7.0914,
         "within_2a_top_cnn": false,
         "within_2a_top_vina": false
@@ -93,7 +110,9 @@
         "cnn_score": 0.852293,
         "cnn_affinity": 8.207978,
         "rmsd_top_cnn_angstrom": 11.4783,
+        "rmsd_top_cnn_status": "computed",
         "rmsd_top_vina_angstrom": 11.4783,
+        "rmsd_top_vina_status": "computed",
         "rmsd_best_of_modes_angstrom": 8.0502,
         "within_2a_top_cnn": false,
         "within_2a_top_vina": false
@@ -109,7 +128,9 @@
         "cnn_score": 0.4774,
         "cnn_affinity": 6.715539,
         "rmsd_top_cnn_angstrom": 6.4722,
+        "rmsd_top_cnn_status": "computed",
         "rmsd_top_vina_angstrom": 4.6651,
+        "rmsd_top_vina_status": "computed",
         "rmsd_best_of_modes_angstrom": 4.6651,
         "within_2a_top_cnn": false,
         "within_2a_top_vina": false
@@ -120,8 +141,8 @@
     "4qnq_bclxl_navitoclax": {
       "vina_affinity_kcal_mol": {
         "direction": "lower",
-        "report_manifest_sha256": "cba3129e310ad1be766e8237ccf7140f68e65376f902b08bb6b4d8872d670e8b",
-        "input_csv_sha256": "e2262d61bb0742d610c6835e67a5f4389b4e4342b225fd45543ef2b36e50e00e",
+        "report_manifest_sha256": "678a3c8792d11f80f45a7a2f8f2ea9ff1bb6071191d90b133c690f80a5dcffe8",
+        "input_csv_sha256": "59968a7ba9672c9d0e052bb2e15507f8a042c929c8e6977b5c5e95cb39ee6fa2",
         "ranking_metrics": {
           "status": "computed_descriptive_only",
           "n_active_controls": 5,
@@ -240,8 +261,8 @@
       },
       "gnina_cnn_score": {
         "direction": "higher",
-        "report_manifest_sha256": "d5b449c863db8ea308357892e49e3675cc00f11a7bdd3ea778c673a2350fc4ef",
-        "input_csv_sha256": "88ed89a05cb30fee9cd8a4f16274f4ba19b6d4df429e23ad6819d4e8ecdb9e34",
+        "report_manifest_sha256": "f8691588e8457c86c4c75abcfc6c6c16ba1b9e6bcba4f631866311c462f322d2",
+        "input_csv_sha256": "5d19a9419254b01265f00240fc854ef2b22a544bab26db4bd2744b219e4cc109",
         "ranking_metrics": {
           "status": "computed_descriptive_only",
           "n_active_controls": 5,
@@ -360,8 +381,8 @@
       },
       "gnina_cnn_affinity": {
         "direction": "higher",
-        "report_manifest_sha256": "1d816d574f0c8b9dd7c55c550945080755e9c62e66cc462e9f76598d1ce8d741",
-        "input_csv_sha256": "86ff158fbeccbfe7251c4ef58138817ff9659426a299319e25d0d076e6bfb72d",
+        "report_manifest_sha256": "0edd7d0ffc84cb0f21616c1f17512b955f9f03f2fd5453c189cb1fec3d9664ca",
+        "input_csv_sha256": "62f45a2792704bc92660e15a8223f035b61c325bcb961ea5ddc599a233eb4295",
         "ranking_metrics": {
           "status": "computed_descriptive_only",
           "n_active_controls": 5,
@@ -480,8 +501,8 @@
       },
       "mw_confounder_baseline": {
         "direction": "higher",
-        "report_manifest_sha256": "122e946a2e0ab1e02b7200b96fafad6dc7e2f04633b58b68fc0a861b72008f9f",
-        "input_csv_sha256": "b37f1d2f9b4896dcfd4879e08742e5d8d36a69e302c93a94eac2b0c732d772a2",
+        "report_manifest_sha256": "e06a3c77124d0990292c30a7d60551a8191a823af8b3e1c23f243fa82ae5222b",
+        "input_csv_sha256": "a7cec349543ecef776a44148cf70d9af45df36b9d74512b69651a0453efb173a",
         "ranking_metrics": {
           "status": "computed_descriptive_only",
           "n_active_controls": 5,
@@ -602,8 +623,8 @@
     "2yxj_bclxl_abt737": {
       "vina_affinity_kcal_mol": {
         "direction": "lower",
-        "report_manifest_sha256": "1fba2ca8393578f7c103143f9bf71e3d4b30ec7692fa2c93765bac431fc366c5",
-        "input_csv_sha256": "ab84f1ce76be8972f40aa618dc3729cfd450ce147dc5cf32de9bb011405cb755",
+        "report_manifest_sha256": "44af108c96cd414abff47180c9320b64e6402f79fedafcc73f9759b7d262b71d",
+        "input_csv_sha256": "543619f9f6a7e274e88b51c2e1b910508a4acf0fe5f0f74ed64685c0b7311ba9",
         "ranking_metrics": {
           "status": "computed_descriptive_only",
           "n_active_controls": 5,
@@ -722,8 +743,8 @@
       },
       "gnina_cnn_score": {
         "direction": "higher",
-        "report_manifest_sha256": "b0ababe66d94a09520a9d79d75a6bdd45a491bc4010afdf1c0f2ed6f03d5783c",
-        "input_csv_sha256": "530f9e914dba2c966aa1715456e6b500193e2adbcee2d455f147b1acea2dc050",
+        "report_manifest_sha256": "e8a747643063063b8fac215f3130e86541600cc7daf54d2d78588fa4ba5b1cca",
+        "input_csv_sha256": "50bb3d0c0c2e0488767d69bfc8a6ab5d729eaa0410cdf569b62bec1b36fef51a",
         "ranking_metrics": {
           "status": "computed_descriptive_only",
           "n_active_controls": 5,
@@ -842,8 +863,8 @@
       },
       "gnina_cnn_affinity": {
         "direction": "higher",
-        "report_manifest_sha256": "3089f6a7b48a4b1992637d5481ade53f89766f7e99816fd941730a6030763c01",
-        "input_csv_sha256": "c7dd4613b03f7be3d82610ca139a3879c4a4de18d6cd28a7ca78464798bfaf90",
+        "report_manifest_sha256": "fc84192e42c4f586cd3342c67a1799a12e8fa0cba974e6cbb679016f4ea0f59d",
+        "input_csv_sha256": "a449a95e12140f90be9e202fb89b5a41bbf2684dd1e60ca9c3575b56afca31aa",
         "ranking_metrics": {
           "status": "computed_descriptive_only",
           "n_active_controls": 5,
@@ -962,8 +983,8 @@
       },
       "mw_confounder_baseline": {
         "direction": "higher",
-        "report_manifest_sha256": "746f84b305b74767a89aee9b0785870888ee89212c4a4e53ade178aefb7f36d6",
-        "input_csv_sha256": "523874e2f8ca51255b9c7f8962632775222a8aef2f5cad5701e1d9d6dc59d0e1",
+        "report_manifest_sha256": "59c1e6f5852b8b8856bb29f0072dd3d45cc0e75f6ed92789322c5e8cce09e7b6",
+        "input_csv_sha256": "596e56b3091276048cee3b073a58e162ee38e30a78f13dbad62d2a8e7b235b18",
         "ranking_metrics": {
           "status": "computed_descriptive_only",
           "n_active_controls": 5,
@@ -1144,7 +1165,7 @@
       "stability_rmsd_threshold_angstrom": 3.0,
       "contact_cutoff_angstrom": 4.5,
       "max_wall_seconds": 2400,
-      "caveat": "5 ns explicit-solvent MD tests local steric/electrostatic pose relaxation and gross pocket retention only; it does not estimate binding free energy (dG), k_off, experimental IC50/Ki/Kd, or biological activity.",
+      "caveat": "2 ns explicit-solvent MD tests local steric/electrostatic pose relaxation and gross pocket retention only; it does not estimate binding free energy (dG), k_off, experimental IC50/Ki/Kd, or biological activity.",
       "hydrogen_mass_amu": 3.0
     },
     "trajectories": [
@@ -1154,6 +1175,8 @@
         "compound_id": "navitoclax",
         "role": "active_control",
         "status": "ok",
+        "platform": "CUDA",
+        "elapsed_seconds": 521.79,
         "production_ns": 2.0,
         "median_ligand_rmsd_tail_angstrom": 1.0267,
         "max_ligand_rmsd_angstrom": 1.4007,
@@ -1167,6 +1190,8 @@
         "compound_id": "a1155463",
         "role": "active_control",
         "status": "ok",
+        "platform": "CUDA",
+        "elapsed_seconds": 741.09,
         "production_ns": 2.0,
         "median_ligand_rmsd_tail_angstrom": 2.2359,
         "max_ligand_rmsd_angstrom": 2.7505,
@@ -1180,6 +1205,8 @@
         "compound_id": "s63845",
         "role": "inactive_control",
         "status": "ok",
+        "platform": "CUDA",
+        "elapsed_seconds": 855.41,
         "production_ns": 2.0,
         "median_ligand_rmsd_tail_angstrom": 1.7569,
         "max_ligand_rmsd_angstrom": 3.5264,
@@ -1193,6 +1220,8 @@
         "compound_id": "azd5991",
         "role": "inactive_control",
         "status": "ok",
+        "platform": "CUDA",
+        "elapsed_seconds": 678.57,
         "production_ns": 2.0,
         "median_ligand_rmsd_tail_angstrom": 3.5221,
         "max_ligand_rmsd_angstrom": 4.4408,
@@ -1206,6 +1235,8 @@
         "compound_id": "venetoclax",
         "role": "candidate",
         "status": "ok",
+        "platform": "CUDA",
+        "elapsed_seconds": 510.67,
         "production_ns": 2.0,
         "median_ligand_rmsd_tail_angstrom": 1.0116,
         "max_ligand_rmsd_angstrom": 1.8909,
@@ -1219,6 +1250,8 @@
         "compound_id": "geldanamycin",
         "role": "active_control",
         "status": "ok",
+        "platform": "CUDA",
+        "elapsed_seconds": 970.73,
         "production_ns": 2.0,
         "median_ligand_rmsd_tail_angstrom": 1.5986,
         "max_ligand_rmsd_angstrom": 1.8264,
@@ -1278,6 +1311,8 @@
         "receipt_sha256": "32eeaf645364327e0ef7c5435d63c8ae54dfc7158e89bd4f31e5a01540d04133",
         "session_allocated": true
       }
-    ]
+    ],
+    "sum_session_cu_deltas": 4.0333,
+    "direct_vm_estimated_cu": 2.0192
   }
 }

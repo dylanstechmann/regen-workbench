@@ -166,9 +166,17 @@ Python `3.13.18`) completed both open-weight `OpenFold3 0.5.1` (adaptive
 `low_mem`/`32-true` runner YAML) and open-weight `Boltz-2 2.2.1` (`--no_kernels`
 in an isolated `uv` Python `3.12` venv) for `4.14 CU` net (`<= 80 CU` ceiling).
 This open-weight Colab execution is separate from `regen boltz2` (NVIDIA hosted
-NIM), which remains offline/mocked only in this checkout. All Colab structural
-predictions and Boltz-2 affinity-surrogate scores remain strictly
-`in_silico_or_synthetic_only` (`confirmatory_claim_allowed: false`,
+NIM), which remains offline/mocked only in this checkout. In the subsequent
+2026-12-29/30 Wave 2 study
+([studies/colab-wave2-senolytic-docking-md-2026-12-29/README.md](../studies/colab-wave2-senolytic-docking-md-2026-12-29/README.md)),
+`CPU --high-mem` (`~0.26 CU/hr`, 8 vCPU) ran orthogonal `GNINA v1.3.3` Vina +
+3D-CNN redocking and cross-docking (`~0.37 CU` dedicated share), and standard
+`T4` (`~1.32 CU/hr`) ran 6 explicit-solvent `2.0 ns` OpenMM CUDA MD trajectories
+(`1.65 CU`; `~2.02 CU` direct Wave 2 spend, `8.50 CU` gross account-wide pool
+span across the 6-hour window, well under the `45.0 CU` Wave 2 ceiling). All
+Colab structural predictions, docking/CNN scores, short MD trajectories, and
+Boltz-2 affinity-surrogate scores remain strictly `in_silico_or_synthetic_only`
+(`confirmatory_claim_allowed: false`,
 `clinical_or_cosmetic_intervention_authorized: false`,
 `scientific_review: not_established_by_this_tool`) and are never measured IC50,
 Ki, or Kd values.
