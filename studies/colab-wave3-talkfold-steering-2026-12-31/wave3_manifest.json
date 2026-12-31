@@ -1,0 +1,286 @@
+{
+  "cu_ceiling": 15.0,
+  "date": "2026-12-31",
+  "epistemic_boundaries": {
+    "clinical_or_cosmetic_intervention_authorized": false,
+    "confirmatory_claim_allowed": false,
+    "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+    "license_review_required": true,
+    "scientific_review": "not_established_by_this_tool"
+  },
+  "license": "LicenseRef-MITNC-1.0",
+  "msa_policy": "colabfold_server_cached_per_target",
+  "notes": "Prespecified Wave 3 control-complete TalkFold conformational steering manifest for TadA-8e, BCL-xL, and CCR5. Personal hobby and learning AI-assisted computational benchmark.",
+  "schema_version": "colab-wave3-talkfold-manifest/1",
+  "steering_params": {
+    "adapter_rank": 8,
+    "base_seed": 42,
+    "cb_clamp_max_angstrom": 21.5,
+    "cb_clamp_min_angstrom": 2.5,
+    "num_samples": 3,
+    "num_sampling_steps": 200,
+    "sigma_angstrom": 1.2,
+    "tto_lr": 0.03,
+    "tto_steps": 40
+  },
+  "study_id": "colab-wave3-talkfold-steering-2026-12-31",
+  "targets": [
+    {
+      "auth_to_spec_offset": -1,
+      "clause_mode": "baseline_relative_cb",
+      "core_auth_ranges": [
+        [5, 102],
+        [128, 136]
+      ],
+      "core_triad_auth": [57, 87, 90],
+      "forward_clamp_max_cb": 20.5,
+      "forward_delta_cb": 3.5,
+      "free_residues_ranges": [
+        [102, 125],
+        [136, 165]
+      ],
+      "id": "tada8e",
+      "local_auth_ranges": [
+        [103, 127],
+        [137, 149]
+      ],
+      "pairs": [
+        {
+          "auth_i": 108,
+          "auth_j": 141,
+          "label": "Asn108-Cys141",
+          "primary_cb_angstrom": 10.14,
+          "res_i": "ASN",
+          "res_j": "CYS",
+          "secondary_cb_angstrom": null,
+          "token_i": 106,
+          "token_j": 139
+        },
+        {
+          "auth_i": 106,
+          "auth_j": 144,
+          "label": "Val106-Leu144",
+          "primary_cb_angstrom": 9.25,
+          "res_i": "VAL",
+          "res_j": "LEU",
+          "secondary_cb_angstrom": null,
+          "token_i": 104,
+          "token_j": 142
+        },
+        {
+          "auth_i": 107,
+          "auth_j": 140,
+          "label": "Arg107-Glu140",
+          "primary_cb_angstrom": 13.84,
+          "res_i": "ARG",
+          "res_j": "GLU",
+          "secondary_cb_angstrom": null,
+          "token_i": 105,
+          "token_j": 138
+        }
+      ],
+      "primary_pdb": {
+        "bytes": null,
+        "chain": "E",
+        "pdb_id": "6VPC",
+        "role": "cryo_em_reference",
+        "sha256": null
+      },
+      "reverse_clamp_min_cb": 5.0,
+      "reverse_delta_cb": -2.5,
+      "secondary_pdb": null,
+      "spec_relpath": "examples/talkfold/base-editor-conformational-steering.json",
+      "thresholds": {
+        "bidirectional_min_sep_cb": 1.5,
+        "ceiling_near_target_cb": null,
+        "core_max_rmsd_ca": null,
+        "core_triad_max_abs_delta_ca": 1.0,
+        "forward_min_delta_cb": 0.75,
+        "ranking_score_max_drop": 0.15
+      }
+    },
+    {
+      "auth_to_spec_offset": 7,
+      "clause_mode": "dual_state_cb",
+      "core_auth_ranges": [
+        [140, 185]
+      ],
+      "core_triad_auth": null,
+      "forward_clamp_max_cb": null,
+      "forward_delta_cb": null,
+      "free_residues_ranges": [
+        [106, 145]
+      ],
+      "id": "bclxl",
+      "local_auth_ranges": [
+        [104, 136]
+      ],
+      "pairs": [
+        {
+          "auth_i": 111,
+          "auth_j": 128,
+          "label": "Gln111-Asn128",
+          "primary_cb_angstrom": 15.96,
+          "res_i": "GLN",
+          "res_j": "ASN",
+          "secondary_cb_angstrom": 10.83,
+          "token_i": 117,
+          "token_j": 134
+        },
+        {
+          "auth_i": 111,
+          "auth_j": 127,
+          "label": "Gln111-Val127",
+          "primary_cb_angstrom": 14.72,
+          "res_i": "GLN",
+          "res_j": "VAL",
+          "secondary_cb_angstrom": 10.18,
+          "token_i": 117,
+          "token_j": 133
+        },
+        {
+          "auth_i": 109,
+          "auth_j": 127,
+          "label": "Thr109-Val127",
+          "primary_cb_angstrom": 15.8,
+          "res_i": "THR",
+          "res_j": "VAL",
+          "secondary_cb_angstrom": 11.15,
+          "token_i": 115,
+          "token_j": 133
+        },
+        {
+          "auth_i": 108,
+          "auth_j": 129,
+          "label": "Leu108-Glu129",
+          "primary_cb_angstrom": 10.68,
+          "res_i": "LEU",
+          "res_j": "GLU",
+          "secondary_cb_angstrom": 6.21,
+          "token_i": 114,
+          "token_j": 135
+        }
+      ],
+      "primary_pdb": {
+        "bytes": null,
+        "chain": "A",
+        "pdb_id": "4QNQ",
+        "role": "holo_open_bh3_groove",
+        "sha256": null
+      },
+      "reverse_clamp_min_cb": null,
+      "reverse_delta_cb": null,
+      "secondary_pdb": {
+        "bytes": null,
+        "chain": "A",
+        "pdb_id": "1R2D",
+        "role": "apo_closed_bh3_groove",
+        "sha256": null
+      },
+      "spec_relpath": "examples/talkfold/bclxl-bh3-pocket-steering.json",
+      "thresholds": {
+        "bidirectional_min_sep_cb": 1.5,
+        "ceiling_near_target_cb": 1.5,
+        "core_max_rmsd_ca": 2.0,
+        "core_triad_max_abs_delta_ca": null,
+        "forward_min_delta_cb": 1.0,
+        "ranking_score_max_drop": 0.15
+      }
+    },
+    {
+      "auth_to_spec_offset": 0,
+      "clause_mode": "dual_state_cb",
+      "core_auth_ranges": [
+        [33, 56],
+        [68, 90],
+        [103, 124],
+        [144, 166],
+        [197, 216]
+      ],
+      "core_triad_auth": null,
+      "forward_clamp_max_cb": null,
+      "forward_delta_cb": null,
+      "free_residues_ranges": [
+        [124, 139],
+        [216, 258]
+      ],
+      "id": "ccr5",
+      "local_auth_ranges": [
+        [227, 246]
+      ],
+      "pairs": [
+        {
+          "auth_i": 129,
+          "auth_j": 230,
+          "label": "Ala129-Arg230",
+          "primary_cb_angstrom": 16.34,
+          "res_i": "ALA",
+          "res_j": "ARG",
+          "secondary_cb_angstrom": 4.75,
+          "token_i": 128,
+          "token_j": 229
+        },
+        {
+          "auth_i": 130,
+          "auth_j": 231,
+          "label": "Val130-His231",
+          "primary_cb_angstrom": 16.37,
+          "res_i": "VAL",
+          "res_j": "HIS",
+          "secondary_cb_angstrom": 6.33,
+          "token_i": 129,
+          "token_j": 230
+        },
+        {
+          "auth_i": 130,
+          "auth_j": 228,
+          "label": "Val130-Lys228",
+          "primary_cb_angstrom": 18.12,
+          "res_i": "VAL",
+          "res_j": "LYS",
+          "secondary_cb_angstrom": 8.7,
+          "token_i": 129,
+          "token_j": 227
+        },
+        {
+          "auth_i": 126,
+          "auth_j": 231,
+          "label": "Arg126-His231",
+          "primary_cb_angstrom": 17.82,
+          "res_i": "ARG",
+          "res_j": "HIS",
+          "secondary_cb_angstrom": 9.5,
+          "token_i": 125,
+          "token_j": 230
+        }
+      ],
+      "primary_pdb": {
+        "bytes": null,
+        "chain": "C",
+        "pdb_id": "7O7F",
+        "role": "active_gpcr_cryo_em",
+        "sha256": null
+      },
+      "reverse_clamp_min_cb": null,
+      "reverse_delta_cb": null,
+      "secondary_pdb": {
+        "bytes": null,
+        "chain": "A",
+        "pdb_id": "4MBS",
+        "role": "inactive_gpcr_crystal",
+        "sha256": null
+      },
+      "spec_relpath": "examples/talkfold/ccr5-active-gpcr-steering.json",
+      "thresholds": {
+        "bidirectional_min_sep_cb": 3.0,
+        "ceiling_near_target_cb": 2.5,
+        "core_max_rmsd_ca": 2.5,
+        "core_triad_max_abs_delta_ca": null,
+        "forward_min_delta_cb": 2.0,
+        "ranking_score_max_drop": 0.15
+      }
+    }
+  ],
+  "upstream_talkfold_ref": "e525e82c9171bc3074fc146f23dfa71fdc26f0be",
+  "upstream_talkfold_repo": "https://github.com/holymollyhao/talkfold"
+}

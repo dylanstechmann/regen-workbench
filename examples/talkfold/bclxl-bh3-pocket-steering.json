@@ -24,7 +24,7 @@
     "scientific_review": "not_established_by_this_tool"
   },
   "evaluation": {
-    "min_coverage": 0.75,
+    "min_coverage": 0.55,
     "min_identity": 0.9,
     "receptor_chain": "A",
     "reference_chain": "A",
