@@ -35,6 +35,7 @@ import bioprint_exchange
 import frozen_evaluation as fe
 import regen
 import regen_foundation_models
+import regen_talkfold
 import regen_virtual_cells
 import research_progress
 from regen_cellxgene import CellxGeneError, public_get as cellxgene_public_get, search_collections
@@ -56,6 +57,16 @@ def _download_failure(kind):
 HOME = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).with_name("desk")
 ECTOGENESIS_MODEL_ROOT = Path(os.environ.get("REGEN_ECTOGENESIS_MODELS", "/lab/ectogenesis-models"))
+TALKFOLD_ROOT = Path(os.environ["REGEN_TALKFOLD_ROOT"]) if os.environ.get("REGEN_TALKFOLD_ROOT") else None
+
+
+def _talkfold_root():
+    if TALKFOLD_ROOT is not None:
+        return Path(TALKFOLD_ROOT)
+    env_root = os.environ.get("REGEN_TALKFOLD_ROOT")
+    if env_root:
+        return Path(env_root)
+    return regen.DATA / "structures" / "talkfold"
 _DEFAULT_URLOPEN = urlopen
 
 
@@ -3639,6 +3650,37 @@ def make_handler(desk):
                             catalog_path=HOME / "config" / "foundation-models.json",
                         ),
                     )
+                if route == "/api/talkfold/runs":
+                    query = parse_qs(raw_query, keep_blank_values=True)
+                    allowed_filters = {"area"}
+                    unknown_filters = set(query) - allowed_filters
+                    if unknown_filters:
+                        raise ValueError(
+                            f"Unsupported filter(s): {', '.join(sorted(unknown_filters))}"
+                        )
+                    area_vals = query.get("area", [])
+                    if len(area_vals) > 1:
+                        raise ValueError("Filter 'area' may only be specified once")
+                    area_val = area_vals[0].strip() if area_vals else ""
+                    if len(area_val) > 128:
+                        raise ValueError("Filter 'area' exceeds 128 characters")
+                    return self.send(
+                        200,
+                        regen_talkfold.list_talkfold_runs(
+                            root=_talkfold_root(),
+                            area=area_val or None,
+                        ),
+                    )
+                if route.startswith("/api/talkfold/artifact/"):
+                    raw_parts = route.removeprefix("/api/talkfold/artifact/").split("/")
+                    if len(raw_parts) != 2:
+                        raise FileNotFoundError
+                    bundle_id = unquote(raw_parts[0])
+                    filename = unquote(raw_parts[1])
+                    content, content_type = regen_talkfold.read_talkfold_artifact(
+                        _talkfold_root(), bundle_id, filename
+                    )
+                    return self.send(200, content, content_type)
                 if route == "/api/research-progress/artifact":
                     query = parse_qs(raw_query, keep_blank_values=True)
                     values = [query.get(name, []) for name in ("update_id", "artifact_id")]

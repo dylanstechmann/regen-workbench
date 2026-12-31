@@ -240,6 +240,16 @@ read endpoints and API keys strictly from explicit process environment variables
 invoked by MCP or ResearchDesk browser buttons, and remain bounded to
 `in_silico_or_synthetic_only` (`scientific_review: not_established_by_this_tool`).
 
+Opt-in **TalkFold** natural-language distogram steering (`arXiv:2612.45825`,
+external `holymollyhao/talkfold` install only under `LicenseRef-MITNC-1.0` with
+non-Anthropic backends only) is integrated via `regen talkfold
+status|validate|plan|run-local|package|verify`, starter fixtures under
+`examples/talkfold/`, and secret-safe split Colab MCP GPU execution
+(`tools/talkfold_colab_runner.py`, keeping LLM API keys off Colab). Packaged
+bundles under ignored `data/structures/talkfold/` are displayed read-only inside
+ResearchDesk's **Models & tools** tab after fail-closed SHA-256 receipt
+verification, remaining strictly `in_silico_or_synthetic_only`.
+
 The mutation-repair pilot includes a deterministic regeneration script for
 selected body-map, skin, and NanoSeq supplementary-table summaries. It verifies
 all six workbook snapshots against pinned sizes and SHA-256 values before

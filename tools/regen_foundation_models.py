@@ -92,6 +92,7 @@ PROVIDER_ENV_SPECS: tuple[tuple[str, str, str], ...] = (
     ("omtx", "OMTX_API_KEY", "OMTX hosted bio API watch (LULA / planned endpoints)"),
     ("japanfold", "JAPANFOLD_API_KEY", "JapanFold OpenFold3 hosted polymer folding"),
     ("cellgemma_endpoint", "CELLGEMMA_ENDPOINT_URL", "Explicit opt-in CellGemma endpoint URL (local SGLang or HTTPS)"),
+    ("talkfold_boltz2_cache", "TALKFOLD_BOLTZ2_CACHE", "Local Boltz-2 cache directory for TalkFold (boltz2_conf.ckpt + mols/)"),
 )
 ALLOWED_ENV_VARS = frozenset({
     "CELLGEMMA_ENDPOINT_URL",
@@ -105,6 +106,9 @@ ALLOWED_ENV_VARS = frozenset({
     "BIONEMO_NIM_ENDPOINT_URL",
     "NVIDIA_API_KEY",
     "JAPANFOLD_API_KEY",
+    "TALKFOLD_BOLTZ2_CACHE",
+    "OPENAI_API_KEY",
+    "GEMINI_API_KEY",
 })
 REPO_ALIASES: dict[str, str] = {
     "reversible-iris-color-change": "iris-color-without-contacts",
@@ -440,6 +444,9 @@ def recommend_route(
     is_structure = bool(
         tokens & {"fold", "folding", "structure", "complex", "dock", "docking", "affinity", "pdb", "cif", "mmcif", "cofold", "co-fold", "protein", "ligand", "boltz", "openfold", "lula"}
     )
+    is_steering = bool(
+        tokens & {"talkfold", "steer", "steering", "conformation", "conformational", "distogram", "allosteric", "gpcr", "active-state", "inactive-state", "pocket-opening", "switch", "switching"}
+    )
     is_perturbation = bool(
         tokens & {"perturbation", "senolytic", "senescence", "crispr", "drug", "compound", "deg", "reprogramming", "oskm", "cytokine", "screen", "screening", "virtual-cell", "cellgemma", "tahoe"}
     )
@@ -517,6 +524,9 @@ def recommend_route(
         if is_text_llm and mid == "c2s-scale":
             score += 11
             reasons.append("rank-ordered cell-sentence transcriptomic LLM")
+        if is_steering and mid == "talkfold":
+            score += 13
+            reasons.append("training-free natural-language distogram steering over frozen co-folding backbones (regen talkfold)")
         if is_structure:
             if mid == "nvidia-boltz2" and not is_polymer_only:
                 score += 11
@@ -527,6 +537,9 @@ def recommend_route(
             elif mid == "japanfold-openfold3" and is_polymer_only:
                 score += 10
                 reasons.append("live opt-in CLI adapter (regen fold-japanfold) for protein/RNA/DNA complexes")
+            elif mid == "talkfold":
+                score += 8
+                reasons.append("natural-language conformational steering wrapper for frozen co-folding backbones")
             elif mid == "omtx-hosted-bio":
                 score += 7
                 reasons.append("hosted OMTX ligand-screening / bio API watch")
@@ -551,10 +564,14 @@ def recommend_route(
         "Review upstream model and weight licenses before downloading checkpoints or calling hosted endpoints.",
         "16 GB local VRAM baseline: prefer quantized/compact local inference or explicit opt-in hosted CLI adapters; never run remote inference via MCP or browser POST.",
     ]
-    if is_structure:
+    if is_structure or is_steering:
         preflight_notes.insert(
             0,
             "Fetch experimental PDB (regen pdb) or AlphaFold DB (regen afdb) structures before running any de novo co-folding job.",
+        )
+    if is_steering:
+        preflight_notes.append(
+            "TalkFold (LicenseRef-MITNC-1.0) requires external installation with non-Anthropic backends only; compare every steered pose against the unsteered baseline via regen compare-structures."
         )
 
     recommendations = [

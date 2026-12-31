@@ -38,3 +38,18 @@
 #research-records pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#f6f7f7;border:1px solid var(--line);border-radius:4px;padding:10px;font-size:11px}
 .campaign-runs-group{margin-top:14px}
 .campaign-runs-group h3{font-size:13px;color:#29433a;margin:0 0 4px}
+.talkfold-runs-section{margin-top:32px;padding-top:20px;border-top:1px solid var(--line);min-width:0}
+.talkfold-runs-section h3{font-size:15px;color:#23272a}
+.talkfold-run-card .model-bench-card-heading .tag{flex-shrink:0;white-space:nowrap}
+.talkfold-run-card h4{margin:0;font-size:14px;color:#23272a;overflow-wrap:anywhere;min-width:0}
+.talkfold-run-card h5{margin:12px 0 6px;font-size:11px;text-transform:uppercase;color:#29433a}
+.talkfold-instruction{font-size:12px;color:#29433a;background:#f7f9f8;border-left:2px solid var(--green);padding:8px 10px;border-radius:3px;overflow-wrap:anywhere}
+.talkfold-table-wrap{overflow:auto;max-inline-size:100%;margin:10px 0;container-type:inline-size}
+.talkfold-samples-table{min-width:360px;width:100%;font-size:11px;margin:4px 0;border-collapse:separate;border-spacing:0}
+.talkfold-samples-table caption{text-align:left;font-size:11px;color:var(--muted);padding:0 0 6px;font-weight:600;max-inline-size:100cqi;overflow-wrap:anywhere}
+.talkfold-samples-table thead th{position:sticky;inset-block-start:0;background:#f7f9f8;z-index:1;padding:7px 6px;overflow-wrap:normal;word-break:normal}
+.talkfold-samples-table tbody th{position:sticky;inset-inline-start:0;background:#fff;z-index:1;font-size:11px;text-transform:none;color:#29433a;padding:7px 6px;white-space:nowrap;overflow-wrap:normal}
+.talkfold-samples-table td{padding:7px 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal}
+.talkfold-controls-list{margin:4px 0 8px;padding-left:18px;display:grid;gap:6px;font-size:11px;color:var(--muted)}
+.talkfold-controls-list li{overflow-wrap:anywhere}
+.talkfold-runs-section .model-bench-help code{overflow-wrap:anywhere;word-break:break-word}

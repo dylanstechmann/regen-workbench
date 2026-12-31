@@ -181,27 +181,50 @@ def _scan_no_workspace_obj(obj: Any, prefix: str, errors: list[str]) -> None:
             _scan_no_workspace_obj(item, f"{prefix}[{idx}]", errors)
 
 
-def _validate_catalog_invariants(catalog: dict[str, Any], errors: list[str]) -> None:
+def _validate_catalog_invariants(
+    catalog: dict[str, Any],
+    errors: list[str],
+    *,
+    exact_baseline: bool = True,
+) -> None:
     models = catalog["models"]
     vc_models = [m for m in models if m["category"] == "virtual_cell_foundation_model"]
     prov_models = [m for m in models if m["category"] == "structural_or_hosted_provider"]
 
-    if len(models) != EXPECTED_TOTAL_MODELS:
-        errors.append(f"expected {EXPECTED_TOTAL_MODELS} total models, got {len(models)}")
-    if len(vc_models) != EXPECTED_VIRTUAL_CELL_COUNT:
-        errors.append(
-            f"expected {EXPECTED_VIRTUAL_CELL_COUNT} virtual_cell_foundation_model entries, got {len(vc_models)}"
-        )
-    if len(prov_models) != EXPECTED_PROVIDER_COUNT:
-        errors.append(
-            f"expected {EXPECTED_PROVIDER_COUNT} structural_or_hosted_provider entries, got {len(prov_models)}"
-        )
-
     actual_ids = tuple(m["id"] for m in models)
-    if actual_ids != EXPECTED_MODEL_IDS:
-        errors.append(
-            f"model id sequence mismatch: expected {list(EXPECTED_MODEL_IDS)}, got {list(actual_ids)}"
-        )
+    if exact_baseline:
+        if len(models) != EXPECTED_TOTAL_MODELS:
+            errors.append(f"expected {EXPECTED_TOTAL_MODELS} total models, got {len(models)}")
+        if len(vc_models) != EXPECTED_VIRTUAL_CELL_COUNT:
+            errors.append(
+                f"expected {EXPECTED_VIRTUAL_CELL_COUNT} virtual_cell_foundation_model entries, got {len(vc_models)}"
+            )
+        if len(prov_models) != EXPECTED_PROVIDER_COUNT:
+            errors.append(
+                f"expected {EXPECTED_PROVIDER_COUNT} structural_or_hosted_provider entries, got {len(prov_models)}"
+            )
+        if actual_ids != EXPECTED_MODEL_IDS:
+            errors.append(
+                f"model id sequence mismatch: expected {list(EXPECTED_MODEL_IDS)}, got {list(actual_ids)}"
+            )
+    else:
+        if len(models) < EXPECTED_TOTAL_MODELS:
+            errors.append(
+                f"expected at least {EXPECTED_TOTAL_MODELS} total models, got {len(models)}"
+            )
+        if len(vc_models) < EXPECTED_VIRTUAL_CELL_COUNT:
+            errors.append(
+                f"expected at least {EXPECTED_VIRTUAL_CELL_COUNT} virtual_cell_foundation_model entries, got {len(vc_models)}"
+            )
+        if len(prov_models) < EXPECTED_PROVIDER_COUNT:
+            errors.append(
+                f"expected at least {EXPECTED_PROVIDER_COUNT} structural_or_hosted_provider entries, got {len(prov_models)}"
+            )
+        missing_baseline = [mid for mid in EXPECTED_MODEL_IDS if mid not in set(actual_ids)]
+        if missing_baseline:
+            errors.append(
+                f"live catalog missing settlement-006 baseline model(s): {missing_baseline}"
+            )
 
     # Verify strict epistemic guardrails across catalog & every model
     if catalog["evidence_tier_ceiling"] != "in_silico_or_synthetic_only":
@@ -245,7 +268,7 @@ def build_study(
         errors.append("config/foundation-models.json contains CR (\\r) line endings")
     catalog_sha = _sha256_bytes(catalog_raw)
 
-    _validate_catalog_invariants(catalog, errors)
+    _validate_catalog_invariants(catalog, errors, exact_baseline=False)
 
     # Verify supporting local files exist cleanly (decoupled from mutable live SHA-256 pins)
     supporting_paths = (

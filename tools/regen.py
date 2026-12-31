@@ -1544,6 +1544,14 @@ def cmd_omtx(argv: list[str]) -> None:
         raise SystemExit(status)
 
 
+def cmd_talkfold(argv: list[str]) -> None:
+    from regen_talkfold import main as talkfold_main
+
+    status = talkfold_main(argv)
+    if status:
+        raise SystemExit(status)
+
+
 def cmd_biohub(argv: list[str]) -> None:
     from regen_cellxgene import main as biohub_main
 
@@ -1603,6 +1611,7 @@ COMMANDS = {
     "cellgemma": cmd_cellgemma,
     "vc": cmd_vc,
     "omtx": cmd_omtx,
+    "talkfold": cmd_talkfold,
     "compare-structures": cmd_compare_structures,
     "dock-vina": cmd_dock_vina,
     "install-gnina": cmd_install_gnina,

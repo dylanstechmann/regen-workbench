@@ -114,7 +114,18 @@ use it:
 3. **Through the opt-in Colab MCP bridge:** install `uv`, add the pinned
    opt-in `colab` entry from [notebooks/README.md](../notebooks/README.md) to
    your local `.mcp.json`, start the client locally, and open a Colab notebook
-   in the browser.
+   in the browser. For **TalkFold** natural-language distogram steering
+   (`holymollyhao/talkfold`, `arXiv:2612.45825`, `LicenseRef-MITNC-1.0`,
+   non-Anthropic backends only), use `regen talkfold validate SPEC.json` and
+   `regen talkfold plan SPEC.json --gpu L4` with standalone
+   `tools/talkfold_colab_runner.py`: Colab GPU (24 GB `L4` recommended for
+   Boltz-2 `bfloat16` TTO backprop; `T4` fallback for compact targets) runs
+   `--stage cache` (`Boltz2Runner.dump_baseline()`) and `--stage steer`
+   (`verify_edit_json()` + `Boltz2Runner.steer_and_rollout()`) with SHA-256
+   verification of `boltz2_conf.ckpt` and zero LLM API keys uploaded to Colab,
+   while `edit.json` constraint generation stays on the host and packaged
+   bundles (`regen talkfold package ...`) are inspected read-only inside
+   ResearchDesk **Models & tools**.
 
 ```bash
 # Run from a host/workspace shell where `colab` (PATH, ~/.local/bin/colab, or --colab-bin)

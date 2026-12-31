@@ -185,6 +185,22 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   remote execution from the Desk or MCP. Opt-in endpoint requests run strictly
   from the CLI (`regen cellgemma`, `regen vc list|status|validate|predict`, and
   `regen omtx status|validate|predict`).
+- **TalkFold conformational steering runs (read-only viewer inside Models & tools):**
+  `config/foundation-models.json` also catalogs **TalkFold**
+  (`holymollyhao/talkfold`, `arXiv:2612.45825`, `LicenseRef-MITNC-1.0`,
+  external install only, non-Anthropic backends only) as a 5th structural/hosted
+  entry (`12` total cataloged models). Below the catalog cards,
+  `GET /api/talkfold/runs` (optional `?area=...`) and
+  `GET /api/talkfold/artifact/<bundle_id>/<filename>` scan up to 50 flat run
+  bundles under gitignored `data/structures/talkfold/`, verifying every
+  declared file's byte count, regular-file status, and SHA-256 hash against
+  `receipt.json` (`talkfold-run-bundle/1`) before displaying prompts, unsteered
+  vs steered `regen compare-structures` RMSD/contact tables, negative-control
+  checklists, or download links. Tampered, symlinked, or unlisted-file bundles
+  render as **Needs review** with all files withheld. Execution remains strictly
+  opt-in via `regen talkfold status|validate|plan|run-local|package|verify` and
+  secret-safe split Colab MCP GPU execution (`tools/talkfold_colab_runner.py`,
+  zero LLM API keys uploaded to Colab).
 - **Experiments:** discover `experiment.json` records beneath `studies/`, validate
   each against the shared schema and declared local artifact hashes, then display
   its question, model system, independent-unit metadata, assay endpoint/units,

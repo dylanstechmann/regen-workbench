@@ -31,8 +31,16 @@ function makeNode(tag, text = '', className = '') {
     id: '',
     selectedIndex: 0,
     listeners: {},
+    attrs: {},
     focused: false,
     scrolledIntoView: null,
+    setAttribute(name, value) {
+      this.attrs[name] = String(value);
+      if (name === 'scope') this.scope = String(value);
+    },
+    getAttribute(name) {
+      return this.attrs[name] ?? null;
+    },
     append(...children) {
       for (const child of children) {
         this.children.push(child);
@@ -91,21 +99,26 @@ function buildModelsContext(apiImpl) {
     '#models-repo': makeNode('select'),
     '#models-category': makeNode('select'),
     '#refresh-models': makeNode('button'),
+    '#talkfold-runs-records': makeNode('div'),
+    '#talkfold-runs-status': makeNode('div'),
   };
   const notices = [];
   const context = {
     el: (tag, text, className) => makeNode(tag, text, className),
     badge: (text, cls = '') => makeNode('span', text, `tag ${cls}`),
-    safeLink: (title, url) => ({ tag: 'a', text: title, href: url }),
+    safeLink: (title, url) => Object.assign(makeNode('a', title), { href: url }),
     Option: function Option(text, value) {
       this.text = text;
       this.value = value;
       this.tag = 'option';
     },
+    encodeURIComponent,
     $: (selector) => nodes[selector] || null,
     notice: (msg, error = false) => notices.push({ msg, error }),
     foundationModelState: null,
     virtualCellAdapterState: null,
+    talkfoldRunState: null,
+    talkfoldRunsError: null,
     modelsRequestGeneration: 0,
     modelsLoading: false,
     modelsError: null,
@@ -225,13 +238,76 @@ function sampleAdapters() {
   };
 }
 
+function sampleTalkFoldRuns() {
+  return {
+    available: true,
+    read_only: true,
+    remote_execution_via_desk_allowed: false,
+    message: 'Receipt SHA-256 hashes verify file integrity; they do not establish biological validity.',
+    total_count: 2,
+    verified_count: 1,
+    bundles: [
+      {
+        bundle_id: '2026-12-31-bclxl-smoke',
+        verified: true,
+        target_id: 'bclxl_4qnq_bh3_pocket_steering',
+        research_area: 'senescence',
+        backbone: 'boltz2',
+        execution_mode: 'colab_mcp_split',
+        backend: 'codex',
+        api_provider: null,
+        seed_idx: 0,
+        created_utc: '2026-12-31T15:00:00Z',
+        structure_compare_status: 'computed',
+        instruction: 'Widen BH3 groove rim gently.',
+        is_noop: false,
+        evidence_tier: 'in_silico_or_synthetic_only',
+        license: 'LicenseRef-MITNC-1.0',
+        colab_cu_audit: {
+          session_name: 'regen-tf-bclxl',
+          gpu: 'L4',
+          cu_delta: 1.25,
+          sessions_clear_after: true,
+        },
+        samples: [
+          {
+            sample_idx: 0,
+            cif_filename: 'sample_0.cif',
+            ranking_score: 0.8812,
+            rmsd_vs_baseline_ca: 1.742,
+            rmsd_vs_reference_ca: 1.315,
+            contact_delta_vs_baseline: null,
+          },
+        ],
+        negative_controls: [
+          {
+            kind: 'unsteered_baseline',
+            description: 'Unsteered Boltz-2 baseline.',
+            status: 'recorded',
+            artifact_filename: 'b0_sample_0.cif',
+          },
+        ],
+        outputs: ['b0_sample_0.cif', 'receipt.json', 'sample_0.cif'],
+      },
+      {
+        bundle_id: '2026-12-31-tampered',
+        verified: false,
+        error: 'SHA-256 mismatch for sample_0.cif',
+        outputs: [],
+      },
+    ],
+  };
+}
+
 describe('ResearchDesk Models & Tools UI', () => {
   it('filters by area, repo, and category, updates live counter, dedupes env badges, and renders separate <code> CLI items', async () => {
     const catalog = sampleCatalog();
     const adapters = sampleAdapters();
+    const tfRuns = { available: false, bundles: [], message: 'No local bundles' };
     const { context, nodes, notices } = buildModelsContext(async (url) => {
       if (url === '/api/foundation-models') return catalog;
       if (url === '/api/virtual-cell-adapters') return adapters;
+      if (url === '/api/talkfold/runs') return tfRuns;
       throw new Error(`Unexpected URL: ${url}`);
     });
 
@@ -286,9 +362,11 @@ describe('ResearchDesk Models & Tools UI', () => {
 
   it('surfaces /api/virtual-cell-adapters failure via notice while still rendering the base catalog', async () => {
     const catalog = sampleCatalog();
+    const tfRuns = { available: false, bundles: [], message: 'No local bundles' };
     const { context, nodes, notices } = buildModelsContext(async (url) => {
       if (url === '/api/foundation-models') return catalog;
       if (url === '/api/virtual-cell-adapters') throw new Error('Adapter endpoint offline');
+      if (url === '/api/talkfold/runs') return tfRuns;
       throw new Error(`Unexpected URL: ${url}`);
     });
 
@@ -306,6 +384,7 @@ describe('ResearchDesk Models & Tools UI', () => {
     const deferreds = [];
     const { context, nodes } = buildModelsContext((url) => {
       if (url === '/api/virtual-cell-adapters') return Promise.resolve(adapters);
+      if (url === '/api/talkfold/runs') return Promise.resolve({ available: false, bundles: [] });
       return new Promise((resolve, reject) => deferreds.push({ resolve, reject }));
     });
 
@@ -337,6 +416,71 @@ describe('ResearchDesk Models & Tools UI', () => {
     assert.equal(nodes['#models-count'].textContent, '');
     assert.ok(!collectText(nodes['#models-records']).includes('NVIDIA Boltz-2'));
     assert.ok(collectText(nodes['#models-records']).includes('Backend 503'));
+  });
+
+  it('renders verified TalkFold runs with accessible tables and disambiguated links, withholds tampered bundles, and filters by area', async () => {
+    const catalog = sampleCatalog();
+    const adapters = sampleAdapters();
+    const tfRuns = sampleTalkFoldRuns();
+    const { context, nodes, notices } = buildModelsContext(async (url) => {
+      if (url === '/api/foundation-models') return catalog;
+      if (url === '/api/virtual-cell-adapters') return adapters;
+      if (url === '/api/talkfold/runs') return tfRuns;
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    await context.refreshFoundationModels();
+    assert.equal(notices.length, 0);
+    const tfCards = nodes['#talkfold-runs-records'].children;
+    assert.equal(tfCards.length, 2);
+
+    // Verified bundle shows table with caption + scoped headers + disambiguated download links
+    const goodText = collectText(tfCards[0]);
+    assert.ok(goodText.includes('bclxl_4qnq_bh3_pocket_steering'));
+    assert.ok(goodText.includes('Receipt hashes match files'));
+    assert.ok(goodText.includes('1.742'));
+    const captions = collectTags(tfCards[0], 'caption');
+    assert.equal(captions.length, 1);
+    const headers = collectTags(tfCards[0], 'th');
+    assert.ok(headers.some((h) => h.scope === 'col'));
+    assert.ok(headers.some((h) => h.scope === 'row'));
+    const links = collectTags(tfCards[0], 'a');
+    assert.equal(links.length, 3);
+    assert.equal(links[0].getAttribute('aria-label'), 'b0_sample_0.cif (2026-12-31-bclxl-smoke)');
+
+    // Tampered bundle renders Needs review and exposes zero artifact links
+    const badText = collectText(tfCards[1]);
+    assert.ok(badText.includes('Needs review'));
+    assert.ok(badText.includes('SHA-256 mismatch'));
+    assert.equal(collectTags(tfCards[1], 'a').length, 0);
+
+    // Filtering by area narrows TalkFold runs to verified matching area
+    nodes['#models-area'].value = 'senescence';
+    context.renderFoundationModels();
+    assert.equal(nodes['#talkfold-runs-records'].children.length, 1);
+    assert.ok(collectText(nodes['#talkfold-runs-records']).includes('bclxl_4qnq_bh3_pocket_steering'));
+
+    nodes['#models-area'].value = 'dental';
+    context.renderFoundationModels();
+    assert.ok(collectText(nodes['#talkfold-runs-records']).includes('No verified TalkFold bundles match'));
+  });
+
+  it('surfaces /api/talkfold/runs failure via notice without disrupting the foundation-model catalog', async () => {
+    const catalog = sampleCatalog();
+    const adapters = sampleAdapters();
+    const { context, nodes, notices } = buildModelsContext(async (url) => {
+      if (url === '/api/foundation-models') return catalog;
+      if (url === '/api/virtual-cell-adapters') return adapters;
+      if (url === '/api/talkfold/runs') throw new Error('TalkFold endpoint unavailable');
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    await context.refreshFoundationModels();
+    assert.equal(notices.length, 1);
+    assert.equal(notices[0].error, true);
+    assert.match(notices[0].msg, /TalkFold endpoint unavailable/);
+    assert.equal(nodes['#models-records'].children.length, 3);
+    assert.ok(collectText(nodes['#talkfold-runs-records']).includes('TalkFold endpoint unavailable'));
   });
 });
 

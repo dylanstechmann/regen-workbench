@@ -1171,6 +1171,7 @@ STATUS_ADAPTER_SPECS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
     ("luna", "luna-epfl", ("LUNA_ENDPOINT_URL",), "regen vc predict --adapter luna"),
     ("c2s-scale", "c2s-scale", ("C2S_SCALE_ENDPOINT_URL",), "regen vc predict --adapter c2s-scale"),
     ("bionemo-nim", "nvidia-bionemo-nim", ("BIONEMO_NIM_ENDPOINT_URL", "NVIDIA_API_KEY"), "regen vc predict --adapter bionemo-nim"),
+    ("talkfold", "talkfold", ("TALKFOLD_BOLTZ2_CACHE", "OPENAI_API_KEY", "GEMINI_API_KEY"), "regen talkfold"),
 )
 
 ALL_ENV_VARS_TRACKED: tuple[str, ...] = (
@@ -1185,6 +1186,9 @@ ALL_ENV_VARS_TRACKED: tuple[str, ...] = (
     "BIONEMO_NIM_ENDPOINT_URL",
     "NVIDIA_API_KEY",
     "JAPANFOLD_API_KEY",
+    "TALKFOLD_BOLTZ2_CACHE",
+    "OPENAI_API_KEY",
+    "GEMINI_API_KEY",
 )
 
 

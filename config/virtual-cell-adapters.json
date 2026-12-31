@@ -356,6 +356,46 @@
         "Explicit endpoint contract, cost, and data-retention review before any live API submission"
       ],
       "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "talkfold",
+      "cli_commands": [
+        "regen talkfold status",
+        "regen talkfold validate examples/talkfold/ccr5-active-gpcr-steering.json",
+        "regen talkfold plan examples/talkfold/bclxl-bh3-pocket-steering.json --gpu L4",
+        "regen talkfold package RAW_DIR --spec SPEC.json --out data/structures/talkfold/NEW_DIR",
+        "regen talkfold verify data/structures/talkfold/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/talkfold/ccr5-active-gpcr-steering.json",
+        "examples/talkfold/bclxl-bh3-pocket-steering.json",
+        "examples/talkfold/base-editor-conformational-steering.json"
+      ],
+      "env_vars": [
+        "TALKFOLD_BOLTZ2_CACHE",
+        "OPENAI_API_KEY",
+        "GEMINI_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "talkfold",
+      "license_review_required": true,
+      "loopback_http_allowed": false,
+      "output_dir": "data/structures/talkfold",
+      "providers": [
+        "colab_mcp_split",
+        "local_gpu",
+        "colab_dispatch_split"
+      ],
+      "request_schema": "talkfold-steering-request/1",
+      "required_negative_control_themes": [
+        "Unsteered baseline prediction (b0_sample_0.cif) from the identical frozen backbone and seed compared via regen compare-structures",
+        "Experimental PDB reference conformation (regen pdb) when an active/inactive or bound structure exists",
+        "Reversed-prompt or empty/no-op steering control separating constraint-driven shifts from sampling noise",
+        "Upstream MITNC-1.0 compliance: external install only, non-Anthropic backends only, in_silico_or_synthetic_only hypotheses"
+      ],
+      "scientific_review": "not_established_by_this_tool"
     }
   ],
   "clinical_or_cosmetic_intervention_authorized": false,
@@ -368,5 +408,5 @@
   "remote_execution_via_mcp_allowed": false,
   "schema_version": "regen-virtual-cell-adapters/1",
   "scientific_review": "not_established_by_this_tool",
-  "updated_on": "2026-12-02"
+  "updated_on": "2026-12-31"
 }

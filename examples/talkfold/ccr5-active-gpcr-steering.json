@@ -1,0 +1,72 @@
+{
+  "agent_backend": {
+    "api_provider": null,
+    "backend": "codex",
+    "effort": "medium",
+    "model": null
+  },
+  "backbone": "boltz2",
+  "chains": [
+    {
+      "chain_id": "A",
+      "count": 1,
+      "entity_type": "protein",
+      "msa_relpath": null,
+      "sequence": "MDYQVSSPIYDINYYTSEPCQKINVKQIAARLLPPLYSLVFIFGFVGNMLVILILINCKRLKSMTDIYLLNLAISDLFFLLTVPFWAHYAAAQWDFGNTMCQLLTGLYFIGFFSGIFFIILLTIDRYLAVVHAVFALKARTVTFGVVTSVITWVVAVFASLPGIIFTRSQKEGLHYTCSSHFPYSQYQFWKNFQTLKIVILGLVLPLLVMVICYSGILKTLLRCRNEKKRHRAVRLIFTIMIVYFLFWAPYNIVLLLNTFQEFFGLNNCSSSNRLDQAMQVTETLGMTHCCINPIIYAFVGEKFRNYLLVFFQKHIAKRFCKCCSIFQQEAPERASSVYTRSTGEQEISVGL",
+      "source": "UniProt P51681 (Human CCR5)"
+    }
+  ],
+  "epistemic_boundaries": {
+    "clinical_or_cosmetic_intervention_authorized": false,
+    "confirmatory_claim_allowed": false,
+    "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+    "license_review_required": true,
+    "scientific_review": "not_established_by_this_tool"
+  },
+  "evaluation": {
+    "min_coverage": 0.75,
+    "min_identity": 0.9,
+    "receptor_chain": "A",
+    "reference_chain": "A",
+    "reference_pdb_id": "7O7F"
+  },
+  "execution_mode": "colab_mcp_split",
+  "instruction": "Steer human CCR5 toward an active GPCR conformation by opening the intracellular end of TM6 outward away from TM3 while keeping the transmembrane helical bundle intact.",
+  "negative_controls": [
+    {
+      "description": "Unsteered Boltz-2 v2.2.1 baseline prediction (b0_sample_0.cif) generated with the identical sequence, MSA setting, and seed.",
+      "kind": "unsteered_baseline",
+      "pdb_id": null
+    },
+    {
+      "description": "Experimental active-state cryo-EM (7O7F) and inactive-state crystal (4MBS) CCR5 reference structures fetched via regen pdb.",
+      "kind": "experimental_pdb_reference",
+      "pdb_id": "7O7F"
+    },
+    {
+      "description": "No-op (empty clause list) or inactive-state reverse-prompt control verifying TM3-TM6 outward shift is driven by steering constraints rather than diffusion sampling variance.",
+      "kind": "reversed_or_noop_prompt",
+      "pdb_id": "4MBS"
+    }
+  ],
+  "portfolio_repo": "regen-workbench",
+  "research_area": "exploratory",
+  "schema_version": "talkfold-steering-request/1",
+  "steering": {
+    "adapter_rank": 8,
+    "base_seed": 42,
+    "final_recycle_only": true,
+    "keep_weight": 0.0,
+    "num_recycles": 0,
+    "num_samples": 3,
+    "num_sampling_steps": 200,
+    "num_seeds": 1,
+    "se3_randomize": true,
+    "tto_lr": 0.03,
+    "tto_steps": 40,
+    "zreg_weight": 0.0
+  },
+  "target_id": "ccr5_active_gpcr_steering",
+  "title": "Human CCR5 GPCR active-state TM6 outward conformational steering (drug-target control)",
+  "use_msa_server": false
+}
