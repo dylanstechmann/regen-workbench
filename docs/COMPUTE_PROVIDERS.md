@@ -200,12 +200,15 @@ NIM), which remains offline/mocked only in this checkout. In the subsequent
 span across the 6-hour window, well under the `45.0 CU` Wave 2 ceiling). In the
 2026-12-31 Wave 3 TalkFold control study
 ([studies/colab-wave3-talkfold-steering-2026-12-31/README.md](../studies/colab-wave3-talkfold-steering-2026-12-31/README.md)),
-a single reused `T4 --high-mem` Colab MCP session (`~2.17 CU/hr`, after `L4`
-allocation timed out at 3 min) ran all 3 Boltz-2 v2.2.1 caches + cached
-ColabFold MSAs and 9 split-stage steering rollouts (`{TadA-8e, BCL-xL, CCR5}` ×
-`{forward, noop, reverse}`, `27` steered samples, `0` OOMs) for `4.4709 CU`
-(`<= 15.0 CU` ceiling, `0` VMs active afterward), with Biopython `1.89` PDB
-scoring performed locally in an ephemeral `/tmp` virtual environment. All
+a single reused `T4 (HIGH_RAM)` Colab MCP session (`~2.12 CU/hr` observed
+average / `~2.17 CU/hr` snapshot, after `L4` allocation timed out at 3 min) ran
+all 3 Boltz-2 v2.2.1 caches + cached ColabFold MSAs, 6 steered rollouts, and 3
+copied NO-OP controls (`18` steered + `9` unsteered NO-OP samples + `3`
+baselines, `0` OOMs) for `4.4709 CU` (`<= 15.0 CU` ceiling, `0` VMs active
+afterward), with Biopython `1.89` PDB scoring performed locally in an ephemeral
+`/tmp` virtual environment and mixed prespecified gate outcomes (`CCR5` 5/5
+pass; `BCL-xL` `baseline_already_near_target` + bidirectional pass; `TadA-8e`
+failed forward/bidirectional thresholds — see study README). All
 Colab structural predictions, docking/CNN scores, short MD trajectories, and
 Boltz-2 affinity-surrogate scores remain strictly `in_silico_or_synthetic_only`
 (`confirmatory_claim_allowed: false`,

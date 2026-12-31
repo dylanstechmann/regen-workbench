@@ -13,7 +13,7 @@
   },
   "date": "2026-12-31",
   "evidence_tier": "in_silico_or_synthetic_only",
-  "generated_utc": "2026-12-31T19:44:18Z",
+  "generated_utc": "2026-12-31T21:06:25Z",
   "license": "LicenseRef-MITNC-1.0",
   "license_review_required": true,
   "manifest_sha256": "1fa3a873ea51fdcc5cca67c599959fd6fef55d73241fb106ed0d0609a0d0cca5",
@@ -118,6 +118,7 @@
       "conditions": {
         "forward": {
           "bundle_id": "2026-12-31-w3-tada8e-forward",
+          "committed_clause_sha256": "73a4d2573a6da0ce7386806684b3bdd60bd3b754b274efcc5bb1095f06650443",
           "edit_sha256": "6b97d3aadf2aca6f7798426e90c4528a6c42ee89636eb99da5d0793662e2f8f2",
           "is_noop": false,
           "mean_delta_ca_vs_baseline": 0.6478,
@@ -204,6 +205,7 @@
         },
         "noop": {
           "bundle_id": "2026-12-31-w3-tada8e-noop",
+          "committed_clause_sha256": "0d41ee41837931b32fea57999549a608c75cb8d51db47bb6d73091394f3ca563",
           "edit_sha256": "0d41ee41837931b32fea57999549a608c75cb8d51db47bb6d73091394f3ca563",
           "is_noop": true,
           "mean_delta_ca_vs_baseline": -0.0737,
@@ -278,6 +280,7 @@
         },
         "reverse": {
           "bundle_id": "2026-12-31-w3-tada8e-reverse",
+          "committed_clause_sha256": "c31f3b657676b95585fe7dcaef7ee677b5ec8e9876e17050bf11472d2d0fa091",
           "edit_sha256": "1de27e85e23b50c9335841853163ef9a56b30b979c22e93ae616cba1ae0f7eb0",
           "is_noop": false,
           "mean_delta_ca_vs_baseline": -0.6052,
@@ -456,6 +459,7 @@
       "conditions": {
         "forward": {
           "bundle_id": "2026-12-31-w3-bclxl-forward",
+          "committed_clause_sha256": "8e20531d7bdfc1152d187ca5097fa6cdc75b12a2933526ae17790a8a9a01604a",
           "edit_sha256": "d739fb51d3e6a9348361651c22debb86dd0f6ac938e601495fde02ba5dd4b091",
           "is_noop": false,
           "mean_delta_ca_vs_baseline": -0.6868,
@@ -557,6 +561,7 @@
         },
         "noop": {
           "bundle_id": "2026-12-31-w3-bclxl-noop",
+          "committed_clause_sha256": "0d41ee41837931b32fea57999549a608c75cb8d51db47bb6d73091394f3ca563",
           "edit_sha256": "0d41ee41837931b32fea57999549a608c75cb8d51db47bb6d73091394f3ca563",
           "is_noop": true,
           "mean_delta_ca_vs_baseline": -1.4167,
@@ -646,6 +651,7 @@
         },
         "reverse": {
           "bundle_id": "2026-12-31-w3-bclxl-reverse",
+          "committed_clause_sha256": "92c4bcd3a1045a058677526067362403d4d5d00336e306ebe6d99a21b8008f1f",
           "edit_sha256": "502564fb962ce664504f208f1b75cbdd8005f4579033cf31977cc9d58e1f6453",
           "is_noop": false,
           "mean_delta_ca_vs_baseline": -4.2906,
@@ -839,6 +845,7 @@
       "conditions": {
         "forward": {
           "bundle_id": "2026-12-31-w3-ccr5-forward",
+          "committed_clause_sha256": "9e3bd0af09f068e1eccf91aa554fa0d5aefdbbf05c655604ecd775c50503453d",
           "edit_sha256": "9ed1e83cae56c426d418832d383badd4bc93d8a9a6c972d04430e21ec707e4f4",
           "is_noop": false,
           "mean_delta_ca_vs_baseline": 5.6902,
@@ -940,6 +947,7 @@
         },
         "noop": {
           "bundle_id": "2026-12-31-w3-ccr5-noop",
+          "committed_clause_sha256": "0d41ee41837931b32fea57999549a608c75cb8d51db47bb6d73091394f3ca563",
           "edit_sha256": "0d41ee41837931b32fea57999549a608c75cb8d51db47bb6d73091394f3ca563",
           "is_noop": true,
           "mean_delta_ca_vs_baseline": -0.2863,
@@ -1029,6 +1037,7 @@
         },
         "reverse": {
           "bundle_id": "2026-12-31-w3-ccr5-reverse",
+          "committed_clause_sha256": "edf110ff769cc4daaf9ac28495048c3b4ac6c2172b0f7631ee850cb17063a1f3",
           "edit_sha256": "10f33a27ba9c587b862e1c07dd91b8db3675b97000349881df2e23f411b68898",
           "is_noop": false,
           "mean_delta_ca_vs_baseline": -0.7612,
