@@ -134,3 +134,56 @@ class HabitatOccupancyCatalogTests(unittest.TestCase):
             raw = (self.REGEN_ROOT / artifact["path"]).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(len(raw), artifact["bytes_utf8_lf"])
             self.assertEqual(hashlib.sha256(raw).hexdigest(), artifact["sha256_lf_text"])
+
+
+class CompareProgressCliExitTests(unittest.TestCase):
+    def test_cli_verify_after_root_exit_codes_0_1_2(self):
+        import contextlib
+        import io
+        import compare_progress as cp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            source_catalog = ROOT / "tools/data/research-progress.json"
+            doc = json.loads(source_catalog.read_text(encoding="utf-8"))
+            doc["updates"] = doc["updates"][:1]
+            for declared in doc["updates"][0]["artifacts"]:
+                src_art = ROOT / declared["path"]
+                dst_art = repo / declared["path"]
+                dst_art.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src_art, dst_art)
+            artifact = doc["updates"][0]["artifacts"][0]
+            dst_art = repo / artifact["path"]
+
+            before = root / "before.json"
+            after = root / "after.json"
+            before.write_text(json.dumps(doc), encoding="utf-8")
+            after.write_text(json.dumps(doc), encoding="utf-8")
+
+            # Exit 0: verified pins (both unchanged and metadata-changed catalogs)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = cp.main([str(before), str(after), "--verify-after-root", str(repo)])
+            self.assertEqual(rc, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertEqual(payload["after_artifact_check"]["artifact_failures"], {})
+
+            # Exit 1: pinned artifact mutated -> pin_mismatch reported in artifact_failures
+            dst_art.write_text("tampered content\n", encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = cp.main([str(before), str(after), "--verify-after-root", str(repo)])
+            self.assertEqual(rc, 1)
+            payload = json.loads(buf.getvalue())
+            entry_id = doc["updates"][0]["id"]
+            self.assertEqual(
+                payload["after_artifact_check"]["artifact_failures"][entry_id][artifact["id"]],
+                "pin_mismatch",
+            )
+
+            # Exit 2: unreadable / invalid input path handled via parser.error
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as caught:
+                cp.main([str(root / "missing.json"), str(after), "--verify-after-root", str(repo)])
+            self.assertEqual(caught.exception.code, 2)

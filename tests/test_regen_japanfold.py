@@ -1,13 +1,19 @@
 from __future__ import annotations
 
+import http.client
 import io
 import json
+import struct
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
+import zlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
@@ -212,6 +218,181 @@ class JapanFoldTests(unittest.TestCase):
             self.assertEqual(japanfold.main(["submit", "--fasta", str(self.fasta),
                                              "--out", str(self.root / "tracked-run")]), 1)
         self.assertFalse((self.root / "tracked-run").exists())
+
+    def test_client_refuses_302_redirect_without_forwarding_bearer_key(self) -> None:
+        received = {"origin": 0, "origin_has_bearer": False, "destination": 0}
+
+        class DestHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                received["destination"] += 1
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        destination = ThreadingHTTPServer(("127.0.0.1", 0), DestHandler)
+
+        class OriginHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                received["origin"] += 1
+                received["origin_has_bearer"] = self.headers.get("Authorization") == "Bearer test-jf-secret"
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{destination.server_port}/steal")
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        origin = ThreadingHTTPServer(("127.0.0.1", 0), OriginHandler)
+        threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in (origin, destination)]
+        for t in threads:
+            t.start()
+        try:
+            client = japanfold.JapanFoldClient(api_key="test-jf-secret")
+            with patch.object(japanfold, "BASE_URL", f"http://127.0.0.1:{origin.server_port}"), \
+                 self.assertRaisesRegex(japanfold.JapanFoldError, "HTTP 302"):
+                client.json("GET", "/v1/models")
+            self.assertEqual(received, {"origin": 1, "origin_has_bearer": True, "destination": 0})
+        finally:
+            for s in (origin, destination):
+                s.shutdown()
+                s.server_close()
+            for t in threads:
+                t.join(timeout=2)
+
+    def test_client_retries_http_exception_and_enforces_json_and_archive_caps(self) -> None:
+        client = japanfold.JapanFoldClient(api_key="test-jf-secret")
+        dest = self.root / "archive.zip"
+
+        class FlakyBody:
+            def __init__(self, first_fail: bool, payload: bytes) -> None:
+                self.first_fail = first_fail
+                self.payload = payload
+                self.offset = 0
+
+            def read(self, n: int = -1) -> bytes:
+                if self.first_fail:
+                    raise http.client.IncompleteRead(b"part")
+                if self.offset >= len(self.payload):
+                    return b""
+                end = len(self.payload) if n < 0 else self.offset + n
+                chunk = self.payload[self.offset:end]
+                self.offset = end
+                return chunk
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_a):
+                pass
+
+        json_calls = 0
+
+        def fake_json_open(req, timeout=60):
+            nonlocal json_calls
+            json_calls += 1
+            return FlakyBody(json_calls == 1, b'{"ok": true}')
+
+        with patch.object(client.opener, "open", side_effect=fake_json_open), \
+             patch.object(japanfold.time, "sleep"):
+            self.assertEqual(client.json("GET", "/v1/models"), {"ok": True})
+        self.assertEqual(json_calls, 2)
+
+        dl_calls = 0
+
+        def fake_dl_open(req, timeout=60):
+            nonlocal dl_calls
+            dl_calls += 1
+            return FlakyBody(dl_calls == 1, b"PK\x03\x04ok")
+
+        with patch.object(client.opener, "open", side_effect=fake_dl_open), \
+             patch.object(japanfold.time, "sleep"):
+            client.download_archive(JOB_ID, dest)
+        self.assertEqual(dl_calls, 2)
+        self.assertEqual(dest.read_bytes(), b"PK\x03\x04ok")
+
+        with patch.object(japanfold, "MAX_JSON_BYTES", 5), \
+             patch.object(client.opener, "open", return_value=FlakyBody(False, b'{"ok": true}')):
+            with self.assertRaisesRegex(japanfold.JapanFoldError, "JSON response exceeded size limit"):
+                client.json("GET", "/v1/models")
+
+        big_dest = self.root / "too-big.zip"
+        with patch.object(japanfold, "MAX_ARCHIVE_BYTES", 4), \
+             patch.object(client.opener, "open", return_value=FlakyBody(False, b"123456")):
+            with self.assertRaisesRegex(japanfold.JapanFoldError, "archive exceeded size limit"):
+                client.download_archive(JOB_ID, big_dest)
+        self.assertFalse(big_dest.exists())
+
+    def test_collect_rejects_bzip2_corrupt_deflate_and_bomb_actual_bytes(self) -> None:
+        # BZIP2 compression rejected
+        bzip_buf = io.BytesIO()
+        try:
+            with zipfile.ZipFile(bzip_buf, "w", compression=zipfile.ZIP_BZIP2) as archive:
+                archive.writestr("results.json", "[]")
+                archive.writestr("target_1.cif", "data_1\n#\n")
+        except (NotImplementedError, RuntimeError):
+            pass
+        else:
+            bzip_run = self.root / "bzip-run"
+            japanfold.submit_prediction(self.fasta, bzip_run, client=FakeClient())
+            with self.assertRaisesRegex(japanfold.JapanFoldError, "unsupported compression"):
+                japanfold.collect_prediction(bzip_run, client=FakeClient(bzip_buf.getvalue()))
+
+        # Corrupt deflate stream rejected cleanly
+        deflate_buf = io.BytesIO()
+        with zipfile.ZipFile(deflate_buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("results.json", "[]")
+            archive.writestr("target_1.cif", "data_target_1\n#\n" * 10)
+        with zipfile.ZipFile(io.BytesIO(deflate_buf.getvalue())) as archive:
+            info = archive.getinfo("target_1.cif")
+        raw = bytearray(deflate_buf.getvalue())
+        fn_len, extra_len = struct.unpack_from("<HH", raw, info.header_offset + 26)
+        data_offset = info.header_offset + 30 + fn_len + extra_len
+        for idx in range(info.compress_size):
+            raw[data_offset + idx] = 0xFF
+        corrupt_run = self.root / "corrupt-run"
+        japanfold.submit_prediction(self.fasta, corrupt_run, client=FakeClient())
+        with self.assertRaisesRegex(japanfold.JapanFoldError, "archive is invalid"):
+            japanfold.collect_prediction(corrupt_run, client=FakeClient(bytes(raw)))
+
+        # Actual uncompressed bytes exceeding declared file_size rejected
+        bomb_run = self.root / "bomb-run"
+        bomb_client = FakeClient()
+        japanfold.submit_prediction(self.fasta, bomb_run, client=bomb_client)
+        with patch.object(zipfile.ZipFile, "open", return_value=io.BytesIO(b"x" * 1000)):
+            with self.assertRaisesRegex(japanfold.JapanFoldError, "size limit|size mismatch"):
+                japanfold.collect_prediction(bomb_run, client=bomb_client)
+
+    def test_collect_recovers_partial_outputs_without_zip_and_publishes_zip_first(self) -> None:
+        client = FakeClient()
+        japanfold.submit_prediction(self.fasta, self.run, client=client)
+        # Simulate leftover outputs/ with no outputs.zip
+        incomplete_outputs = self.run / "outputs"
+        incomplete_outputs.mkdir()
+        (incomplete_outputs / "stale.cif").write_text("stale", encoding="utf-8")
+
+        events: list[str] = []
+        real_replace = japanfold.os.replace
+
+        def tracking_replace(src, dst):
+            events.append(Path(dst).name)
+            return real_replace(src, dst)
+
+        with patch.object(japanfold.os, "replace", side_effect=tracking_replace):
+            manifest = japanfold.collect_prediction(self.run, client=client)
+        self.assertEqual(manifest["status"], "succeeded")
+        self.assertFalse((self.run / "outputs" / "stale.cif").exists())
+        self.assertTrue((self.run / "outputs.zip").is_file())
+        self.assertLess(events.index("outputs.zip"), events.index("outputs"))
+
+        # Simulate outputs.zip present without outputs/ (corrupt -> re-download)
+        corrupt_zip_run = self.root / "corrupt-zip-run"
+        japanfold.submit_prediction(self.fasta, corrupt_zip_run, client=FakeClient())
+        (corrupt_zip_run / "outputs.zip").write_bytes(b"not a zip")
+        manifest2 = japanfold.collect_prediction(corrupt_zip_run, client=FakeClient())
+        self.assertEqual(manifest2["status"], "succeeded")
+        self.assertTrue((corrupt_zip_run / "outputs" / "target_1.cif").is_file())
 
 
 if __name__ == "__main__":

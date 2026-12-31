@@ -792,6 +792,44 @@ class OrganoidAgreementTests(unittest.TestCase):
                          "stage": "development", "receipt_path": "agreement.json"}
         self.assertEqual(fe.validate_binding_request(request_value)["adapter"], "organoid-agreement/1")
 
+    def test_inspect_labels_and_non_evaluate_and_duplicate_final_test_bindings_block_claims(self):
+        freeze = freeze_record()
+        binding_ok = stored("evaluation_binding", "b1", {
+            "freeze_revision_id": freeze["revision_id"], "stage": "final_test",
+            "binding_status": "bound_prospective", "receipt": {"sha256": "1" * 64},
+            "final_test_groups_evaluated": ["well-c"], "final_test_groups_in_training": [],
+        }, "1" * 32)
+        binding_ok_2 = stored("evaluation_binding", "b2", {
+            "freeze_revision_id": freeze["revision_id"], "stage": "final_test",
+            "binding_status": "bound_prospective", "receipt": {"sha256": "2" * 64},
+            "final_test_groups_evaluated": ["well-c"], "final_test_groups_in_training": [],
+        }, "2" * 32)
+        binding_mismatch = stored("evaluation_binding", "b3", {
+            "freeze_revision_id": freeze["revision_id"], "stage": "final_test",
+            "binding_status": "mismatch", "receipt": {"sha256": "3" * 64},
+            "final_test_groups_evaluated": [], "final_test_groups_in_training": [],
+        }, "3" * 32)
+
+        inspected = fe.assess_freeze(freeze, chain(freeze, ("final_test", "inspect_labels")), [binding_ok])
+        self.assertEqual(inspected["claim_status"], "holdout_compromised")
+        self.assertIn("final_test_labels_inspected", {v["id"] for v in inspected["violations"]})
+        self.assertFalse(inspected["record_supports_confirmatory_claim"])
+
+        exported = fe.assess_freeze(freeze, chain(freeze, ("final_test", "export_predictions")), [binding_ok])
+        self.assertNotEqual(exported["claim_status"], "single_final_evaluation_recorded")
+        self.assertFalse(exported["record_supports_confirmatory_claim"])
+
+        dup_bindings = fe.assess_freeze(
+            freeze, chain(freeze, ("final_test", "evaluate")), [binding_ok, binding_ok_2],
+        )
+        self.assertEqual(dup_bindings["claim_status"], "holdout_reused_not_independent")
+        self.assertIn("final_test_reused", {v["id"] for v in dup_bindings["violations"]})
+        self.assertFalse(dup_bindings["record_supports_confirmatory_claim"])
+
+        mismatched = fe.assess_freeze(freeze, chain(freeze, ("final_test", "evaluate")), [binding_mismatch])
+        self.assertIn("final_test_binding_mismatch", {v["id"] for v in mismatched["violations"]})
+        self.assertFalse(mismatched["record_supports_confirmatory_claim"])
+
 
 if __name__ == "__main__":
     unittest.main()

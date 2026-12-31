@@ -19,6 +19,7 @@ services:
     image: regen-workbench:local
     container_name: regen-workbench
     hostname: regen-workbench
+    init: true
     working_dir: /lab
     stdin_open: true
     tty: true
@@ -58,6 +59,8 @@ services:
       - /tmp:rw,noexec,nosuid,size=256m
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: >
       bash -lc "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser
       --ServerApp.allow_root=True --ServerApp.root_dir=/lab"
@@ -72,6 +75,7 @@ services:
     image: regen-workbench:local
     container_name: regen-workbench-mcp
     hostname: regen-workbench-mcp
+    init: true
     working_dir: /lab
     # Windows bind mounts need container-root for persistent /lab/data writes;
     # read_only, cap_drop, and the narrow volume mounts still constrain it.
@@ -129,6 +133,7 @@ services:
       - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
     volumes:
       - ./tools:/lab/workbench/tools:ro
+      - ./config:/lab/workbench/config:ro
       - ./examples:/lab/workbench/examples:ro
       - ./data:/lab/data:rw
     security_opt:

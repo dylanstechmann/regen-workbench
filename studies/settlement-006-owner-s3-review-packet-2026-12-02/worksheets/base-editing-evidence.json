@@ -1,0 +1,397 @@
+{
+  "agent_self_sign_forbidden": true,
+  "authorizing": false,
+  "disclaimer": "Non-authorizing Owner-S3 adjudication worksheet for base-editing-evidence (settlement-006; AI-assisted personal hobby and learning project). Agent self-signing is strictly forbidden: proposed_owner_decision, reviewer_identity, and review_date_utc MUST remain null and full_text_checked MUST remain false until the human owner independently reads the pinned primary sources and records an adjudication in a human-authored review. Zero E4_human_or_lifespan claims. No wet-lab protocol, guide design, or clinical readiness is claimed.",
+  "gates": [
+    "authorizing=false, human_adjudication_required=true, agent_self_sign_forbidden=true.",
+    "Both genomic_instability links remain owner_review_status='pending' with 0 E4_human_or_lifespan claims.",
+    "BG-001..015 remain UNRESOLVED, sustainability=not_assessed, physical_flight_ready=false, habitability_assessed=false."
+  ],
+  "generated_by": "PYTHONPATH=src python3 -B -m baseevidence.settlement_006 export-s3-worksheet --scenario examples/settlement-006/scenario.json --out examples/settlement-006/owner-s3-worksheet.json",
+  "human_adjudication_required": true,
+  "instructions": [
+    "1. Verify that every pinned SHA-256 and byte length matches the committed repository files via `PYTHONPATH=src python3 -B -m baseevidence.settlement_006 check`.",
+    "2. Review examples/coverage-audit/report.json (23 studies / 54 observations: 27 recorded vs. 27 undocumented null independent-unit counts), all 20/20 Europe PMC receipts, CORRECTION_SCOPE.md, and EDITOR_PRECISION_FUNCTION_COMPARISON.md.",
+    "3. Inspect primary full texts for each link before deciding whether to retain, downgrade, or withhold each evidence tier; never promote monogenic animal or short-term biomarker trials to E4_human_or_lifespan.",
+    "4. Record human adjudication only in an owner-authored review artifact — never allow an AI agent to populate reviewer_identity, review_date_utc, proposed_owner_decision, or full_text_checked=true."
+  ],
+  "links": [
+    {
+      "adjudication_options": [
+        "confirm_E3_in_vivo_model_with_claim_limits",
+        "downgrade_to_E2_target_engagement",
+        "downgrade_to_E1_in_vitro_or_correlative",
+        "withhold_at_E0_pending_full_text_audit"
+      ],
+      "approach": "gene_editing",
+      "citations": [
+        "cbe-fidelity-2020 [human_cells]: Evaluation and Minimization of Cas9-Independent Off-Target DNA Editing by Cytosine Base Editors (https://pmc.ncbi.nlm.nih.gov/articles/PMC7335424/)",
+        "col7a1-rdeb-2022 [human_cells]: ABE8e adenine base editor precisely and efficiently corrects a recurrent COL7A1 nonsense mutation (https://pmc.ncbi.nlm.nih.gov/articles/PMC9666996/)",
+        "kcnj13-retina-2023 [animal]: Nonviral base editing of KCNJ13 mutation preserves vision in a model of inherited retinal channelopathy (https://www.jci.org/articles/view/171356)",
+        "abe8e-y149v-2026 [animal]: Therapeutic adenine base editor with minimized off-target effects (https://pmc.ncbi.nlm.nih.gov/articles/PMC13225742/)",
+        "progeria-mice-2021 [animal]: In vivo base editing rescues Hutchinson-Gilford progeria syndrome in mice (https://pubmed.ncbi.nlm.nih.gov/33408413/)",
+        "cps1-case-2025 [human_case]: Patient-Specific In Vivo Gene Editing to Treat a Rare Genetic Disease (https://pubmed.ncbi.nlm.nih.gov/40373211/)",
+        "pcsk9-primates-2021 [animal]: In vivo CRISPR base editing of PCSK9 durably lowers cholesterol in primates (https://www.nature.com/articles/s41586-021-03534-y)",
+        "pcsk9-macaques-2021 [animal]: In vivo adenine base editing of PCSK9 in macaques reduces LDL cholesterol levels (https://www.nature.com/articles/s41587-021-00933-4)",
+        "pcsk9-vereve102-humans-2026 [human_trial]: In Vivo Base Editing of PCSK9 with VERVE-102 for Hypercholesterolemia (https://www.nejm.org/doi/full/10.1056/NEJMoa2601283)",
+        "pcsk9-yolt101-humans-2026 [human_trial]: In vivo base editing gene therapy for heterozygous familial hypercholesterolemia: a phase 1 trial (https://www.nature.com/articles/s41591-026-04254-4)",
+        "sickle-beacon-risto-2026 [human_trial]: Base Editing of HBG1 and HBG2 Promoters for Sickle Cell Disease (https://www.nejm.org/doi/full/10.1056/NEJMoa2504835)"
+      ],
+      "claim_limits": [
+        "Strictly capped at E3_in_vivo_model; zero E4_human_or_lifespan claims allowed.",
+        "Catalog coverage is descriptive only (23 studies / 54 observations: 27 recorded independent-unit counts, 27 undocumented null; descriptive_only=true, confirmatory_claim_allowed=false, risk_of_bias_score_emitted=false).",
+        "All 20/20 Europe PMC receipts prove structural retrieval integrity only, never owner verification of primary full-text truth.",
+        "No guide design, editor selection ranking, wet-lab DNA-editing protocol, dosing instruction, therapeutic claim, or clinical readiness is asserted."
+      ],
+      "current_evidence_tier": "E3_in_vivo_model",
+      "current_owner_review_status": "pending",
+      "description": "Literature-based auditing of published monogenic in-vivo and human-precedent evidence records (progeria mouse laminopathy, KCNJ13 retinal mouse model, ABE8e-Y149V HTI mouse bypass, nonhuman-primate PCSK9 liver delivery, single-patient CPS1 report, and phase 1/1-2 trials VERVE-102, YOLT-101, BEACON across 23 cataloged studies and 54 source-linked observations, 27 with recorded independent-unit counts and 27 undocumented null) alongside declared ABE/CBE conversion directions, intended-only vs. allele-fraction denominators, and guide-dependent/guide-independent DNA, RNA, and structural-DNA off-target findings, audited without generalizing monogenic rescue to ordinary aging and bound with all 20/20 Europe PMC receipts in examples/settlement-006/owner-s3-worksheet.json. Evidence-only auditing with 0 E4_human_or_lifespan claims and no guide design, wet-lab DNA-editing protocol, therapeutic claim, or clinical readiness.",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Owner full-text check finds that cited monogenic rescue or phase 1/1-2 biomarker readouts misstate edited-cell fractions as bulk allele fractions or omit severe off-target/structural DNA events.",
+        "Retraction, major erratum, or unresolved author correction (including linked unfetched plant correction PMID 40275090 where applicable to catalog metadata) invalidates core recorded precision or functional outcomes.",
+        "Any wording conflates monogenic disease rescue (progeria laminopathy, CPS1, PCSK9, sickle-cell) with ordinary-aging reversal or implies E4_human_or_lifespan status.",
+        "Audit of the 27/54 undocumented (null) independent-unit denominators reveals insufficient primary animal/patient replication to sustain E3_in_vivo_model."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "genomic_instability"
+      ],
+      "link_id": "base-editing-evidence:variant-correction-offtarget-audit",
+      "open_questions": [
+        "After owner full-text inspection of the 27/54 observations with null independent-unit counts, should E3_in_vivo_model be retained with explicit denominator caveats or downgraded?",
+        "Should open-label phase 1/1-2 biomarker trials (VERVE-102, YOLT-101, BEACON) remain grouped strictly under E3_in_vivo_model claim limits pending multi-year clinical outcome trials?"
+      ],
+      "priority_rank": 1,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 6283,
+          "note": "Focused comparison of primary base-editing precision, off-target, and recovered-function studies.",
+          "path": "EDITOR_PRECISION_FUNCTION_COMPARISON.md",
+          "sha256": "d2944df1a7aa33d765505727f1461bb55bde1a51f0fc4f6d86693b6d7069bbba"
+        },
+        {
+          "bytes": 800,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/abe2017_fulltext_receipt.json",
+          "sha256": "de02ba955345444ab23cda441d0851b23df7e77669d2d094bf889cab7b692ab9"
+        },
+        {
+          "bytes": 887,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/abe8e_fulltext_receipt.json",
+          "sha256": "5117577c317faaf89fc351ad2bbc7748e85c776cb958a89394ba82cb1f73aeb3"
+        },
+        {
+          "bytes": 1511,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata retrieval, not a systematic search or independent validation)",
+          "path": "data/aging_metadata_receipt.json",
+          "sha256": "db28ee8b95504a6885b7aa875f492de41a8336345b0e7ac7382897e71d40b95a"
+        },
+        {
+          "bytes": 1159,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata and abstract retrieval, not a systematic search or independent validation)",
+          "path": "data/beacon_metadata_receipt.json",
+          "sha256": "92c759964e4113947e35fc675a98f6e21525daaad21dee3df66c42ba03e40443"
+        },
+        {
+          "bytes": 1348,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata and abstract retrieval, not a systematic search or independent validation)",
+          "path": "data/beacon_response_receipt.json",
+          "sha256": "606f8b6d5c8e520d5f7a897898d30d19d6c161c1ed75d7e67b3f8ad98ab6b8e1"
+        },
+        {
+          "bytes": 1489,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata retrieval, not a systematic search or independent validation)",
+          "path": "data/cancer_metadata_receipt.json",
+          "sha256": "915020433760bfbd32238f91b84f66398e05233869138682c7ece08834a01682"
+        },
+        {
+          "bytes": 891,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/cart_pik3cd_fulltext_receipt.json",
+          "sha256": "f8f10b23de3f07e02e5b621fa75a01d6f2c9e35033c038ad2f75999ab70cc48a"
+        },
+        {
+          "bytes": 855,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/cbe2016_fulltext_receipt.json",
+          "sha256": "62f0ca66ae3c7e2755767ea2c1eaa5e481a187c886f7610de1c56ccbb978e1f9"
+        },
+        {
+          "bytes": 876,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/cbe_fidelity_fulltext_receipt.json",
+          "sha256": "02ee7d0d6fe3ee65b7066a939054c19f67ec1acac3c15c6e15968d8e3ea89321"
+        },
+        {
+          "bytes": 893,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/col7a1_fulltext_receipt.json",
+          "sha256": "2b765ed7bb3b6417dc0e15c39056e9da900c1578b1bb9176003fa71d04704b39"
+        },
+        {
+          "bytes": 1509,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata retrieval, not a systematic search or independent validation)",
+          "path": "data/delivery_metadata_receipt.json",
+          "sha256": "70b43c0fd9b7e66dfbe2bd6e68575bfa78c3661bdd8ff62c6b8e0e3176539cbc"
+        },
+        {
+          "bytes": 1578,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata and abstract retrieval, not a systematic search or independent validation)",
+          "path": "data/human_trials_metadata_receipt.json",
+          "sha256": "72173331329b44f4015eb98cb6c7b48a08a1c891335e3abd0a914a0fec43254d"
+        },
+        {
+          "bytes": 889,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/kcnj13_fulltext_receipt.json",
+          "sha256": "e4ee2cd08b3ca30c54494a787e1b25ae459ece303c648a01d7f50daf5d0d7e61"
+        },
+        {
+          "bytes": 863,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/macaque_fulltext_receipt.json",
+          "sha256": "6650546e525fc9492be96bbb1f6aedbebced48e19b7de0f5b57ec7c6573da79f"
+        },
+        {
+          "bytes": 2404,
+          "note": "Europe PMC receipt (Exact-ID/DOI metadata retrieval, not a systematic search or independent validation)",
+          "path": "data/metadata_receipt.json",
+          "sha256": "5df9ad38af015767c3b0f81c9aa7d9a717aae7c0ffc4d4e32cbe1f0546b7e426"
+        },
+        {
+          "bytes": 68505,
+          "note": "Catalog of 54 source-linked observations across 11 outcome domains (27 recorded / 27 null independent-unit counts).",
+          "path": "data/outcomes.json",
+          "sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f"
+        },
+        {
+          "bytes": 2526,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata retrieval binding the two pigmentation-genetics reviews cited by the correction-direction scope note and the two new appearance-trait editing cards; not a systematic search or independent validation)",
+          "path": "data/pigmentation_metadata_receipt.json",
+          "sha256": "cab9356f19437971dfabe31d9eebf17cc5f218fae252f6542b836e9bfee11544"
+        },
+        {
+          "bytes": 7749,
+          "note": "Additive plant errata and agricultural boundary metadata (linked unfetched author-correction PMID 40275090).",
+          "path": "data/plant_addendum.json",
+          "sha256": "bffc1c0e10a1daa4ee3d374d4dacef9c87bcde2fa93da81ac6663b0994917880"
+        },
+        {
+          "bytes": 1482,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata retrieval, not a systematic search or independent validation)",
+          "path": "data/plant_metadata_receipt.json",
+          "sha256": "1cbade62221f0fdb2e01f3cba41df7ac508ac9d4caa9444d0641f5252e0bf592"
+        },
+        {
+          "bytes": 804,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval and focused review, not a systematic review)",
+          "path": "data/prime2019_fulltext_receipt.json",
+          "sha256": "42dbd487903b16ab456bb2c4191c2b835f78481830ab1a96e3054866dc436ea4"
+        },
+        {
+          "bytes": 457,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval, not a systematic review)",
+          "path": "data/progeria_fulltext_receipt.json",
+          "sha256": "4a3b908d33254ad999effd567c9c61bdc07f5ebd0ca1c0bf1390ae84f074a415"
+        },
+        {
+          "bytes": 721,
+          "note": "Europe PMC receipt (Exact-DOI indexed abstract, not a new experiment or systematic search)",
+          "path": "data/progeria_metadata_receipt.json",
+          "sha256": "364e55153a36e36321ffa7936546b681d909c032e76a8f180f595051957ddcc1"
+        },
+        {
+          "bytes": 38138,
+          "note": "Catalog of 23 base-editing and somatic-mutation studies across 6 evidence stages.",
+          "path": "data/studies.json",
+          "sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+        },
+        {
+          "bytes": 25954,
+          "note": "Coverage-audit snapshot (23 studies / 54 observations: 27 recorded, 27 undocumented null independent-unit counts; descriptive_only=true).",
+          "path": "examples/coverage-audit/report.json",
+          "sha256": "6e828eb5e3b716b28ab025bac49e204d4a2258651d1162277e80207920c69916"
+        }
+      ],
+      "repo": "base-editing-evidence",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "EDITOR_PRECISION_FUNCTION_COMPARISON.md",
+        "examples/coverage-audit/report.json",
+        "data/studies.json",
+        "data/outcomes.json",
+        "data/plant_addendum.json"
+      ],
+      "target_claim": "Published monogenic in-vivo animal disease models (progeria mouse laminopathy, KCNJ13 retinal RPE mouse, ABE8e-Y149V HTI mouse bypass, NHP PCSK9 liver editing) and early human disease-specific precedents (single-patient CPS1 report, phase 1/1-2 trials VERVE-102, YOLT-101, BEACON) document locus-specific genomic editing with explicit intended-only vs. allele-fraction denominators and off-target tradeoffs, capped strictly at E3_in_vivo_model without generalizing monogenic rescue to ordinary aging."
+    },
+    {
+      "adjudication_options": [
+        "confirm_E1_in_vitro_or_correlative_with_claim_limits",
+        "downgrade_to_E0_hypothesis_or_slogan",
+        "keep_pending_for_full_text_check"
+      ],
+      "approach": "gene_editing",
+      "citations": [
+        "clonal-hematopoiesis-2014 [human_cohort]: Age-related clonal hematopoiesis associated with adverse outcomes (https://www.nejm.org/doi/full/10.1056/NEJMoa1408617)",
+        "stemcell-mutation-accumulation-2016 [human_cohort]: Tissue-specific mutation accumulation in human adult stem cells during life (https://www.nature.com/articles/nature19768)",
+        "progeria-mice-2021 [animal]: In vivo base editing rescues Hutchinson-Gilford progeria syndrome in mice (https://pubmed.ncbi.nlm.nih.gov/33408413/)",
+        "tyr-ipsc-correction-2025 [human_cells]: Genome editing of a low-penetrance albinism-associated variant in TYR in patient-derived pluripotent stem cells (https://doi.org/10.1016/j.scr.2025.103855)",
+        "rice-seedcoat-cbe-2021 [plant]: Single Base Editing Using Cytidine Deaminase to Change Grain Size and Seed Coat Color in Rice (https://doi.org/10.1007/978-1-0716-1068-8_9)"
+      ],
+      "claim_limits": [
+        "Strictly capped at E1_in_vitro_or_correlative; zero E4_human_or_lifespan claims allowed.",
+        "Observational human somatic-mutation cohorts establish distributed mutation accumulation only — no editing intervention, targetable lesion list, or causal aging-reversal evidence.",
+        "No telomere_attrition or epigenetic_alterations links are claimed or fabricated.",
+        "No guide design, wet-lab protocol, cosmetic-enhancement proposal, or clinical readiness claim is made."
+      ],
+      "current_evidence_tier": "E1_in_vitro_or_correlative",
+      "current_owner_review_status": "pending",
+      "description": "Somatic mutation burden literature boundary separating observational human cohorts quantifying distributed age-acquired somatic mutation accumulation (clonal hematopoiesis and adult stem-cell mutation accumulation) and in-silico/cell-level conversion directions from monogenic disease-rescue precedents (progeria mouse laminopathy, CPS1, RDEB, KCNJ13, VERVE-102, YOLT-101, BEACON), while keeping polygenic appearance/pigmentation editing limits (tyr-ipsc-correction-2025, rice-seedcoat-cbe-2021, data/pigmentation_metadata_receipt.json) separate from healthy-adult modification. Bound for Owner-S3 adjudication in examples/settlement-006/owner-s3-worksheet.json. Explicitly rejects extrapolation from monogenic rescue to ordinary-aging reversal and makes no telomere_attrition, epigenetic_alterations, or E4_human_or_lifespan claim; no guide design, wet-lab DNA-editing protocol, therapeutic, or clinical readiness claim.",
+      "evidence_level": "literature_evidence_only",
+      "falsification_criteria": [
+        "Owner full-text check of Jaiswal et al. (2014) or Blokzijl et al. (2016) finds that observational somatic-mutation rates or cohort counts in data/studies.json misrepresent the published human cohort data.",
+        "Any claim in CORRECTION_SCOPE.md or downstream summaries treats observational somatic-mutation burden as a targetable editing list or extrapolates monogenic progeria laminopathy rescue to ordinary aging.",
+        "Any text blurs the boundary separating polygenic appearance/pigmentation precedents (tyr-ipsc-correction-2025, rice-seedcoat-cbe-2021) from healthy-adult enhancement or germline modification."
+      ],
+      "full_text_checked": false,
+      "hallmarks": [
+        "genomic_instability"
+      ],
+      "link_id": "base-editing-evidence:somatic-mutation-aging-scope-boundary",
+      "open_questions": [
+        "Does CORRECTION_SCOPE.md state the distinction between distributed mosaic somatic mutations and single-lesion monogenic precedents strictly enough for owner sign-off at E1_in_vitro_or_correlative?"
+      ],
+      "priority_rank": 2,
+      "proposed_owner_decision": null,
+      "receipt_pins": [
+        {
+          "bytes": 8752,
+          "note": "Correction-direction scope boundary covering cancer, aging, and polygenic appearance/pigmentation traits.",
+          "path": "CORRECTION_SCOPE.md",
+          "sha256": "a07892ac94316534320be7a1be58023089cabe91e880660c63805e02bb964ec6"
+        },
+        {
+          "bytes": 1511,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata retrieval, not a systematic search or independent validation)",
+          "path": "data/aging_metadata_receipt.json",
+          "sha256": "db28ee8b95504a6885b7aa875f492de41a8336345b0e7ac7382897e71d40b95a"
+        },
+        {
+          "bytes": 1159,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata and abstract retrieval, not a systematic search or independent validation)",
+          "path": "data/beacon_metadata_receipt.json",
+          "sha256": "92c759964e4113947e35fc675a98f6e21525daaad21dee3df66c42ba03e40443"
+        },
+        {
+          "bytes": 1348,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata and abstract retrieval, not a systematic search or independent validation)",
+          "path": "data/beacon_response_receipt.json",
+          "sha256": "606f8b6d5c8e520d5f7a897898d30d19d6c161c1ed75d7e67b3f8ad98ab6b8e1"
+        },
+        {
+          "bytes": 1489,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata retrieval, not a systematic search or independent validation)",
+          "path": "data/cancer_metadata_receipt.json",
+          "sha256": "915020433760bfbd32238f91b84f66398e05233869138682c7ece08834a01682"
+        },
+        {
+          "bytes": 1578,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata and abstract retrieval, not a systematic search or independent validation)",
+          "path": "data/human_trials_metadata_receipt.json",
+          "sha256": "72173331329b44f4015eb98cb6c7b48a08a1c891335e3abd0a914a0fec43254d"
+        },
+        {
+          "bytes": 2404,
+          "note": "Europe PMC receipt (Exact-ID/DOI metadata retrieval, not a systematic search or independent validation)",
+          "path": "data/metadata_receipt.json",
+          "sha256": "5df9ad38af015767c3b0f81c9aa7d9a717aae7c0ffc4d4e32cbe1f0546b7e426"
+        },
+        {
+          "bytes": 68505,
+          "note": "Catalog of 54 source-linked observations keeping observational cohort findings distinct from intervention outcomes.",
+          "path": "data/outcomes.json",
+          "sha256": "aaca627e4df181ced100fe5d3fd7e775390abbb48f182131829234ea2323729f"
+        },
+        {
+          "bytes": 2526,
+          "note": "Europe PMC receipt (Exact-ID indexed metadata retrieval binding the two pigmentation-genetics reviews cited by the correction-direction scope note and the two new appearance-trait editing cards; not a systematic search or independent validation)",
+          "path": "data/pigmentation_metadata_receipt.json",
+          "sha256": "cab9356f19437971dfabe31d9eebf17cc5f218fae252f6542b836e9bfee11544"
+        },
+        {
+          "bytes": 457,
+          "note": "Europe PMC receipt (Exact primary full-text retrieval, not a systematic review)",
+          "path": "data/progeria_fulltext_receipt.json",
+          "sha256": "4a3b908d33254ad999effd567c9c61bdc07f5ebd0ca1c0bf1390ae84f074a415"
+        },
+        {
+          "bytes": 721,
+          "note": "Europe PMC receipt (Exact-DOI indexed abstract, not a new experiment or systematic search)",
+          "path": "data/progeria_metadata_receipt.json",
+          "sha256": "364e55153a36e36321ffa7936546b681d909c032e76a8f180f595051957ddcc1"
+        },
+        {
+          "bytes": 38138,
+          "note": "Catalog of 23 studies keeping observational human somatic-mutation cohorts distinct from monogenic disease models.",
+          "path": "data/studies.json",
+          "sha256": "1ab4ad29c47f7001cd88eddfed709a8286f6b9ed00764d05bd961486cd98fb58"
+        },
+        {
+          "bytes": 25954,
+          "note": "Coverage-audit snapshot (23 studies / 54 observations: 27 recorded, 27 undocumented null independent-unit counts; descriptive_only=true).",
+          "path": "examples/coverage-audit/report.json",
+          "sha256": "6e828eb5e3b716b28ab025bac49e204d4a2258651d1162277e80207920c69916"
+        }
+      ],
+      "repo": "base-editing-evidence",
+      "review_date_utc": null,
+      "reviewer_identity": null,
+      "source_refs": [
+        "CORRECTION_SCOPE.md",
+        "examples/coverage-audit/report.json",
+        "data/studies.json",
+        "data/outcomes.json"
+      ],
+      "target_claim": "Observational human cohorts (Jaiswal et al. 2014 clonal hematopoiesis; Blokzijl et al. 2016 adult stem-cell somatic mutation accumulation) document distributed age-acquired somatic mutation burden as an E1_in_vitro_or_correlative scope boundary that explicitly rejects extrapolating monogenic disease rescue or polygenic appearance edits to ordinary-aging reversal or healthy-adult modification."
+    }
+  ],
+  "repo": "base-editing-evidence",
+  "scenario_id": "settlement-006",
+  "scenario_sha256": "ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8",
+  "schema_version": "owner-s3-adjudication-worksheet/1",
+  "source_contribution_bytes": 18851,
+  "source_contribution_path": "examples/settlement-006/operations-contribution.json",
+  "source_contribution_sha256": "7ca9ef47c53734ac372199587d772c124f18bec9d91cefdd913b7796142f26a5",
+  "summary": {
+    "coverage_audit": {
+      "confirmatory_claim_allowed": false,
+      "descriptive_only": true,
+      "observations": 54,
+      "recorded_independent_unit_counts": 27,
+      "report_path": "examples/coverage-audit/report.json",
+      "risk_of_bias_score_emitted": false,
+      "studies": 23,
+      "undocumented_null_independent_unit_counts": 27
+    },
+    "e4_claim_count": 0,
+    "europe_pmc_receipts": {
+      "all_20_pinned": true,
+      "failed": 0,
+      "total": 20,
+      "verified": 20
+    },
+    "hallmarks": [
+      "genomic_instability"
+    ],
+    "pending_link_count": 2,
+    "pinned_scope_docs": [
+      "CORRECTION_SCOPE.md",
+      "EDITOR_PRECISION_FUNCTION_COMPARISON.md"
+    ]
+  },
+  "zone_id": "gene-editing-evidence"
+}

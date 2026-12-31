@@ -1,0 +1,29 @@
+{
+  "adata_reference": "synthetic_scalp_occipital_vs_vertex_donor_batch_audit_placeholder.h5ad",
+  "batch_covariates": [
+    "donor_id",
+    "scalp_region_occipital_vs_vertex",
+    "donor_age_decade",
+    "dissociation_protocol"
+  ],
+  "cell_context": {
+    "cell_type": "dermal_papilla_PDGFRA_mesenchyme_and_bulge_keratinocyte",
+    "donor_or_line_id": "Zhao2025-single-elderly-donor-57181-cells-vs-multi-donor-audit-placeholder",
+    "species": "Homo sapiens",
+    "tissue": "human_scalp_occipital_and_vertex_follicles"
+  },
+  "checkpoint": "arcinstitute/SE-600M",
+  "donor_column": "donor_id",
+  "embed_dim": 1024,
+  "model": "arc-state-se",
+  "negative_control_panel": [
+    "linear_PCA_and_HVG_baseline_on_identical_donor_grouped_splits",
+    "Zhao2025_single_elderly_donor_57181_cells_cannot_separate_donor_identity_from_scalp_aging_signal",
+    "scalp_region_occipital_vs_frontal_vertex_and_dissociation_batch_confound_audit",
+    "non_clinical_boundary_embedding_separation_does_not_establish_miniaturization_reversal"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Arc State SE (state emb / SE-600M) dry-run batch-audit fixture anchored to the Zhao 2025 single-elderly-donor (57,181 cells, n=1, PMID 42903992) scalp atlas caveat and cross-donor occipital vs vertex separation (AR, PDGFRA, SOX2, LEF1, VCAN, CD200, CD34, KRT15, LGR5). Arc Non-Commercial License review required.",
+  "request_id": "anagen-arc-state-se-scalp-donor-batch-v1",
+  "schema_version": "arc-state-se-request/1",
+  "target_repo": "anagen"
+}

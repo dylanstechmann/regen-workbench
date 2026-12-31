@@ -1,0 +1,52 @@
+{
+  "cell_context": {
+    "cell_type": "primary_human_somatic_offtarget_stress_panel",
+    "donor_or_line_id": "base-editing-evidence-offtarget-triage-panel",
+    "species": "Homo sapiens",
+    "tissue": "multi_lineage_monogenic_reference_panel"
+  },
+  "checkpoint": "arcinstitute/Stack-Large-Aligned",
+  "context_cells_spec": {
+    "cell_count": 256,
+    "cell_type": "unperturbed_donor_matched_reference",
+    "donor_id": "audited_monogenic_reference_donor_pool",
+    "perturbation": "non_targeting_control",
+    "reference_dataset": "base_editing_offtarget_context_counts_placeholder"
+  },
+  "gene_panel": [
+    "BAX",
+    "CDKN1A",
+    "COL7A1",
+    "DDIT3",
+    "GADD45A",
+    "HBG1",
+    "HBG2",
+    "HPD",
+    "KCNJ13",
+    "LMNA",
+    "MDM2",
+    "PCSK9",
+    "PIK3CD",
+    "TP53",
+    "TRBC1",
+    "TRBC2"
+  ],
+  "model": "arc-stack",
+  "negative_control_panel": [
+    "label_shuffled_in_context_prompt_null_test_verifying_genuine_conditioning",
+    "pseudobulk_donor_level_regression_baseline_comparator",
+    "cas9_independent_DNA_RNA_offtarget_assay_requirement_cbe_fidelity_2020_rna_offtargets_2019",
+    "catalog_27_recorded_vs_27_null_independent_unit_denominator_audit_boundary"
+  ],
+  "notes": "Strictly in_silico_or_synthetic_only Arc Stack tabular in-context dry-run fixture pairing all 10 audited target symbols (PCSK9, HBG1, HBG2, COL7A1, KCNJ13, LMNA, HPD, PIK3CD, TRBC1, TRBC2) with p53/DNA-damage/stress sentinels (TP53, CDKN1A, MDM2, BAX, GADD45A, DDIT3). Contains zero guide RNA sequences and never substitutes for WGS, GOTI, clonal sequencing, or transcriptome-wide RNA off-target assays. Arc Non-Commercial License review required.",
+  "query_cells_spec": {
+    "cell_count": 128,
+    "cell_type": "candidate_locus_perturbation_query_panel",
+    "donor_id": "audited_monogenic_query_donor_pool",
+    "perturbation": "audited_monogenic_target_offtarget_stress_query",
+    "reference_dataset": "base_editing_offtarget_context_counts_placeholder"
+  },
+  "request_id": "base-editing-arc-stack-offtarget-context-v1",
+  "schema_version": "arc-stack-request/1",
+  "target_repo": "base-editing-evidence"
+}

@@ -1,0 +1,43 @@
+{
+  "cell_context": {
+    "cell_type": "dermal_papilla_and_bulge_stem_cell_niche",
+    "donor_or_line_id": "Zhao2025-single-elderly-donor-57181-cells-caveat-placeholder",
+    "species": "Homo sapiens",
+    "tissue": "adult_human_scalp_hair_follicle_dermal_papilla"
+  },
+  "decoder_dataset": "synthetic_human_scalp_follicle_dp_expression_decoder_placeholder",
+  "dose_or_condition": "Exploratory DHT-stressed human dermal papilla perturbation hypothesis vs vehicle control",
+  "genes": [
+    "ABCC9",
+    "AR",
+    "CD200",
+    "CD34",
+    "DKK1",
+    "EDA",
+    "EDAR",
+    "KCNJ8",
+    "KRT15",
+    "LEF1",
+    "LGR5",
+    "MPC1",
+    "MPC2",
+    "PDGFRA",
+    "SFRP2",
+    "SOX2",
+    "SULT1A1",
+    "VCAN"
+  ],
+  "model": "google/cellgemma-e4b",
+  "negative_control_panel": [
+    "unperturbed_DMSO_vehicle_and_non_balding_occipital_donor_matched_control",
+    "single_elderly_donor_Zhao2025_57181_cells_n_equals_1_generalization_caveat_guard",
+    "non_follicular_interfollicular_epidermal_and_scarring_fibrosis_specificity_control",
+    "non_clinical_boundary_in_silico_scores_never_establish_human_hair_regrowth_or_trial_efficacy"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only CellGemma dry-run fixture for anagen hair-follicle dermal-papilla hypothesis exploration (AR, MPC1, MPC2, ABCC9, KCNJ8, SULT1A1, EDA, EDAR, DKK1, SFRP2, CD200, CD34, PDGFRA, SOX2, LEF1, VCAN, KRT15, LGR5). Carries the Zhao 2025 single-elderly-donor (57,181 cells, n=1, PMID 42903992) caveat; NOT medical advice and separate from clinical trial records.",
+  "perturbation_label": "synthetic_dht_stress_vs_ar_antagonist_dp_comparator_01",
+  "perturbation_type": "small_molecule",
+  "request_id": "anagen-cellgemma-hair-dp-screen-v1",
+  "schema_version": "cellgemma-perturbation-request/1",
+  "target_repo": "anagen"
+}

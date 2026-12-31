@@ -1,0 +1,31 @@
+{
+  "adata_reference": "Zhao2025_human_scalp_57181_cells_single_donor_dissociated_scrna_placeholder.h5ad",
+  "cell_context": {
+    "cell_type": "dermal_papilla_bulge_and_dermal_sheath_niche",
+    "donor_or_line_id": "Zhao2025-single-elderly-donor-57181-cells-caveat-placeholder",
+    "species": "Homo sapiens",
+    "tissue": "human_scalp_pilosebaceous_hair_follicle_unit"
+  },
+  "diffusion_steps": 200,
+  "dimensions": 3,
+  "model": "luna-epfl",
+  "negative_control_panel": [
+    "spatial_coordinate_permutation_null_control",
+    "held_out_physical_human_scalp_histology_or_MERFISH_section_neighborhood_recovery_check",
+    "Zhao2025_single_elderly_donor_57181_cells_n_equals_1_demographic_and_cycle_stage_caveat",
+    "histology_non_substitution_rule_generative_3D_coordinates_never_prove_cycling_human_follicle_reconstitution"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only LUNA 3D spatial reconstruction dry-run fixture for the human hair-follicle dermal-papilla and bulge niche (SOX2, LEF1, VCAN, PDGFRA, CD200, CD34, KRT15, LGR5, EDA, EDAR, AR, DKK1, SFRP2) carrying the Zhao 2025 single-elderly-donor (57,181 cells, n=1, PMID 42903992) caveat. Verify EPFL LUNA checkpoint weight license card before any live run.",
+  "request_id": "anagen-luna-hair-follicle-niche-3d-v1",
+  "roi_cell_budget": 4000,
+  "schema_version": "luna-spatial-request/1",
+  "seed": 42,
+  "spatial_prior_reference": "human_scalp_hair_follicle_bulb_bulge_dermal_papilla_MERFISH_prior_placeholder",
+  "target_repo": "anagen",
+  "tissue_compartments": [
+    "dermal_papilla_SOX2_LEF1_VCAN_core",
+    "perifollicular_PDGFRA_dermal_sheath_cup",
+    "bulge_CD200_CD34_KRT15_LGR5_stem_niche",
+    "matrix_keratinocyte_and_placode_EDA_EDAR_zone"
+  ]
+}

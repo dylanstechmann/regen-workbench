@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 import contextlib
+import http.client
 import io
 import json
+import os
+import signal
+import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS_DIR))
@@ -31,7 +37,7 @@ class RegenCliTests(unittest.TestCase):
         regen.ensure_dirs()
 
     def test_afdb_pdb_fallback_uses_pdb_extension(self) -> None:
-        with patch.object(regen, "http_json", return_value=[{"pdbUrl": "https://example.org/model.pdb"}]), \
+        with patch.object(regen, "http_json", return_value=[{"pdbUrl": "https://alphafold.ebi.ac.uk/files/model.pdb"}]), \
              patch.object(regen, "http_bytes", return_value=b"HEADER\n"), \
              contextlib.redirect_stdout(io.StringIO()) as output:
             regen.cmd_afdb(["P04637"])
@@ -43,7 +49,7 @@ class RegenCliTests(unittest.TestCase):
         self.assertEqual(summary["structure"], str(structure))
 
     def test_afdb_cif_keeps_existing_summary_field(self) -> None:
-        with patch.object(regen, "http_json", return_value=[{"cifUrl": "https://example.org/model.cif"}]), \
+        with patch.object(regen, "http_json", return_value=[{"cifUrl": "https://alphafold.ebi.ac.uk/files/model.cif"}]), \
              patch.object(regen, "http_bytes", return_value=b"data_model\n"), \
              contextlib.redirect_stdout(io.StringIO()) as output:
             regen.cmd_afdb(["P04637"])
@@ -52,6 +58,100 @@ class RegenCliTests(unittest.TestCase):
         summary = json.loads(output.getvalue().split("# provenance", 1)[0])
         self.assertEqual(summary["cif"], str(structure))
         self.assertEqual(summary["format"], "cif")
+
+    def test_afdb_rejects_off_origin_http_and_userinfo_urls(self) -> None:
+        for bad_url in (
+            "https://example.org/model.cif",
+            "http://alphafold.ebi.ac.uk/files/model.cif",
+            "https://user:pass@alphafold.ebi.ac.uk/files/model.cif",
+            "https://alphafold.ebi.ac.uk:8443/files/model.cif",
+        ):
+            with self.subTest(bad_url=bad_url), \
+                 patch.object(regen, "http_json", return_value=[{"cifUrl": bad_url}]), \
+                 patch.object(regen, "http_bytes") as fetch_bytes, \
+                 contextlib.redirect_stderr(io.StringIO()), \
+                 self.assertRaises(SystemExit):
+                regen.cmd_afdb(["P04637"])
+            fetch_bytes.assert_not_called()
+
+    def test_pymol_png_rejects_unsafe_formats_and_passes_explicit_format_and_timeout(self) -> None:
+        for bad_name in ("session.pse", "show.psw", "state.pkl", "script.py", "macro.pml", "model.pdb.gz"):
+            bad_src = regen.DATA / "structures" / bad_name
+            bad_src.write_text("x", encoding="utf-8")
+            with self.subTest(bad_name=bad_name), \
+                 patch.object(regen.subprocess, "check_call") as call, \
+                 contextlib.redirect_stderr(io.StringIO()), \
+                 self.assertRaises(SystemExit):
+                regen.cmd_pymol_png([str(bad_src), "-o", str(regen.DATA / "out.png")])
+            call.assert_not_called()
+
+        good_src = regen.DATA / "structures" / "model.v4.pdb"
+        good_src.write_text("ATOM\n", encoding="utf-8")
+        out_png = regen.DATA / "structures" / "out.png"
+        captured_scripts: list[str] = []
+
+        def fake_check_call(cmd, **kwargs):
+            captured_scripts.append(Path(cmd[2]).read_text(encoding="utf-8"))
+            self.assertEqual(kwargs.get("timeout"), 540)
+            out_png.write_bytes(b"PNG")
+
+        with patch.object(regen.subprocess, "check_call", side_effect=fake_check_call), \
+             contextlib.redirect_stdout(io.StringIO()):
+            regen.cmd_pymol_png([str(good_src), "-o", str(out_png)])
+        self.assertEqual(len(captured_scripts), 1)
+        self.assertIn("format='pdb'", captured_scripts[0])
+
+    def test_pymol_png_rejects_symlinks_and_dangling_output_symlink(self) -> None:
+        pse = regen.DATA / "structures" / "session.pse"
+        pse.write_text("payload", encoding="utf-8")
+        good = regen.DATA / "structures" / "good.pdb"
+        good.write_text("ATOM\n", encoding="utf-8")
+        sym_to_pse = regen.DATA / "structures" / "sym_to_pse.pdb"
+        sym_to_good = regen.DATA / "structures" / "sym_to_good.pdb"
+        dangling_out = regen.DATA / "structures" / "dangling.png"
+        try:
+            sym_to_pse.symlink_to(pse)
+            sym_to_good.symlink_to(good)
+            dangling_out.symlink_to(regen.DATA / "structures" / "nonexistent.png")
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlink creation unavailable: {exc}")
+
+        for src, out_path in (
+            (sym_to_pse, regen.DATA / "structures" / "out1.png"),
+            (sym_to_good, regen.DATA / "structures" / "out2.png"),
+            (good, dangling_out),
+        ):
+            with self.subTest(src=src.name, out=out_path.name), \
+                 patch.object(regen.subprocess, "check_call") as call, \
+                 contextlib.redirect_stderr(io.StringIO()), \
+                 self.assertRaises(SystemExit):
+                regen.cmd_pymol_png([str(src), "-o", str(out_path)])
+            call.assert_not_called()
+
+    def test_msa_timeout_kills_process_group_and_cleans_temp_file(self) -> None:
+        fasta = regen.DATA / "sequences" / "input.fasta"
+        fasta.write_text(">a\nACDE\n>b\nACDF\n", encoding="utf-8")
+        dest = regen.DATA / "sequences" / "aligned.aln"
+
+        fake_proc = MagicMock()
+        fake_proc.pid = 51515
+        fake_proc.communicate.side_effect = [
+            subprocess.TimeoutExpired(cmd=["mafft"], timeout=540),
+            (None, None),
+        ]
+        with patch.object(regen.subprocess, "Popen", return_value=fake_proc), \
+             patch.object(regen.os, "killpg", create=True) as killpg, \
+             contextlib.redirect_stderr(io.StringIO()), \
+             self.assertRaises(SystemExit):
+            regen.cmd_msa([str(fasta), "-o", str(dest)])
+
+        if os.name != "nt":
+            killpg.assert_called_once_with(51515, signal.SIGKILL)
+        else:
+            fake_proc.kill.assert_called_once_with()
+        self.assertFalse(dest.exists())
+        self.assertEqual(list((regen.DATA / "sequences").glob(".*")), [])
+        self.assertEqual(list((regen.DATA / "sequences").iterdir()), [fasta])
 
     def test_interpro_combines_all_pages(self) -> None:
         responses = [
@@ -123,9 +223,12 @@ class RegenCliTests(unittest.TestCase):
         with patch("regen_japanfold.main", return_value=0) as japanfold:
             regen.main(["fold-japanfold", "submit", "--fasta", "public.fasta", "--out", "run"])
             japanfold.assert_called_once_with(["submit", "--fasta", "public.fasta", "--out", "run"])
-        with patch("regen_nvidia.main") as nvidia:
+        with patch("regen_nvidia.main", return_value=0) as nvidia:
             regen.main(["fold-nvidia", "predict", "public.json", "--out", "run"])
             nvidia.assert_called_once_with(["predict", "public.json", "--out", "run"])
+        with patch("regen_nvidia.main", return_value=1), self.assertRaises(SystemExit) as error:
+            regen.main(["fold-nvidia", "predict", "public.json", "--out", "run"])
+        self.assertEqual(error.exception.code, 1)
 
     def test_biohub_dispatches_exact_argv_and_preserves_failure(self) -> None:
         with patch("regen_cellxgene.main", return_value=0) as biohub:
@@ -291,6 +394,94 @@ class RetryTests(unittest.TestCase):
             regen._http_with_retry(req, 60)
         # Backoff: 1s, 2s, 4s
         self.assertEqual(sleep_calls, [1.0, 2.0, 4.0])
+
+    def test_no_redirect_refuses_302_loopback_redirect(self) -> None:
+        from urllib.error import HTTPError
+
+        hits = {"origin": 0, "destination": 0}
+
+        class DestHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                hits["destination"] += 1
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        destination = ThreadingHTTPServer(("127.0.0.1", 0), DestHandler)
+
+        class OriginHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                hits["origin"] += 1
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{destination.server_port}/secret")
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        origin = ThreadingHTTPServer(("127.0.0.1", 0), OriginHandler)
+        threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in (origin, destination)]
+        for t in threads:
+            t.start()
+        try:
+            with self.assertRaises(HTTPError) as caught:
+                regen.http_json(f"http://127.0.0.1:{origin.server_port}/start", timeout=5)
+            self.assertEqual(caught.exception.code, 302)
+            self.assertEqual(hits, {"origin": 1, "destination": 0})
+        finally:
+            for s in (origin, destination):
+                s.shutdown()
+                s.server_close()
+            for t in threads:
+                t.join(timeout=2)
+
+    def test_retries_on_http_exception_and_bounds_response_size(self) -> None:
+        from urllib.request import Request
+
+        calls = 0
+
+        def mock_urlopen(req, timeout=60):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise http.client.IncompleteRead(b"partial")
+
+            class FakeResp:
+                def read(self, n=-1):
+                    return b'{"ok": true}'[:n] if n > 0 else b'{"ok": true}'
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *a):
+                    pass
+
+            return FakeResp()
+
+        with patch.object(regen, "urlopen", mock_urlopen), \
+             patch.object(regen.time, "sleep"):
+            data = regen.http_json("https://example.com/ok", max_bytes=64)
+        self.assertEqual(data, {"ok": True})
+        self.assertEqual(calls, 2)
+
+        def oversized_urlopen(req, timeout=60):
+            class BigResp:
+                def read(self, n=-1):
+                    return b"x" * (n if n > 0 else 100)
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *a):
+                    pass
+
+            return BigResp()
+
+        with patch.object(regen, "urlopen", oversized_urlopen), \
+             self.assertRaisesRegex(ValueError, "exceeded"):
+            regen.http_bytes("https://example.com/big", max_bytes=10)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1291 @@
+{
+  "confirmatory_claim_allowed": false,
+  "created_date": "2026-12-02",
+  "disclaimer": "AI-assisted personal hobby and learning offline methodological specificity study for regen-workbench (settlement-005). Derived solely from tracked repository gene-set files and pinned GSE164241/GSE173078 derived tables; zero external downloads, zero new methods packages, scientific_review=not_established_by_this_tool, confirmatory_claim_allowed=false, e4_claim_allowed=false, owner_review_status=pending. No clinical, diagnostic, therapeutic, or anti-aging claim is made.",
+  "donor_omission_fragility": {
+    "cross_cohort_sign_discordance": {
+      "gse164241_common_rna_mixture_all_healthy_age": 0.028453,
+      "gse164241_fibroblasts_all_healthy_age": 0.087848,
+      "gse164241_observed_mixture_all_healthy_age": 0.01257,
+      "gse173078_bulk_female_age_batch_8gene": -0.245628,
+      "gse173078_bulk_female_age_batch_9gene_posthoc": -0.282083,
+      "gse83382_historical_bulk_old_minus_young": 0.711341,
+      "pooling_allowed": false,
+      "sign_agrees_gse173078_vs_gse164241_cell": false,
+      "sign_agrees_gse173078_vs_gse83382_bulk": false
+    },
+    "gse164241": {
+      "models": [
+        {
+          "max_leverage": 0.37823,
+          "model": "all_healthy_age",
+          "n_donors": 13,
+          "n_female": 10,
+          "n_male": 3,
+          "omission_check": {
+            "flipped_donors": [
+              {
+                "omitted_donor": "health:148",
+                "slope_per_decade": -0.021364
+              },
+              {
+                "omitted_donor": "health:184",
+                "slope_per_decade": -0.003433
+              }
+            ],
+            "n_fits": 13,
+            "n_sign_flips": 2,
+            "omission_max": 0.08166,
+            "omission_min": -0.021364
+          },
+          "residual_df": 11,
+          "score_type": "common_RNA_weight_partial_mixture",
+          "slope_per_decade": 0.028453,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.407596,
+          "model": "all_healthy_age_sex_version",
+          "n_donors": 13,
+          "n_female": 10,
+          "n_male": 3,
+          "omission_check": {
+            "flipped_donors": [
+              {
+                "omitted_donor": "health:143",
+                "slope_per_decade": -0.045731
+              },
+              {
+                "omitted_donor": "health:148",
+                "slope_per_decade": -0.009555
+              },
+              {
+                "omitted_donor": "health:242",
+                "slope_per_decade": -0.005039
+              }
+            ],
+            "n_fits": 13,
+            "n_sign_flips": 3,
+            "omission_max": 0.100732,
+            "omission_min": -0.045731
+          },
+          "residual_df": 9,
+          "score_type": "common_RNA_weight_partial_mixture",
+          "slope_per_decade": 0.019316,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.415906,
+          "model": "female_healthy_age_version",
+          "n_donors": 10,
+          "n_female": 10,
+          "n_male": 0,
+          "omission_check": null,
+          "residual_df": 7,
+          "score_type": "common_RNA_weight_partial_mixture",
+          "slope_per_decade": 0.017945,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.829105,
+          "model": "strict20_healthy_age",
+          "n_donors": 8,
+          "n_female": 5,
+          "n_male": 3,
+          "omission_check": null,
+          "residual_df": 6,
+          "score_type": "common_RNA_weight_partial_mixture",
+          "slope_per_decade": 0.043865,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.94278,
+          "model": "strict20_healthy_age_sex_version",
+          "n_donors": 8,
+          "n_female": 5,
+          "n_male": 3,
+          "omission_check": null,
+          "residual_df": 4,
+          "score_type": "common_RNA_weight_partial_mixture",
+          "slope_per_decade": 0.055735,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.37823,
+          "model": "all_healthy_age",
+          "n_donors": 13,
+          "n_female": 10,
+          "n_male": 3,
+          "omission_check": {
+            "flipped_donors": [
+              {
+                "omitted_donor": "health:148",
+                "slope_per_decade": -0.026299
+              }
+            ],
+            "n_fits": 13,
+            "n_sign_flips": 1,
+            "omission_max": 0.157752,
+            "omission_min": -0.026299
+          },
+          "residual_df": 11,
+          "score_type": "lineage_reference_same_donors",
+          "slope_per_decade": 0.087848,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.407596,
+          "model": "all_healthy_age_sex_version",
+          "n_donors": 13,
+          "n_female": 10,
+          "n_male": 3,
+          "omission_check": {
+            "flipped_donors": [
+              {
+                "omitted_donor": "health:148",
+                "slope_per_decade": -0.038574
+              },
+              {
+                "omitted_donor": "health:184",
+                "slope_per_decade": -0.011443
+              }
+            ],
+            "n_fits": 13,
+            "n_sign_flips": 2,
+            "omission_max": 0.152042,
+            "omission_min": -0.038574
+          },
+          "residual_df": 9,
+          "score_type": "lineage_reference_same_donors",
+          "slope_per_decade": 0.04613,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.415906,
+          "model": "female_healthy_age_version",
+          "n_donors": 10,
+          "n_female": 10,
+          "n_male": 0,
+          "omission_check": null,
+          "residual_df": 7,
+          "score_type": "lineage_reference_same_donors",
+          "slope_per_decade": 0.048545,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.829105,
+          "model": "strict20_healthy_age",
+          "n_donors": 8,
+          "n_female": 5,
+          "n_male": 3,
+          "omission_check": null,
+          "residual_df": 6,
+          "score_type": "lineage_reference_same_donors",
+          "slope_per_decade": 0.175543,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.94278,
+          "model": "strict20_healthy_age_sex_version",
+          "n_donors": 8,
+          "n_female": 5,
+          "n_male": 3,
+          "omission_check": null,
+          "residual_df": 4,
+          "score_type": "lineage_reference_same_donors",
+          "slope_per_decade": 0.125747,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.37823,
+          "model": "all_healthy_age",
+          "n_donors": 13,
+          "n_female": 10,
+          "n_male": 3,
+          "omission_check": {
+            "flipped_donors": [
+              {
+                "omitted_donor": "health:143",
+                "slope_per_decade": -0.004865
+              },
+              {
+                "omitted_donor": "health:148",
+                "slope_per_decade": -0.049639
+              },
+              {
+                "omitted_donor": "health:184",
+                "slope_per_decade": -0.012807
+              }
+            ],
+            "n_fits": 13,
+            "n_sign_flips": 3,
+            "omission_max": 0.078318,
+            "omission_min": -0.049639
+          },
+          "residual_df": 11,
+          "score_type": "observed_partial_RNA_mixture",
+          "slope_per_decade": 0.01257,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.407596,
+          "model": "all_healthy_age_sex_version",
+          "n_donors": 13,
+          "n_female": 10,
+          "n_male": 3,
+          "omission_check": {
+            "flipped_donors": [
+              {
+                "omitted_donor": "health:144",
+                "slope_per_decade": 0.072332
+              },
+              {
+                "omitted_donor": "health:238",
+                "slope_per_decade": 0.036144
+              }
+            ],
+            "n_fits": 13,
+            "n_sign_flips": 2,
+            "omission_max": 0.072332,
+            "omission_min": -0.092601
+          },
+          "residual_df": 9,
+          "score_type": "observed_partial_RNA_mixture",
+          "slope_per_decade": -0.017653,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.415906,
+          "model": "female_healthy_age_version",
+          "n_donors": 10,
+          "n_female": 10,
+          "n_male": 0,
+          "omission_check": null,
+          "residual_df": 7,
+          "score_type": "observed_partial_RNA_mixture",
+          "slope_per_decade": -0.012657,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.829105,
+          "model": "strict20_healthy_age",
+          "n_donors": 8,
+          "n_female": 5,
+          "n_male": 3,
+          "omission_check": null,
+          "residual_df": 6,
+          "score_type": "observed_partial_RNA_mixture",
+          "slope_per_decade": 0.039272,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.94278,
+          "model": "strict20_healthy_age_sex_version",
+          "n_donors": 8,
+          "n_female": 5,
+          "n_male": 3,
+          "omission_check": null,
+          "residual_df": 4,
+          "score_type": "observed_partial_RNA_mixture",
+          "slope_per_decade": 0.022092,
+          "status": "descriptive_only"
+        }
+      ],
+      "n_healthy_donors": 13,
+      "n_periodontitis_donors_excluded_from_age_fit": 5,
+      "omission_suites_tested": 6,
+      "omission_suites_with_sign_flip": 6,
+      "total_omission_fits": 78,
+      "total_omission_sign_flips": 13
+    },
+    "gse173078": {
+      "exact_symbol_8_gene_models": [
+        {
+          "max_leverage": 0.353579,
+          "model": "all_healthy_age",
+          "n_donors": 12,
+          "n_female": 10,
+          "n_genes": 8,
+          "n_male": 2,
+          "omission_check": null,
+          "residual_df": 10,
+          "slope_per_decade": -0.232162,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.505713,
+          "model": "all_healthy_age_sex_batch",
+          "n_donors": 12,
+          "n_female": 10,
+          "n_genes": 8,
+          "n_male": 2,
+          "omission_check": {
+            "flipped_donors": [],
+            "n_fits": 12,
+            "n_sign_flips": 0,
+            "omission_max": -0.122812,
+            "omission_min": -0.271133
+          },
+          "residual_df": 8,
+          "slope_per_decade": -0.234433,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.361536,
+          "model": "female_age",
+          "n_donors": 10,
+          "n_female": 10,
+          "n_genes": 8,
+          "n_male": 0,
+          "omission_check": null,
+          "residual_df": 8,
+          "slope_per_decade": -0.237637,
+          "status": "descriptive_only"
+        },
+        {
+          "max_leverage": 0.483566,
+          "model": "female_age_batch",
+          "n_donors": 10,
+          "n_female": 10,
+          "n_genes": 8,
+          "n_male": 0,
+          "omission_check": {
+            "flipped_donors": [],
+            "n_fits": 10,
+            "n_sign_flips": 0,
+            "omission_max": -0.135165,
+            "omission_min": -0.286701
+          },
+          "residual_df": 7,
+          "slope_per_decade": -0.245628,
+          "status": "descriptive_only"
+        }
+      ],
+      "n_gingivitis_donors_excluded_from_age_fit": 12,
+      "n_healthy_donors": 12,
+      "n_periodontitis_donors_excluded_from_age_fit": 12,
+      "posthoc_9_gene_il8_restored_models": [
+        {
+          "analysis_status": "posthoc_annotation_sensitivity",
+          "max_leverage": 0.353579,
+          "model": "all_healthy_age",
+          "n_donors": 12,
+          "n_female": 10,
+          "n_genes": 9,
+          "n_male": 2,
+          "omission_check": null,
+          "residual_df": 10,
+          "slope_per_decade": -0.258271,
+          "status": "descriptive_only"
+        },
+        {
+          "analysis_status": "posthoc_annotation_sensitivity",
+          "max_leverage": 0.505713,
+          "model": "all_healthy_age_sex_batch",
+          "n_donors": 12,
+          "n_female": 10,
+          "n_genes": 9,
+          "n_male": 2,
+          "omission_check": null,
+          "residual_df": 8,
+          "slope_per_decade": -0.269071,
+          "status": "descriptive_only"
+        },
+        {
+          "analysis_status": "posthoc_annotation_sensitivity",
+          "max_leverage": 0.361536,
+          "model": "female_age",
+          "n_donors": 10,
+          "n_female": 10,
+          "n_genes": 9,
+          "n_male": 0,
+          "omission_check": null,
+          "residual_df": 8,
+          "slope_per_decade": -0.256898,
+          "status": "descriptive_only"
+        },
+        {
+          "analysis_status": "posthoc_annotation_sensitivity",
+          "max_leverage": 0.483566,
+          "model": "female_age_batch",
+          "n_donors": 10,
+          "n_female": 10,
+          "n_genes": 9,
+          "n_male": 0,
+          "omission_check": {
+            "flipped_donors": [],
+            "n_fits": 10,
+            "n_sign_flips": 0,
+            "omission_max": -0.147318,
+            "omission_min": -0.342193
+          },
+          "residual_df": 7,
+          "slope_per_decade": -0.282083,
+          "status": "descriptive_only"
+        }
+      ]
+    }
+  },
+  "e4_claim_allowed": false,
+  "gene_sets": {
+    "fridman_senescence_down": {
+      "citation": "Fridman AL, Tainsky MA. Critical pathways in cellular senescence and immortalization. Oncogene. 2008;27:5975-5987. DOI:10.1038/onc.2008.213",
+      "gmt_parity_exact": true,
+      "msigdb_release": "2025.1.Hs",
+      "n_genes": 13,
+      "set_id": "FRIDMAN_SENESCENCE_DN",
+      "source_ref": "tools/data/gene-sets/fridman-senescence-down.json",
+      "systematic_id": "M9487"
+    },
+    "fridman_senescence_up": {
+      "citation": "Fridman AL, Tainsky MA. Critical pathways in cellular senescence and immortalization. Oncogene. 2008;27:5975-5987. DOI:10.1038/onc.2008.213",
+      "gmt_parity_exact": true,
+      "msigdb_release": "2025.1.Hs",
+      "n_genes": 77,
+      "set_id": "FRIDMAN_SENESCENCE_UP",
+      "source_ref": "tools/data/gene-sets/fridman-senescence-up.json",
+      "systematic_id": "M9143"
+    },
+    "senmayo_human": {
+      "citation": "Saul et al., Nature Communications 13, 4827 (2022), https://doi.org/10.1038/s41467-022-32552-1",
+      "n_genes": 125,
+      "orthogonal_not_members": [
+        "CDKN1A",
+        "CDKN2A"
+      ],
+      "set_id": "senmayo",
+      "source_ref": "tools/data/gene-sets/senmayo-human.json"
+    }
+  },
+  "gingival_panel_overlaps": {
+    "epithelial_barrier_identity": {
+      "fridman_down_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      },
+      "fridman_up_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      },
+      "genes": [
+        "CDH1",
+        "CLDN1",
+        "EPCAM",
+        "IVL",
+        "KRT13",
+        "KRT14",
+        "KRT19",
+        "KRT5",
+        "SFN"
+      ],
+      "n_genes": 9,
+      "non_senmayo_genes": [
+        "CDH1",
+        "CLDN1",
+        "EPCAM",
+        "IVL",
+        "KRT13",
+        "KRT14",
+        "KRT19",
+        "KRT5",
+        "SFN"
+      ],
+      "senmayo_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      }
+    },
+    "fibroblast_stromal_identity": {
+      "fridman_down_overlap": {
+        "fraction": 0.111111,
+        "genes": [
+          "COL3A1"
+        ],
+        "n": 1
+      },
+      "fridman_up_overlap": {
+        "fraction": 0.111111,
+        "genes": [
+          "COL1A2"
+        ],
+        "n": 1
+      },
+      "genes": [
+        "COL1A1",
+        "COL1A2",
+        "COL3A1",
+        "COL6A1",
+        "DCN",
+        "LUM",
+        "PDGFRA",
+        "PDGFRB",
+        "THY1"
+      ],
+      "n_genes": 9,
+      "non_senmayo_genes": [
+        "COL1A1",
+        "COL1A2",
+        "COL3A1",
+        "COL6A1",
+        "DCN",
+        "LUM",
+        "PDGFRA",
+        "PDGFRB",
+        "THY1"
+      ],
+      "senmayo_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      }
+    },
+    "inflammation": {
+      "fridman_down_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      },
+      "fridman_up_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      },
+      "genes": [
+        "CCL2",
+        "CXCL8",
+        "ICAM1",
+        "IL1A",
+        "IL1B",
+        "IL6",
+        "NFKBIA",
+        "PTGS2",
+        "TNF"
+      ],
+      "n_genes": 9,
+      "non_senmayo_genes": [
+        "NFKBIA",
+        "PTGS2"
+      ],
+      "senmayo_overlap": {
+        "fraction": 0.777778,
+        "genes": [
+          "CCL2",
+          "CXCL8",
+          "ICAM1",
+          "IL1A",
+          "IL1B",
+          "IL6",
+          "TNF"
+        ],
+        "n": 7
+      }
+    },
+    "matrix_degradation": {
+      "fridman_down_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      },
+      "fridman_up_overlap": {
+        "fraction": 0.125,
+        "genes": [
+          "MMP1"
+        ],
+        "n": 1
+      },
+      "genes": [
+        "MMP1",
+        "MMP12",
+        "MMP13",
+        "MMP2",
+        "MMP27",
+        "MMP3",
+        "MMP8",
+        "MMP9"
+      ],
+      "n_genes": 8,
+      "non_senmayo_genes": [
+        "MMP27",
+        "MMP8"
+      ],
+      "senmayo_overlap": {
+        "fraction": 0.75,
+        "genes": [
+          "MMP1",
+          "MMP12",
+          "MMP13",
+          "MMP2",
+          "MMP3",
+          "MMP9"
+        ],
+        "n": 6
+      }
+    },
+    "matrix_inhibitors": {
+      "fridman_down_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      },
+      "fridman_up_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      },
+      "genes": [
+        "TIMP1",
+        "TIMP2",
+        "TIMP3"
+      ],
+      "n_genes": 3,
+      "non_senmayo_genes": [
+        "TIMP1",
+        "TIMP3"
+      ],
+      "senmayo_overlap": {
+        "fraction": 0.333333,
+        "genes": [
+          "TIMP2"
+        ],
+        "n": 1
+      }
+    },
+    "structural_ecm": {
+      "fridman_down_overlap": {
+        "fraction": 0.125,
+        "genes": [
+          "COL3A1"
+        ],
+        "n": 1
+      },
+      "fridman_up_overlap": {
+        "fraction": 0.25,
+        "genes": [
+          "COL1A2",
+          "FN1"
+        ],
+        "n": 2
+      },
+      "genes": [
+        "COL1A1",
+        "COL1A2",
+        "COL3A1",
+        "COL5A1",
+        "COL6A1",
+        "DCN",
+        "FN1",
+        "LUM"
+      ],
+      "n_genes": 8,
+      "non_senmayo_genes": [
+        "COL1A1",
+        "COL1A2",
+        "COL3A1",
+        "COL5A1",
+        "COL6A1",
+        "DCN",
+        "FN1",
+        "LUM"
+      ],
+      "senmayo_overlap": {
+        "fraction": 0.0,
+        "genes": [],
+        "n": 0
+      }
+    }
+  },
+  "inflammation_panel_focus": {
+    "all_40_unique_gingival_panel_genes": {
+      "fridman_down_overlap_genes": [
+        "COL3A1"
+      ],
+      "fridman_down_overlap_n": 1,
+      "fridman_up_overlap_genes": [
+        "COL1A2",
+        "FN1",
+        "MMP1"
+      ],
+      "fridman_up_overlap_n": 3,
+      "n_unique_genes": 40,
+      "senmayo_overlap_fraction": 0.35,
+      "senmayo_overlap_genes": [
+        "CCL2",
+        "CXCL8",
+        "ICAM1",
+        "IL1A",
+        "IL1B",
+        "IL6",
+        "MMP1",
+        "MMP12",
+        "MMP13",
+        "MMP2",
+        "MMP3",
+        "MMP9",
+        "TIMP2",
+        "TNF"
+      ],
+      "senmayo_overlap_n": 14
+    },
+    "gse164241_and_gse173078_posthoc_9_gene_panel": {
+      "fridman_down_overlap_genes": [],
+      "fridman_down_overlap_n": 0,
+      "fridman_up_overlap_genes": [],
+      "fridman_up_overlap_n": 0,
+      "genes": [
+        "CCL2",
+        "CXCL8",
+        "ICAM1",
+        "IL1A",
+        "IL1B",
+        "IL6",
+        "NFKBIA",
+        "PTGS2",
+        "TNF"
+      ],
+      "n_genes": 9,
+      "non_senmayo_genes": [
+        "NFKBIA",
+        "PTGS2"
+      ],
+      "senmayo_overlap_fraction": 0.777778,
+      "senmayo_overlap_genes": [
+        "CCL2",
+        "CXCL8",
+        "ICAM1",
+        "IL1A",
+        "IL1B",
+        "IL6",
+        "TNF"
+      ],
+      "senmayo_overlap_n": 7,
+      "senmayo_overlap_pct": 77.777778
+    },
+    "gse173078_exact_symbol_8_gene_panel": {
+      "fridman_down_overlap_n": 0,
+      "fridman_up_overlap_n": 0,
+      "genes": [
+        "CCL2",
+        "ICAM1",
+        "IL1A",
+        "IL1B",
+        "IL6",
+        "NFKBIA",
+        "PTGS2",
+        "TNF"
+      ],
+      "missing_exact_symbols": [
+        "CXCL8"
+      ],
+      "n_genes": 8,
+      "non_senmayo_genes": [
+        "NFKBIA",
+        "PTGS2"
+      ],
+      "restored_previous_symbol_hgnc_6025": "IL8",
+      "senmayo_overlap_fraction": 0.75,
+      "senmayo_overlap_genes": [
+        "CCL2",
+        "ICAM1",
+        "IL1A",
+        "IL1B",
+        "IL6",
+        "TNF"
+      ],
+      "senmayo_overlap_n": 6,
+      "senmayo_overlap_pct": 75.0
+    }
+  },
+  "input_pins": {
+    "studies/aging-state-2026-10-11/derived/gingival-cell-atlas-GSE164241/gingival_fixed_panel_coverage.tsv": {
+      "bytes": 1138,
+      "sha256": "12b287cd7017c0922165d62eab804b66526dc3805fbbae11414a42ca8366c23f"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/GSE173078_sample_manifest.tsv": {
+      "bytes": 9908,
+      "sha256": "d9c63c4700c1aefff7fabd306886eee54aa62ccb5d0cdbca080ee80c7ff4772e"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/annotation_sensitivity_age_effects.tsv": {
+      "bytes": 661,
+      "sha256": "135da0dd2320fa8ea15db9997c50574178efd5a74e51712c8923e3ed7a496797"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/annotation_sensitivity_donor_omissions.tsv": {
+      "bytes": 990,
+      "sha256": "cb5e4cdbe6ce1c39d41c367f2cf9bc18c076215193a12fa720ed494f4958e5e8"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/annotation_sensitivity_donor_scores.tsv": {
+      "bytes": 12437,
+      "sha256": "d5b5f7a5ce0f762cdc4d2a0a30e24a382eeac89f2c1c1b3cc15eaac5ccaa4f68"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/direction_transport.tsv": {
+      "bytes": 1852,
+      "sha256": "8dd33edf257ab400ff68c3633e07c6f48bcc58c9ded3ae45b409e121c25d8996"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/fixed_panel_coverage.tsv": {
+      "bytes": 523,
+      "sha256": "141cacc5648215355ac429d866ed2265ab54a0479b72fb386600631325a67e07"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/fixed_panel_donor_scores.tsv": {
+      "bytes": 62609,
+      "sha256": "5a83b8580afde982ce59d8775f4fbce4c93b18fbdaab1808a1dd416aee7fe004"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/fixed_panel_gene_values.tsv": {
+      "bytes": 63914,
+      "sha256": "e43040f4623996805d1d54b475a6f35361cc2e97770f9e267e36dad5cdd83124"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/healthy_age_donor_omissions.tsv": {
+      "bytes": 15233,
+      "sha256": "c4f5b542c777b2adf990d65171bb74ea48f4ece1430db6745c660dad145a5d1a"
+    },
+    "studies/checklist-followup-2026-10-19/aging/derived/healthy_age_effects.tsv": {
+      "bytes": 3341,
+      "sha256": "27b16b25e625a466fa075aa621827cec9c325fd7f9e9091f787128fae965891b"
+    },
+    "studies/checklist-mechanisms-2026-10-19/aging/derived/direction_challenge.tsv": {
+      "bytes": 1761,
+      "sha256": "1c2a6c4fe9403655856b1c5859e70aee6edf172bd2b6550156463707c757fd7d"
+    },
+    "studies/checklist-mechanisms-2026-10-19/aging/derived/healthy_age_donor_omissions.tsv": {
+      "bytes": 71536,
+      "sha256": "7813bdb8a8aa6e324bcd282b2631ee1f9296220411772422b2b7e229f2e14e9f"
+    },
+    "studies/checklist-mechanisms-2026-10-19/aging/derived/healthy_age_effects.tsv": {
+      "bytes": 15053,
+      "sha256": "5ad74a1d3a719ba05be8e4145e83998ba18393ebca7c19f55cd2d8906547ee7a"
+    },
+    "studies/checklist-mechanisms-2026-10-19/aging/derived/partial_mixture_donor_scores.tsv": {
+      "bytes": 48235,
+      "sha256": "bbe4906e49d285559fdc38a57b9b9171d3757e6478fd7e0441d210663c235d27"
+    },
+    "studies/checklist-mechanisms-2026-10-19/aging/derived/partial_mixture_gene_values.tsv": {
+      "bytes": 55710,
+      "sha256": "ecccbb2208d306bda0aabb31e2e8d541c941f89322487dbd721c898d1039d74f"
+    },
+    "tools/data/gene-sets/fridman-senescence-down.json": {
+      "bytes": 1022,
+      "sha256": "70bdd81e23a2ab48241278fa384d7ff7ad9f755b33dcde61bb8ae7ce3ed55fdb"
+    },
+    "tools/data/gene-sets/fridman-senescence-up.json": {
+      "bytes": 2192,
+      "sha256": "74588b52e4b27321b95f96749d337f288c7d637240454a92c7fdc54e308bcc0b"
+    },
+    "tools/data/gene-sets/msigdb-c2-v2025.1.Hs-fridman-senescence.gmt": {
+      "bytes": 747,
+      "sha256": "4cb3926f5e4898e1c30225baf44152c03fe4d1b815c17406422c3537c053ef33"
+    },
+    "tools/data/gene-sets/senmayo-human.json": {
+      "bytes": 1601,
+      "sha256": "a10f559ad7c2ae7456b3e156733bb4503ad375f8a412386128ec7e65036df40f"
+    }
+  },
+  "negative_control_boundary": {
+    "confirmatory_claim_allowed": false,
+    "continuity_note": "Preserves the methodological inflammatory-specificity guard previously held by retired settlement-004 repository senescence-module-score (recorded read-only in scenario.retired_repos), referencing regen-workbench's local GSE160356 binding (studies/senescence-endothelial-challenge/) and tracked gene sets/gingival cohorts without adding a methods package to regen-workbench.",
+    "e4_claim_allowed": false,
+    "evidence_depth": "E1_in_vitro_or_correlative",
+    "evidence_level": "literature_evidence_only",
+    "hallmarks": [
+      "cellular_senescence",
+      "chronic_inflammation"
+    ],
+    "mandatory_specificity_controls": [
+      "Pair SASP/cytokine-heavy module scores (such as SenMayo) with orthogonal cell-cycle arrest markers excluded from SenMayo (CDKN1A/p21, CDKN2A/p16, LMNB1 loss, absence of Ki-67/MKI67 or EdU/BrdU proliferation).",
+      "Include matched non-senescent inflammatory negative-control tissues or perturbations (e.g., acute/chronic bacterial periodontitis or gingivitis, LPS/cytokine-stimulated proliferating cells) to bound false-positive SASP score inflation.",
+      "Report single-donor omission sign flips and covariate/composition sensitivity before interpreting any chronological-age slope in small donor cohorts.",
+      "Keep cross-cohort scales separate: do not pool single-cell partial captured-cell mixtures (GSE164241) with bulk RNA-seq (GSE173078) or infer organismal aging/rejuvenation from transcript scores alone."
+    ],
+    "owner_review_status": "pending",
+    "scientific_review": "not_established_by_this_tool",
+    "summary_verdict": "7 of 9 (77.78%) genes in the tracked gingival inflammation panel (CCL2, CXCL8, ICAM1, IL1A, IL1B, IL6, TNF) and 6 of 8 (75.00%) matrix-degradation genes belong to SenMayo (125 genes; Saul et al. 2022), whereas 0 of 9 inflammation genes belong to FRIDMAN_SENESCENCE_UP (77 genes) or FRIDMAN_SENESCENCE_DN (13 genes), and canonical arrest markers CDKN1A/CDKN2A are explicitly absent from SenMayo. In both GSE164241 and GSE173078, non-senescent gingival inflammation (periodontitis/gingivitis) shifts this SenMayo-overlapping cytokine subset strongly upward while healthy chronological-age slopes flip sign under single-donor omission in GSE164241 (13/78 omission fits across 6/6 tested suites) and turn uniformly negative in GSE173078. Elevated SenMayo/SASP-dominated expression therefore cannot serve as a standalone readout of cellular senescence without orthogonal arrest and inflammatory negative controls."
+  },
+  "non_senescent_inflammatory_confound": {
+    "gse164241_periodontitis_vs_healthy": {
+      "non_senmayo_2gene_subset_mean_delta_common_rna": 1.072001,
+      "non_senmayo_2gene_subset_mean_delta_observed": 1.020624,
+      "panel_level_by_score_type": {
+        "common_RNA_weight_partial_mixture": {
+          "donor_ranges_disjoint": true,
+          "healthy": {
+            "max": 4.848995,
+            "mean": 4.2242,
+            "median": 4.207139,
+            "min": 3.69256,
+            "n": 13,
+            "sd": 0.402115
+          },
+          "periodontitis": {
+            "max": 5.488661,
+            "mean": 5.240166,
+            "median": 5.146369,
+            "min": 5.045648,
+            "n": 5,
+            "sd": 0.203074
+          },
+          "periodontitis_minus_healthy_mean": 1.015966
+        },
+        "lineage_reference_same_donors": {
+          "donor_ranges_disjoint": false,
+          "healthy": {
+            "max": 4.509755,
+            "mean": 3.502674,
+            "median": 3.45082,
+            "min": 2.464907,
+            "n": 13,
+            "sd": 0.530323
+          },
+          "periodontitis": {
+            "max": 4.884604,
+            "mean": 4.496515,
+            "median": 4.467748,
+            "min": 4.262027,
+            "n": 5,
+            "sd": 0.260707
+          },
+          "periodontitis_minus_healthy_mean": 0.993841
+        },
+        "observed_partial_RNA_mixture": {
+          "donor_ranges_disjoint": false,
+          "healthy": {
+            "max": 4.840155,
+            "mean": 4.181449,
+            "median": 4.254494,
+            "min": 3.606566,
+            "n": 13,
+            "sd": 0.40714
+          },
+          "periodontitis": {
+            "max": 5.595968,
+            "mean": 5.125857,
+            "median": 5.116934,
+            "min": 4.653106,
+            "n": 5,
+            "sd": 0.387119
+          },
+          "periodontitis_minus_healthy_mean": 0.944408
+        }
+      },
+      "per_gene_log1p_cpm": {
+        "CCL2": {
+          "common_rna_healthy_mean_log1p_cpm": 6.088376,
+          "common_rna_periodontitis_mean_log1p_cpm": 6.012781,
+          "common_rna_periodontitis_minus_healthy": -0.075595,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "observed_healthy_mean_log1p_cpm": 6.057084,
+          "observed_periodontitis_mean_log1p_cpm": 5.623962,
+          "observed_periodontitis_minus_healthy": -0.433122
+        },
+        "CXCL8": {
+          "common_rna_healthy_mean_log1p_cpm": 4.815374,
+          "common_rna_periodontitis_mean_log1p_cpm": 6.344562,
+          "common_rna_periodontitis_minus_healthy": 1.529188,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "observed_healthy_mean_log1p_cpm": 4.78634,
+          "observed_periodontitis_mean_log1p_cpm": 6.258776,
+          "observed_periodontitis_minus_healthy": 1.472436
+        },
+        "ICAM1": {
+          "common_rna_healthy_mean_log1p_cpm": 4.761615,
+          "common_rna_periodontitis_mean_log1p_cpm": 5.883532,
+          "common_rna_periodontitis_minus_healthy": 1.121917,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "observed_healthy_mean_log1p_cpm": 4.756438,
+          "observed_periodontitis_mean_log1p_cpm": 5.468503,
+          "observed_periodontitis_minus_healthy": 0.712065
+        },
+        "IL1A": {
+          "common_rna_healthy_mean_log1p_cpm": 1.722851,
+          "common_rna_periodontitis_mean_log1p_cpm": 3.594202,
+          "common_rna_periodontitis_minus_healthy": 1.87135,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "observed_healthy_mean_log1p_cpm": 1.712723,
+          "observed_periodontitis_mean_log1p_cpm": 3.248807,
+          "observed_periodontitis_minus_healthy": 1.536084
+        },
+        "IL1B": {
+          "common_rna_healthy_mean_log1p_cpm": 4.243514,
+          "common_rna_periodontitis_mean_log1p_cpm": 5.494221,
+          "common_rna_periodontitis_minus_healthy": 1.250707,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "observed_healthy_mean_log1p_cpm": 4.176452,
+          "observed_periodontitis_mean_log1p_cpm": 5.701181,
+          "observed_periodontitis_minus_healthy": 1.524729
+        },
+        "IL6": {
+          "common_rna_healthy_mean_log1p_cpm": 3.959501,
+          "common_rna_periodontitis_mean_log1p_cpm": 5.147991,
+          "common_rna_periodontitis_minus_healthy": 1.18849,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "observed_healthy_mean_log1p_cpm": 3.931056,
+          "observed_periodontitis_mean_log1p_cpm": 4.88927,
+          "observed_periodontitis_minus_healthy": 0.958214
+        },
+        "NFKBIA": {
+          "common_rna_healthy_mean_log1p_cpm": 6.50712,
+          "common_rna_periodontitis_mean_log1p_cpm": 7.128815,
+          "common_rna_periodontitis_minus_healthy": 0.621694,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": false,
+          "observed_healthy_mean_log1p_cpm": 6.490011,
+          "observed_periodontitis_mean_log1p_cpm": 7.028782,
+          "observed_periodontitis_minus_healthy": 0.538771
+        },
+        "PTGS2": {
+          "common_rna_healthy_mean_log1p_cpm": 3.608615,
+          "common_rna_periodontitis_mean_log1p_cpm": 5.130923,
+          "common_rna_periodontitis_minus_healthy": 1.522308,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": false,
+          "observed_healthy_mean_log1p_cpm": 3.566492,
+          "observed_periodontitis_mean_log1p_cpm": 5.068969,
+          "observed_periodontitis_minus_healthy": 1.502477
+        },
+        "TNF": {
+          "common_rna_healthy_mean_log1p_cpm": 2.310834,
+          "common_rna_periodontitis_mean_log1p_cpm": 2.424466,
+          "common_rna_periodontitis_minus_healthy": 0.113632,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "observed_healthy_mean_log1p_cpm": 2.156445,
+          "observed_periodontitis_mean_log1p_cpm": 2.844463,
+          "observed_periodontitis_minus_healthy": 0.688018
+        }
+      },
+      "periodontitis_delta_vs_one_decade_healthy_age_slope_ratio_observed": 75.131901,
+      "senmayo_7gene_subset_mean_delta_common_rna": 0.999956,
+      "senmayo_7gene_subset_mean_delta_observed": 0.922632,
+      "senmayo_7gene_subset_n_positive_observed": 6
+    },
+    "gse173078_gingivitis_and_periodontitis_vs_healthy": {
+      "exact_8_gene_panel": {
+        "gingivitis": {
+          "max": 3.76984,
+          "mean": 2.910954,
+          "median": 2.913626,
+          "min": 2.198154,
+          "n": 12,
+          "sd": 0.509621
+        },
+        "gingivitis_minus_healthy_mean": 0.353993,
+        "healthy": {
+          "max": 3.783204,
+          "mean": 2.556961,
+          "median": 2.442407,
+          "min": 1.918774,
+          "n": 12,
+          "sd": 0.537067
+        },
+        "periodontitis": {
+          "max": 4.461675,
+          "mean": 2.919943,
+          "median": 2.779586,
+          "min": 1.922948,
+          "n": 12,
+          "sd": 0.691214
+        },
+        "periodontitis_minus_healthy_mean": 0.362982
+      },
+      "per_gene_exact_8_log1p_cpm": {
+        "CCL2": {
+          "gingivitis_mean_log1p_cpm": 2.990577,
+          "gingivitis_minus_healthy": 0.368489,
+          "healthy_mean_log1p_cpm": 2.622088,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "periodontitis_mean_log1p_cpm": 2.524786,
+          "periodontitis_minus_healthy": -0.097302
+        },
+        "ICAM1": {
+          "gingivitis_mean_log1p_cpm": 3.842676,
+          "gingivitis_minus_healthy": 0.567699,
+          "healthy_mean_log1p_cpm": 3.274977,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "periodontitis_mean_log1p_cpm": 3.634965,
+          "periodontitis_minus_healthy": 0.359988
+        },
+        "IL1A": {
+          "gingivitis_mean_log1p_cpm": 4.462575,
+          "gingivitis_minus_healthy": 0.624709,
+          "healthy_mean_log1p_cpm": 3.837865,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "periodontitis_mean_log1p_cpm": 4.531293,
+          "periodontitis_minus_healthy": 0.693427
+        },
+        "IL1B": {
+          "gingivitis_mean_log1p_cpm": 3.373572,
+          "gingivitis_minus_healthy": 0.475436,
+          "healthy_mean_log1p_cpm": 2.898136,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "periodontitis_mean_log1p_cpm": 3.673086,
+          "periodontitis_minus_healthy": 0.77495
+        },
+        "IL6": {
+          "gingivitis_mean_log1p_cpm": 0.809437,
+          "gingivitis_minus_healthy": 0.325393,
+          "healthy_mean_log1p_cpm": 0.484043,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "periodontitis_mean_log1p_cpm": 0.875649,
+          "periodontitis_minus_healthy": 0.391606
+        },
+        "NFKBIA": {
+          "gingivitis_mean_log1p_cpm": 4.90421,
+          "gingivitis_minus_healthy": 0.120111,
+          "healthy_mean_log1p_cpm": 4.784099,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": false,
+          "periodontitis_mean_log1p_cpm": 4.838932,
+          "periodontitis_minus_healthy": 0.054833
+        },
+        "PTGS2": {
+          "gingivitis_mean_log1p_cpm": 1.913138,
+          "gingivitis_minus_healthy": 0.095545,
+          "healthy_mean_log1p_cpm": 1.817593,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": false,
+          "periodontitis_mean_log1p_cpm": 2.265655,
+          "periodontitis_minus_healthy": 0.448062
+        },
+        "TNF": {
+          "gingivitis_mean_log1p_cpm": 0.991449,
+          "gingivitis_minus_healthy": 0.254559,
+          "healthy_mean_log1p_cpm": 0.73689,
+          "in_fridman_down": false,
+          "in_fridman_up": false,
+          "in_senmayo": true,
+          "periodontitis_mean_log1p_cpm": 1.015182,
+          "periodontitis_minus_healthy": 0.278292
+        }
+      },
+      "posthoc_9_gene_il8_restored_panel": {
+        "gingivitis": {
+          "max": 3.950426,
+          "mean": 3.04275,
+          "median": 3.071507,
+          "min": 2.233694,
+          "n": 12,
+          "sd": 0.555176
+        },
+        "gingivitis_minus_healthy_mean": 0.429697,
+        "healthy": {
+          "max": 3.955837,
+          "mean": 2.613053,
+          "median": 2.485103,
+          "min": 1.724628,
+          "n": 12,
+          "sd": 0.634642
+        },
+        "periodontitis": {
+          "max": 4.664945,
+          "mean": 3.06341,
+          "median": 2.945792,
+          "min": 1.869679,
+          "n": 12,
+          "sd": 0.74004
+        },
+        "periodontitis_minus_healthy_mean": 0.450357
+      },
+      "senmayo_6gene_exact_subset_mean_delta_gingivitis": 0.436048,
+      "senmayo_6gene_exact_subset_mean_delta_periodontitis": 0.40016,
+      "senmayo_6gene_exact_subset_n_positive_periodontitis": 5
+    }
+  },
+  "owner_review_status": "pending",
+  "pairwise_gene_set_overlaps": {
+    "cell_cycle_arrest_marker_membership": {
+      "CDKN1A": {
+        "in_fridman_down": false,
+        "in_fridman_up": true,
+        "in_senmayo": false
+      },
+      "CDKN1C": {
+        "in_fridman_down": false,
+        "in_fridman_up": true,
+        "in_senmayo": false
+      },
+      "CDKN2A": {
+        "in_fridman_down": false,
+        "in_fridman_up": true,
+        "in_senmayo": false
+      },
+      "CDKN2B": {
+        "in_fridman_down": false,
+        "in_fridman_up": true,
+        "in_senmayo": false
+      },
+      "CDKN2D": {
+        "in_fridman_down": false,
+        "in_fridman_up": true,
+        "in_senmayo": false
+      },
+      "RBL2": {
+        "in_fridman_down": false,
+        "in_fridman_up": true,
+        "in_senmayo": false
+      },
+      "TP53": {
+        "in_fridman_down": false,
+        "in_fridman_up": true,
+        "in_senmayo": false
+      }
+    },
+    "fridman_up_vs_fridman_down": {
+      "jaccard": 0.0,
+      "n_overlap": 0,
+      "overlap_genes": []
+    },
+    "senmayo_vs_fridman_down": {
+      "jaccard": 0.0,
+      "n_overlap": 0,
+      "overlap_genes": []
+    },
+    "senmayo_vs_fridman_up": {
+      "jaccard": 0.057592,
+      "n_overlap": 11,
+      "overlap_genes": [
+        "ESM1",
+        "IGFBP1",
+        "IGFBP2",
+        "IGFBP3",
+        "IGFBP4",
+        "IGFBP5",
+        "IGFBP6",
+        "IGFBP7",
+        "MMP1",
+        "NRG1",
+        "SERPINE1"
+      ],
+      "pct_of_fridman_up": 14.285714,
+      "pct_of_senmayo": 8.8
+    }
+  },
+  "schema": "senescence-inflammatory-negative-control/1",
+  "scientific_review": "not_established_by_this_tool",
+  "study_id": "senescence-inflammatory-negative-control-2026-12-02"
+}

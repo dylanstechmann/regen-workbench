@@ -470,9 +470,15 @@ class PredictTests(unittest.TestCase):
         send = Mock()
         self.output("existing").mkdir(parents=True)
         outside = self.root / "outside"
+        outputs = [self.output("existing"), outside]
         symlink = self.root / "linked"
-        symlink.symlink_to(self.output("existing"), target_is_directory=True)
-        for output in (self.output("existing"), outside, symlink):
+        try:
+            symlink.symlink_to(self.output("existing"), target_is_directory=True)
+        except (OSError, NotImplementedError):
+            pass
+        else:
+            outputs.append(symlink)
+        for output in outputs:
             with self.subTest(output=output), self.assertRaises(ValueError):
                 boltz.predict(request_fixture(), output, FAKE_KEY, send=send)
         with self.assertRaises(ValueError):
@@ -488,6 +494,34 @@ class PredictTests(unittest.TestCase):
         self.assertFalse(self.output("missing-key").exists())
         self.assertFalse(self.output("bad-timeout").exists())
         self.assertFalse(self.output("request-key").exists())
+
+    def test_nested_output_succeeds_and_intermediate_symlink_parent_rejected(self) -> None:
+        response = response_fixture()
+        raw = raw_fixture(response)
+        nested = self.output("cohort-a/run-nested")
+        summary = boltz.predict(
+            request_fixture(),
+            nested,
+            FAKE_KEY,
+            send=Mock(return_value=(copy.deepcopy(response), raw)),
+        )
+        self.assertEqual(summary["status"], "complete")
+        self.assertTrue((nested / "manifest.json").is_file())
+        self.assertFalse(list(nested.parent.glob(".boltz2-staging-*")))
+
+        sym_target = self.root / "sym-parent-target"
+        sym_target.mkdir()
+        boltz_root = self.data / "structures" / "boltz2"
+        parent_link = boltz_root / "parent-link"
+        try:
+            parent_link.symlink_to(sym_target, target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlink creation unavailable: {exc}")
+        send = Mock()
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            boltz.predict(request_fixture(), parent_link / "nested" / "run-1", FAKE_KEY, send=send)
+        send.assert_not_called()
+        self.assertFalse((sym_target / "nested").exists())
 
     def test_response_containing_key_is_not_persisted_or_echoed(self) -> None:
         response = response_fixture()
@@ -602,8 +636,14 @@ class TransportTests(unittest.TestCase):
                         boltz._send(self.encoded, FAKE_KEY, 5)
                 self.assertEqual(mocked.return_value.open.call_count, 1)
                 self.assertEqual(caught.exception.http_status, code)
-                self.assertEqual(caught.exception.submission_unknown, code in (408, 429, 500, 503))
-                self.assertEqual(str(caught.exception), f"NVIDIA API returned HTTP {code}")
+                expected_unknown = code in (408, 429, 500, 503)
+                self.assertEqual(caught.exception.submission_unknown, expected_unknown)
+                expected_msg = (
+                    f"NVIDIA API returned HTTP {code}; submission status is unknown"
+                    if expected_unknown
+                    else f"NVIDIA API returned HTTP {code}"
+                )
+                self.assertEqual(str(caught.exception), expected_msg)
                 self.assertNotIn(FAKE_KEY, str(caught.exception))
                 self.assertTrue(body.closed)
                 self.assertEqual(body.positions_at_close, [0])

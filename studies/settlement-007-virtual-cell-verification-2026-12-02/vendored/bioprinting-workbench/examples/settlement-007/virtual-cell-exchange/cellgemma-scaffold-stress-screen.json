@@ -1,0 +1,37 @@
+{
+  "cell_context": {
+    "cell_type": "primary_human_dermal_fibroblast_and_endothelial_comparator",
+    "donor_or_line_id": "synthetic-bioprinting-workbench-sturm2019-culture-panel-v1",
+    "species": "Homo sapiens",
+    "tissue": "synthetic_printed_hydrogel_scaffold_context"
+  },
+  "decoder_dataset": "synthetic_bioprinting_scaffold_stress_expression_decoder_placeholder",
+  "dose_or_condition": "Exploratory synthetic nozzle-shear and oxygen-gradient stress comparator vs static unperturbed baseline",
+  "genes": [
+    "CDKN1A",
+    "CDKN2A",
+    "COL1A1",
+    "HIF1A",
+    "IL6",
+    "KDR",
+    "MKI67",
+    "PECAM1",
+    "TP53",
+    "VEGFA",
+    "VIM",
+    "YAP1"
+  ],
+  "model": "google/cellgemma-e4b",
+  "negative_control_panel": [
+    "unperturbed_vehicle_and_low_shear_static_hydrogel_control",
+    "non_senescent_inflammatory_IL6_specificity_control_separating_acute_stress_from_replicative_senescence",
+    "donor_held_out_cross_validation_guard_preventing_single_line_fibroblast_leakage",
+    "bioprinting_non_substitution_rule_in_silico_scores_never_claim_tissue_viability_or_printability"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only CellGemma dry-run perturbation fixture exchanged via bioprinting-workbench/research-exchange/1 as unsupported-foreign metadata (publicationReviewStatus=not-approved). Anchored to bioprinting-workbench oxygen-diffusion, nozzle-shear, and fibroblast/hPSC culture-stress hypotheses; claimsTissueViability=false and claimsPrintability=false.",
+  "perturbation_label": "synthetic_scaffold_culture_stress_comparator_01",
+  "perturbation_type": "small_molecule",
+  "request_id": "cellgemma-scaffold-stress-screen-v1",
+  "schema_version": "cellgemma-perturbation-request/1",
+  "target_repo": "bioprinting-workbench"
+}

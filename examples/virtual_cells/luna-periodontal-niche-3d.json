@@ -1,0 +1,30 @@
+{
+  "adata_reference": "GSE306722_native_PDL_immature_vs_mature_dissociated_scrna_placeholder.h5ad",
+  "cell_context": {
+    "cell_type": "periodontal_ligament_and_cementum_alveolar_niche",
+    "donor_or_line_id": "GSE306722-two-group-maturity-archive-unknown-donor-map",
+    "species": "Homo sapiens",
+    "tissue": "cementum_PDL_alveolar_bone_interface"
+  },
+  "diffusion_steps": 200,
+  "dimensions": 3,
+  "model": "luna-epfl",
+  "negative_control_panel": [
+    "spatial_coordinate_permutation_null_control",
+    "held_out_physical_MERFISH_or_Visium_periodontal_section_neighborhood_recovery_check",
+    "histology_and_biomechanics_non_substitution_rule_generative_3D_coordinates_never_prove_oriented_Sharpey_fiber_insertion"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only LUNA 3D spatial reconstruction dry-run fixture anchored to regen-workbench GSE306722 native PDL maturity audit (retaining unknown donor map and sparse SCX/TNMD/MKX co-detection caveats). Verify EPFL LUNA checkpoint weight license card (e.g. CC BY-ND 4.0) prior to any live run.",
+  "request_id": "luna-periodontal-niche-3d-v1",
+  "roi_cell_budget": 4000,
+  "schema_version": "luna-spatial-request/1",
+  "seed": 42,
+  "spatial_prior_reference": "periodontal_cementum_PDL_alveolar_MERFISH_prior_placeholder",
+  "target_repo": "regen-workbench",
+  "tissue_compartments": [
+    "cementum_root_surface",
+    "periodontal_ligament_fiber_zone",
+    "alveolar_bone_interface",
+    "perivascular_stromal_niche"
+  ]
+}

@@ -23,7 +23,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install rdkit==2026.3.6 jsonschema==4.25.1 PyYAML==6.0.3
+      - run: python -m pip install rdkit==2026.3.6 biopython jsonschema==4.25.1 PyYAML==6.0.3
+      - name: Run structure comparison tests with Biopython unskipped
+        run: |
+          python -B -c "import Bio"
+          python -B -m unittest discover -s tests -p test_structure_compare.py -v
       - run: python -B -m unittest discover -s tests -v
   provenance-contracts:
     runs-on: ubuntu-latest
@@ -46,3 +50,31 @@ jobs:
       - run: python -B -m unittest discover -s tests -p test_dental_normalization.py -v
       - name: Exercise sample metadata checks with NumPy and SciPy
         run: python -B -m unittest discover -s tests -p test_aging_reference_metadata.py -v
+      - name: Exercise PDL marker, maturity matrix, iPS-PDL, and tooth silhouette checks
+        run: |
+          python -B -m unittest \
+            tests.test_native_pdls_markers \
+            tests.test_pdls_maturity_matrices \
+            tests.test_ipspdl_quantification_comparison \
+            tests.test_tooth_silhouette_benchmark -v
+  guardrails-and-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install PyYAML==6.0.3
+      - name: Run guardrail claims-scan tests and env validation
+        run: |
+          python -B -m unittest discover -s .claude/skills/regen-guardrails/scripts -p 'test_*.py' -v
+          python -B scripts/validate_env.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check ResearchDesk and Public Desk frontend syntax and DOM tests
+        run: |
+          node --check tools/desk/app.js
+          node --check tools/public_desk/app.js
+          node --test tests/research_progress_ui.test.js
+          node --test tests/desk_models_and_public_ui.test.js

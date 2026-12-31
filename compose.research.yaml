@@ -5,6 +5,7 @@ services:
       context: .
       dockerfile: docker/research.Dockerfile
     image: regen-research:local
+    init: true
     environment:
       REGEN_CACHE: /lab/cache
       EMAIL: ${EMAIL:-}
@@ -19,13 +20,18 @@ services:
     volumes:
       - ./tools:/lab/workbench/tools:ro
       - ./config:/lab/workbench/config:ro
-      - ./studies:/lab/workbench/studies:rw
+      - ./studies:/lab/workbench/studies:ro
       - ./data:/lab/data:rw
       - ./cache/gnina:/lab/cache/gnina:ro
-      - ../artificial-womb-models/artifacts:/lab/ectogenesis-models:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=128m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped

@@ -1,0 +1,36 @@
+{
+  "cell_context": {
+    "cell_type": "human_dermal_fibroblast",
+    "donor_or_line_id": "GSE165177-MPTR-transient-OSKM-and-GSE113957-age-reference-panel",
+    "species": "Homo sapiens",
+    "tissue": "adult_human_dermis"
+  },
+  "decoder_dataset": "GSE165177_MPTR_and_GSE113957_fibroblast_expression_decoder_placeholder",
+  "dose_or_condition": "Transient partial-reprogramming window hypothesis vs matched mock-transduced fibroblast control",
+  "genes": [
+    "COL1A1",
+    "COL1A2",
+    "COL4A1",
+    "COL4A2",
+    "DCN",
+    "FN1",
+    "LIN28A",
+    "NANOG",
+    "POU5F1",
+    "SOX2",
+    "VIM"
+  ],
+  "model": "google/cellgemma-e4b",
+  "negative_control_panel": [
+    "endogenous_pluripotency_reactivation_safety_gate_POU5F1_SOX2_NANOG_LIN28A",
+    "GSE165177_mock_transduced_somatic_fibroblast_identity_retention_COL1A1_COL1A2_COL4A1",
+    "GSE113957_donor_held_out_age_direction_sign_concordance_comparator",
+    "epigenetic_E1_safety_lock_in_silico_transcriptome_never_substitutes_for_ATAC_necropsy_teratoma_denominators"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only dry-run safety screen anchored to regen-workbench GSE165177 MPTR and GSE113957 dermal fibroblast audits and the settlement-006 epigenetic E1 safety lock (Abad 2013 PMID:24025773; Ocampo 2016 PMID:27984723). Does not establish rejuvenation, chromatin safety, or teratoma freedom.",
+  "perturbation_label": "synthetic_mptr_transient_oskm_safety_check_01",
+  "perturbation_type": "crispr_a",
+  "request_id": "cellgemma-mptr-fibroblast-safety-v1",
+  "schema_version": "cellgemma-perturbation-request/1",
+  "target_repo": "regen-workbench"
+}

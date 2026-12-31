@@ -172,20 +172,35 @@ def _zip_member_bytes(
         info = directory.get(member_name)
         if info is None:
             raise KeyError(member_name)
+        if info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
+            raise ManifestValidationError(
+                f"archive member is missing or unreadable (unsupported compression method "
+                f"{info.compress_type}): {artifact['path']}!/{artifact['member_path']}"
+            )
         if info.file_size > ac.MAX_MEMBER_BYTES:
             raise ManifestValidationError(
                 f"archive member exceeds the {ac.MAX_MEMBER_BYTES} byte limit: "
                 f"{artifact['path']}!/{artifact['member_path']}"
             )
+        chunks: list[bytes] = []
+        member_bytes = 0
         with zipfile.ZipFile(io.BytesIO(container_bytes)) as archive:
             with archive.open(info, "r") as source:
-                data = source.read(ac.MAX_MEMBER_BYTES + 1)
-        if len(data) > ac.MAX_MEMBER_BYTES:
-            raise ManifestValidationError(
-                f"archive member grew beyond the {ac.MAX_MEMBER_BYTES} byte limit: "
-                f"{artifact['path']}!/{artifact['member_path']}"
-            )
-        _charge_validation_work(cache, decompressed=len(data))
+                while chunk := source.read(65536):
+                    member_bytes += len(chunk)
+                    if member_bytes > ac.MAX_MEMBER_BYTES:
+                        raise ManifestValidationError(
+                            f"archive member grew beyond the {ac.MAX_MEMBER_BYTES} byte limit: "
+                            f"{artifact['path']}!/{artifact['member_path']}"
+                        )
+                    if member_bytes > info.file_size:
+                        raise ManifestValidationError(
+                            f"archive member grew beyond its declared size ({info.file_size} bytes): "
+                            f"{artifact['path']}!/{artifact['member_path']}"
+                        )
+                    _charge_validation_work(cache, decompressed=len(chunk))
+                    chunks.append(chunk)
+        data = b"".join(chunks)
         cache["zip_members"][member_key] = data
         return data
     except ManifestValidationError:

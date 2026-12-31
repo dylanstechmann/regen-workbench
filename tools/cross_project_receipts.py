@@ -226,7 +226,7 @@ def parse_strict_json_bytes(
             object_pairs_hook=_unique_pairs,
             parse_constant=_reject_constant,
         )
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, RecursionError) as exc:
         raise CrossProjectReceiptError(f"{label} is not valid JSON: {exc}") from exc
 
     if not isinstance(parsed, dict):
@@ -235,16 +235,28 @@ def parse_strict_json_bytes(
     return parsed
 
 
+MAX_JSON_DEPTH = 64
+
+
 def _assert_finite_tree(node: Any, path: str) -> None:
-    if isinstance(node, float):
-        if not math.isfinite(node):
-            raise CrossProjectReceiptError(f"{path} contains non-finite float")
-    elif isinstance(node, dict):
-        for key, value in node.items():
-            _assert_finite_tree(value, f"{path}.{key}")
-    elif isinstance(node, list):
-        for idx, item in enumerate(node):
-            _assert_finite_tree(item, f"{path}[{idx}]")
+    pending: list[tuple[Any, str, int]] = [(node, path, 1)]
+    while pending:
+        current, current_path, depth = pending.pop()
+        if depth > MAX_JSON_DEPTH:
+            raise CrossProjectReceiptError(
+                f"{current_path} exceeds maximum JSON nesting depth ({MAX_JSON_DEPTH})"
+            )
+        if isinstance(current, float):
+            if not math.isfinite(current):
+                raise CrossProjectReceiptError(f"{current_path} contains non-finite float")
+        elif isinstance(current, dict):
+            next_depth = depth + 1
+            for key, value in current.items():
+                pending.append((value, f"{current_path}.{key}", next_depth))
+        elif isinstance(current, list):
+            next_depth = depth + 1
+            for idx, item in enumerate(current):
+                pending.append((item, f"{current_path}[{idx}]", next_depth))
 
 
 # --------------------------------------------------------------------------- field validators
@@ -544,25 +556,34 @@ def adapt_base_editing_receipt(
 
 
 def _scan_forbidden_iris_keys(node: Any, path: str = "$") -> None:
-    if isinstance(node, dict):
-        for key, value in node.items():
-            lowered = key.lower()
-            if lowered in FORBIDDEN_IRIS_STAT_KEYS:
-                raise CrossProjectReceiptError(
-                    f"Iris receipt contains forbidden pooled/Wilson statistical field at {path}.{key}"
-                )
-            if ("wilson" in lowered and lowered != "wilson_intervals_reported"):
-                raise CrossProjectReceiptError(
-                    f"Iris receipt contains forbidden Wilson statistical field at {path}.{key}"
-                )
-            if ("pooled" in lowered and lowered != "pooled_statistics_reported"):
-                raise CrossProjectReceiptError(
-                    f"Iris receipt contains forbidden pooled statistical field at {path}.{key}"
-                )
-            _scan_forbidden_iris_keys(value, f"{path}.{key}")
-    elif isinstance(node, list):
-        for idx, item in enumerate(node):
-            _scan_forbidden_iris_keys(item, f"{path}[{idx}]")
+    pending: list[tuple[Any, str, int]] = [(node, path, 1)]
+    while pending:
+        current, current_path, depth = pending.pop()
+        if depth > MAX_JSON_DEPTH:
+            raise CrossProjectReceiptError(
+                f"Iris receipt exceeds maximum JSON nesting depth ({MAX_JSON_DEPTH}) at {current_path}"
+            )
+        if isinstance(current, dict):
+            next_depth = depth + 1
+            for key, value in current.items():
+                lowered = key.lower()
+                if lowered in FORBIDDEN_IRIS_STAT_KEYS:
+                    raise CrossProjectReceiptError(
+                        f"Iris receipt contains forbidden pooled/Wilson statistical field at {current_path}.{key}"
+                    )
+                if ("wilson" in lowered and lowered != "wilson_intervals_reported"):
+                    raise CrossProjectReceiptError(
+                        f"Iris receipt contains forbidden Wilson statistical field at {current_path}.{key}"
+                    )
+                if ("pooled" in lowered and lowered != "pooled_statistics_reported"):
+                    raise CrossProjectReceiptError(
+                        f"Iris receipt contains forbidden pooled statistical field at {current_path}.{key}"
+                    )
+                pending.append((value, f"{current_path}.{key}", next_depth))
+        elif isinstance(current, list):
+            next_depth = depth + 1
+            for idx, item in enumerate(current):
+                pending.append((item, f"{current_path}[{idx}]", next_depth))
 
 
 def adapt_iris_desk_receipt(
@@ -2399,7 +2420,8 @@ def adapt_farm_storm_sequence(
         totals.get("final_battery_charge_kwh"), "totals.final_battery_charge_kwh"
     )
     final_water = _require_nonneg_finite_num(totals.get("final_water_stock_l"), "totals.final_water_stock_l")
-    assert previous_carry_out is not None
+    if previous_carry_out is None:
+        raise CrossProjectReceiptError("daily ledger must contain at least one day")
     if not math.isclose(final_battery, previous_carry_out["battery_charge_kwh"], rel_tol=0, abs_tol=1e-9):
         raise CrossProjectReceiptError("totals.final_battery_charge_kwh disagrees with the last day")
     if not math.isclose(final_water, previous_carry_out["water_stock_l"], rel_tol=0, abs_tol=1e-9):
@@ -3559,28 +3581,38 @@ IRIS_AUDIT_ALLOWED_ATTESTATION_KEYS = frozenset({
 
 
 def _scan_forbidden_iris_audit_keys(node: Any, path: str = "$") -> None:
-    if isinstance(node, dict):
-        for key, value in node.items():
-            lowered = key.lower()
-            if lowered in FORBIDDEN_IRIS_STAT_KEYS:
-                raise CrossProjectReceiptError(
-                    f"Iris scenario-coverage audit contains forbidden pooled/Wilson statistical "
-                    f"field at {path}.{key}"
-                )
-            if "wilson" in lowered:
-                raise CrossProjectReceiptError(
-                    f"Iris scenario-coverage audit contains forbidden Wilson statistical field "
-                    f"at {path}.{key}"
-                )
-            if "pooled" in lowered and lowered not in IRIS_AUDIT_ALLOWED_ATTESTATION_KEYS:
-                raise CrossProjectReceiptError(
-                    f"Iris scenario-coverage audit contains forbidden pooled statistical field "
-                    f"at {path}.{key}"
-                )
-            _scan_forbidden_iris_audit_keys(value, f"{path}.{key}")
-    elif isinstance(node, list):
-        for index, item in enumerate(node):
-            _scan_forbidden_iris_audit_keys(item, f"{path}[{index}]")
+    pending: list[tuple[Any, str, int]] = [(node, path, 1)]
+    while pending:
+        current, current_path, depth = pending.pop()
+        if depth > MAX_JSON_DEPTH:
+            raise CrossProjectReceiptError(
+                f"Iris scenario-coverage audit exceeds maximum JSON nesting depth "
+                f"({MAX_JSON_DEPTH}) at {current_path}"
+            )
+        if isinstance(current, dict):
+            next_depth = depth + 1
+            for key, value in current.items():
+                lowered = key.lower()
+                if lowered in FORBIDDEN_IRIS_STAT_KEYS:
+                    raise CrossProjectReceiptError(
+                        f"Iris scenario-coverage audit contains forbidden pooled/Wilson statistical "
+                        f"field at {current_path}.{key}"
+                    )
+                if "wilson" in lowered:
+                    raise CrossProjectReceiptError(
+                        f"Iris scenario-coverage audit contains forbidden Wilson statistical field "
+                        f"at {current_path}.{key}"
+                    )
+                if "pooled" in lowered and lowered not in IRIS_AUDIT_ALLOWED_ATTESTATION_KEYS:
+                    raise CrossProjectReceiptError(
+                        f"Iris scenario-coverage audit contains forbidden pooled statistical field "
+                        f"at {current_path}.{key}"
+                    )
+                pending.append((value, f"{current_path}.{key}", next_depth))
+        elif isinstance(current, list):
+            next_depth = depth + 1
+            for index, item in enumerate(current):
+                pending.append((item, f"{current_path}[{index}]", next_depth))
 
 
 def _validate_iris_status_counts(
@@ -3681,7 +3713,8 @@ def adapt_iris_scenario_coverage_audit(
         raise CrossProjectReceiptError(
             "declared/reported scenario counts must match their scenario lists"
         )
-    if set(declared_scenarios) != set(reported_scenarios):
+    declared_scenario_set = set(declared_scenarios)
+    if declared_scenario_set != set(reported_scenarios):
         raise CrossProjectReceiptError(
             "declared and reported scenario ID sets must match when scenario_set_match is true"
         )
@@ -3702,7 +3735,7 @@ def adapt_iris_scenario_coverage_audit(
         if scenario_id in seen_scenario_ids:
             raise CrossProjectReceiptError(f"{name}.scenario_id is duplicated: {scenario_id!r}")
         seen_scenario_ids.add(scenario_id)
-        if scenario_id not in set(declared_scenarios):
+        if scenario_id not in declared_scenario_set:
             raise CrossProjectReceiptError(
                 f"{name}.scenario_id is not in the declared scenario set"
             )
@@ -3994,7 +4027,18 @@ def build_intake_bundle(
     if index_path.is_symlink():
         raise CrossProjectReceiptError("Index path must not be a symbolic link")
     encoded = (json.dumps(bundle, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
-    index_path.write_bytes(encoded)
+    import tempfile
+
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{index_path.name}.", suffix=".tmp", dir=out_dir)
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, index_path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
     return bundle
 
 

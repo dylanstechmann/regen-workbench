@@ -1,0 +1,23 @@
+{
+  "modality": "biomolecular_complex_structure_prediction",
+  "model": "nvidia-bionemo-nim",
+  "negative_control_panel": [
+    "fetch_experimental_PDB_and_AlphaFold_DB_first_via_regen_pdb_and_regen_afdb",
+    "quantitative_chain_RMSD_and_interface_contact_audit_via_regen_compare_structures",
+    "known_inactive_ligand_and_non_interacting_partner_decoy_control",
+    "NVIDIA_BioNeMo_NIM_hosted_terms_and_cost_review_required_before_live_call"
+  ],
+  "nim_model": "openfold/openfold3",
+  "notes": "Synthetic in_silico_or_synthetic_only NVIDIA BioNeMo NIM unified preflight fixture covering OpenFold3/Boltz-2 and future NIM virtual-cell watch slugs. Companion live structural CLIs remain regen fold-nvidia (openfold/openfold3) and regen boltz2 (mit/boltz2). HTTPS-only; requires explicit BIONEMO_NIM_ENDPOINT_URL and NVIDIA_API_KEY in process os.environ.",
+  "payload_summary": {
+    "companion_cli": "regen fold-nvidia / regen boltz2",
+    "entity_count": 2,
+    "estimated_vram_offload_reason": "Multi-chain polymer + ligand complex exceeds local 16 GB VRAM baseline; offloaded to opt-in hosted NVIDIA BioNeMo NIM after PDB/AFDB fetch-first check",
+    "pdb_or_afdb_checked": true,
+    "reference_accession": "P42345 / 1FAP / 1UBQ",
+    "target_description": "Unified BioNeMo NIM structural & virtual-cell watch preflight verification (mTOR FRB / reference complex)"
+  },
+  "request_id": "bionemo-nim-preflight-v1",
+  "schema_version": "bionemo-nim-request/1",
+  "target_repo": "regen-workbench"
+}

@@ -33,8 +33,12 @@ receipt for a future phantom study. The independent
 [in-situ trauma-repair blueprint](studies/periodontal-attachment-restoration-2026-10-11/IN_SITU_TRAUMA_REPAIR_BLUEPRINT.md)
 separates tooth-position restoration from attachment regeneration and records
 the remaining post-support durability gap. The independent
-[base-editing-evidence](https://github.com/dylanstechmann/base-editing-evidence)
-repo audits genome-editing source scope and cell-count denominators.
+[base-editing-hub](https://github.com/dylanstechmann/base-editing-hub)
+repo (successor to `base-editing-evidence`, keeping legacy receipt slugs for
+pinned checks) provides general CRISPR/base-editing modality guides
+([regenerative medicine & aging](https://github.com/dylanstechmann/base-editing-hub/blob/main/applications/regenerative-medicine-and-aging.md)),
+in-silico PAM/window/bystander analysis, and genome-editing evidence-scope and
+cell-count denominator audits.
 
 The [native PDL matrix audit](studies/dental-regeneration-2026-10-09/PDLSC_MATURITY_MATRIX_AUDIT.md)
 and [fixed-marker screen](studies/dental-regeneration-2026-10-09/PDLSC_NATIVE_MARKER_SCREEN.md)
@@ -72,11 +76,11 @@ docker compose -f compose.research.yaml up -d --build
 ```
 
 Open [http://127.0.0.1:8092](http://127.0.0.1:8092). This lightweight service
-does not require the full scientific/folding image. Runs and saved
-observations stay under `data/research-desk/`; fetch receipts remain under
-`data/provenance/`. The default priorities are somatic mutation repair,
-engineered tissues and nanomedicine, followed by organs, senescence and
-structural restoration.
+runs standalone and does not require the full scientific/folding image or sibling
+repository checkouts. Runs and saved observations stay under
+`data/research-desk/`; fetch receipts remain under `data/provenance/`. The
+default priorities are somatic mutation repair, engineered tissues and
+nanomedicine, followed by organs, senescence and structural restoration.
 
 ### CZI BioHub / CELLxGENE public metadata
 
@@ -226,6 +230,16 @@ charges, and inference results were not observed. Any future live use requires
 private key rotation and prior terms/data-flow review; see [DOCKING.md](DOCKING.md)
 and [MANUAL_ACCOUNTS.md](MANUAL_ACCOUNTS.md).
 
+Read-only virtual-cell and structural foundation-model routing is available via
+`regen models catalog|route|check` (`config/foundation-models.json`), paired
+with opt-in, pure-stdlib CLI request validators and adapters (`regen cellgemma`,
+`regen vc`, and `regen omtx` backed by `config/virtual-cell-adapters.json` and
+offline dry-run fixtures under `examples/virtual_cells/`). All model adapters
+read endpoints and API keys strictly from explicit process environment variables
+(never `.env`), confine outputs under ignored `data/virtual_cells/`, are never
+invoked by MCP or ResearchDesk browser buttons, and remain bounded to
+`in_silico_or_synthetic_only` (`scientific_review: not_established_by_this_tool`).
+
 The mutation-repair pilot includes a deterministic regeneration script for
 selected body-map, skin, and NanoSeq supplementary-table summaries. It verifies
 all six workbook snapshots against pinned sizes and SHA-256 values before
@@ -265,6 +279,77 @@ protocol constraints, synthetic media-planner observations, an illustrative
 oxygen transient, and a synthetic calibration report across the sibling methods
 repositories. Its local validator checks all artifact hashes. It is software
 verification only and makes no wet-lab, physical calibration, or biological claim.
+
+The synthetic [settlement-001 Research Desk contribution](docs/settlement-001.md)
+(`tools/settlement_contribution.py`) vendors the canonical `settlement-scenario/1`
+contract from `habitat-resource-sandbox`, computes a live Research Desk
+bio/medical evidence-stream coverage summary (preserving separate availability,
+byte-verification, and unrecorded scientific-review states), and emits
+`examples/settlement-001/contribution.json` for the `medical-research` zone
+(`evidence_desk` provider). All workload figures are synthetic declared
+assumptions, unmodeled physical resources stay `not_assessed`, `BG-001..015`
+remain UNRESOLVED, and `sustainability` remains `not_assessed`.
+
+The synthetic [settlement-002 multi-site Research Desk contribution and handoff validator](docs/settlement-002.md)
+(`tools/settlement_multisite.py`) vendors the canonical `settlement-scenario/2`
+7-site contract from `habitat-resource-sandbox`, emits
+`examples/settlement-002/contribution.json` across all 7 modeled sites (6 crewed
+sites at `0.84` crew-h/day and `1.41` kWh/day; uncrewed `satellite-platform` in
+remote static mirror-only mode at `0.0` crew-h/day and `0.24` kWh/day; 7
+unmodeled resources `not_assessed` on every site; `deep-space-ship` deferred),
+and provides `validate-desk-handoff` to check sibling `settlement-desk-handoff/1`
+packets fail-closed (`scientific_review: not_established_by_this_tool`,
+`confirmatory_claim_allowed: false`, `BG-001..015` UNRESOLVED, `sustainability: not_assessed`).
+
+The synthetic [settlement-003 operations and longevity contribution](docs/settlement-003.md)
+(`tools/settlement_operations_contribution.py` and `regen emit-settlement-003`,
+using the byte-exact vendored `tools/settlement_operations.py` validator and
+`examples/settlement-003/scenario.json` contract from `habitat-resource-sandbox`)
+emits `examples/settlement-003/operations-contribution.json` for `medical-research`
+with an `S0_software_only` `evidence_desk` software-agent capability (`40` h/wk
+across the 8 non-deferred sites), 2 weekly Research Desk tasks (`3` h/wk
+`S0_software_only` SHA-256 verification and `2` h/wk `S3_crew_judgement_only`
+curation/governance across the 7 crewed and Rural Florida field sites), and 6
+`literature_evidence_only` longevity links grounded in existing Desk/study files
+(`BG-001..015` UNRESOLVED, `sustainability: not_assessed`, `deep-space-ship`
+`exploratory_deferred`, no clinical or therapeutic claims).
+
+The synthetic [settlement-004 operations and longevity contribution](docs/settlement-004.md)
+(`tools/settlement_004_contribution.py` and `regen emit-settlement-004`, using
+the byte-exact vendored `tools/settlement_004_contract.py` validator and
+`examples/settlement-004/scenario.json` `settlement-operations-scenario/2`
+contract from `habitat-resource-sandbox`) emits
+`examples/settlement-004/operations-contribution.json` (`operations-contribution/2`,
+`9` sites, `20` repositories) extending the `evidence_desk` software-agent
+capability (`40` h/wk) across all 9 sites and the 2 weekly Research Desk tasks
+(`3` h/wk `S0_software_only` + `2` h/wk `S3_crew_judgement_only`) across all 8
+active crewed, field, and `comparative_transit_ledger` `deep-space-ship` sites,
+adding structured `evidence_depth` grades (`2 × E1_in_vitro_or_correlative`,
+`1 × E2_target_engagement`, `3 × E3_in_vivo_model`, `0 × E4_human_or_lifespan`)
+to the 6 `literature_evidence_only` longevity links, and cross-linking the 5
+newly integrated sibling longevity repositories (`anagen`,
+`geroscience-compound-atlas`, `regen-benchmark-kit`, `senescence-module-score`,
+`senolytic-likeness-screen`) while keeping `BG-001..015` UNRESOLVED,
+`sustainability: not_assessed`, `physical_flight_ready: false`, and
+`habitability_assessed: false`.
+
+Subsequent synthetic operations and longevity waves extend the same
+`evidence_desk` contract (`BG-001..015` UNRESOLVED, `sustainability: not_assessed`,
+`scientific_review: not_established_by_this_tool`, zero `E4_human_or_lifespan`
+claims):
+- [settlement-005](docs/settlement-005.md) (`tools/settlement_005_contribution.py`,
+  `operations-contribution/3`): adds `13` pending-review longevity links and
+  negative-control/denominator-audit tracking across `14` active repos (`6`
+  retired recorded read-only).
+- [settlement-006](docs/settlement-006.md) (`tools/settlement_006_contribution.py`,
+  `operations-contribution/4`): adds read-only virtual-cell catalog routing,
+  epigenetic safety-denominator locking (`E1_in_vitro_or_correlative`), and the
+  non-authorizing `examples/settlement-006/owner-s3-worksheet.json`.
+- [settlement-007](docs/settlement-007.md) (`tools/settlement_007_contribution.py`,
+  `operations-contribution/5`): adds `9` `in_silico_or_synthetic_only`
+  `virtual_cell_tool_hooks` (`wet_lab_validation_required: true`,
+  `clinical_or_therapeutic_authorized: false`) without elevating empirical
+  `longevity_links`.
 
 ## What you get after bootstrap
 
@@ -349,9 +434,13 @@ Hosted OpenFold3 runs use a separate, one-off `remote-fold` Compose profile:
 `regen fold-japanfold` for protein/RNA/DNA inputs and `regen fold-nvidia` for
 native NVIDIA requests, followed by `regen compare-structures` for a reference
 check. The profile reads only the two provider keys from the ignored host
-`.env`, saves outputs under ignored `data/structures/`, and exits after each
-command. It does not expose inference through MCP or the research desk. See
-[DOCKING.md](DOCKING.md) for commands, provider limits, and public benchmarks.
+`.env`, mounts `./config` and `./examples` read-only, mounts host `./data` at
+`/lab/data` (so container `--out` flags use `/lab/data/structures/...`, saving
+under ignored `data/structures/`), and exits after each command. It does not
+expose inference through MCP or the research desk. See
+[DOCKING.md](DOCKING.md) for commands, provider limits, and public benchmarks,
+and [docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md) for the full route
+matrix. Colab and Modal are documented-only overflow and are not auto-invoked.
 
 Saved desk-run integrity can be checked without changing data or making
 network calls:
@@ -411,13 +500,24 @@ image. From this repository in the shared workspace, run:
 docker compose -f ../compose.yaml run --rm --no-deps dev python3 -B -m unittest discover -s regen-workbench/tests -v
 ```
 
-For a standalone checkout with Python 3.11 available, run
-`python -B -m unittest discover -s tests -v` from the repository root.
+For a standalone checkout with Python 3.11+ available, run
+`python -B -m unittest discover -s tests -v` from the repository root. The core
+CLI and MCP suites use only the Python standard library; optional schema,
+configuration, and chemistry tests additionally use `jsonschema`, `PyYAML`, and
+`rdkit` when installed (skipped cleanly when absent).
 
 The MCP server returns protocol errors for malformed resource requests and
 unreadable resource files, keeping the session available for later requests.
 Oversized input lines are discarded in bounded chunks. Individual resource
 files are read only up to the output limit before a truncation marker is added.
+
+Implementation notes: the signed Fridman score subtracts independently
+control-adjusted raw DOWN expression from raw UP expression; training folds
+normalize that contrast only after subtraction, matching the standalone
+scorer's direction convention. Stage 3 honors the requested expression-bin count
+and marker pseudocount. Simulation manifests validate in any sibling workspace,
+while standalone contract tests require no sibling clone. Experiment manifest
+version 1.0 remains supported; environmental fields require version 1.1.
 
 ## Frozen cohort check
 
@@ -440,12 +540,3 @@ Scripts in this folder are CC0. Third-party tools keep their own licenses
 (RDKit BSD, PyMOL BSD-like open-source build, ColabFold / AF2 weights
 Apache + DeepMind terms, Boltz separate, NCBI data use policies).
 Read those before you publish a paper off this stack.
-
-
-The signed Fridman score subtracts independently control-adjusted raw DOWN
-expression from raw UP expression; training folds normalize that contrast only
-after subtraction, matching the standalone scorer's direction convention.
-Stage 3 honors the requested expression-bin count and marker pseudocount.
-Simulation manifests validate in any sibling workspace, while standalone
-contract tests require no sibling clone. Experiment manifest version 1.0
-remains supported; environmental fields require version 1.1.

@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'tools/build_public_desk.py'
+      - 'tools/compare_progress.py'
       - 'tools/public_desk/**'
       - 'tools/research_progress.py'
       - 'tools/data/research-progress.json'

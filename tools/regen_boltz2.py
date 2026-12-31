@@ -177,7 +177,7 @@ def load_api_key() -> str:
 def _api_key(value: object) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("NVIDIA_API_KEY is not configured in the process environment")
-    if any((ord(char) < 32 and char != " ") or ord(char) > 126 for char in value):
+    if any(ord(char) < 32 or ord(char) > 126 for char in value):
         raise NvidiaError("NVIDIA_API_KEY contains unsafe header characters")
     key = value.strip()
     if any(ord(char) < 33 or ord(char) > 126 for char in key):
@@ -247,16 +247,22 @@ def _send(encoded: bytes, api_key: str, timeout: float) -> tuple[dict, bytes]:
         with build_opener(_NoRedirect()).open(req, timeout=seconds) as response:
             status = getattr(response, "status", response.getcode())
             if status != 200:
+                uncertain = status in (202, 408, 429) or 500 <= status <= 599
+                suffix = "; submission status is unknown" if uncertain else ""
                 raise NvidiaError(
-                    f"NVIDIA API returned HTTP {status}", http_status=status,
+                    f"NVIDIA API returned HTTP {status}{suffix}",
+                    http_status=status,
+                    submission_unknown=uncertain,
                 )
             blob = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as exc:
         code = exc.code
         uncertain = code in (408, 429) or 500 <= code <= 599
         exc.close()
+        suffix = "; submission status is unknown" if uncertain else ""
         raise NvidiaError(
-            f"NVIDIA API returned HTTP {code}", http_status=code,
+            f"NVIDIA API returned HTTP {code}{suffix}",
+            http_status=code,
             submission_unknown=uncertain,
         ) from None
     except NvidiaError:
@@ -390,11 +396,20 @@ def _affinities(value: object, enabled: bool, expected: int | None) -> dict:
     return {"B1": normalized}
 
 
-def validate_response(result: object, request_settings: dict) -> dict:
+def validate_response(
+    result: object,
+    request_settings: dict,
+    *,
+    _validated_settings: dict | None = None,
+) -> dict:
     """Validate and retain flat Boltz arrays without selecting or ranking samples."""
     if not isinstance(result, dict):
         raise NvidiaError("NVIDIA API returned an invalid result object")
-    settings = json.loads(validate_request(request_settings))
+    settings = (
+        _validated_settings
+        if _validated_settings is not None
+        else json.loads(validate_request(request_settings))
+    )
     affinity_enabled = bool(
         settings["ligands"] and settings["ligands"][0]["predict_affinity"]
     )
@@ -479,11 +494,34 @@ def _destination(output_dir: object) -> tuple[Path, Path]:
     raw = Path(output_dir)
     if raw.is_symlink():
         raise ValueError("--out must be a new nonsymlink directory under data/structures/boltz2")
-    destination = raw.resolve()
     data_root = Path(os.environ.get("REGEN_DATA", Path(__file__).resolve().parents[1] / "data"))
-    allowed = (data_root / "structures" / "boltz2").resolve()
+    structures_root = data_root / "structures"
+    if structures_root.is_symlink():
+        raise ValueError("data/structures must not be a symlink")
+    allowed_raw = structures_root / "boltz2"
+    if allowed_raw.is_symlink():
+        raise ValueError("data/structures/boltz2 must not be a symlink")
+    allowed_abs = Path(os.path.abspath(allowed_raw))
+    raw_abs = Path(os.path.abspath(raw))
+    try:
+        unresolved_rel = raw_abs.relative_to(allowed_abs)
+    except ValueError:
+        raise ValueError(
+            f"--out must be a new directory under {allowed_raw.resolve().as_posix()}"
+        ) from None
+    if not unresolved_rel.parts:
+        raise ValueError(
+            f"--out must be a new directory under {allowed_raw.resolve().as_posix()}"
+        )
+    probe = allowed_abs
+    for part in unresolved_rel.parts:
+        probe = probe / part
+        if probe.is_symlink():
+            raise ValueError("--out must not traverse a symlink under structures/boltz2")
+    allowed = allowed_raw.resolve()
+    destination = raw.resolve()
     if destination == allowed or allowed not in destination.parents:
-        raise ValueError("--out must be a new directory under data/structures/boltz2")
+        raise ValueError(f"--out must be a new directory under {allowed.as_posix()}")
     if destination.exists() or destination.is_symlink():
         raise ValueError("--out must not already exist")
     return allowed, destination
@@ -497,29 +535,36 @@ def predict(request, output_dir, api_key, *, timeout: float = 600, send=None) ->
     if key.encode("utf-8") in encoded:
         raise ValueError("request contains credential material")
     allowed, destination = _destination(output_dir)
-    allowed.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".boltz2-staging-", dir=allowed))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".boltz2-staging-", dir=destination.parent))
     request_path = staging / "request.json"
     request_path.write_bytes(encoded)
     started = time.monotonic()
     published = False
     try:
         try:
-            transport = _send if send is None else send
-            result, raw = transport(encoded, key, seconds)
-            if not isinstance(raw, bytes) or len(raw) > MAX_RESPONSE_BYTES:
-                raise NvidiaError("NVIDIA API response exceeds the 100 MiB limit")
-            if key.encode("utf-8") in raw:
-                raise NvidiaError("NVIDIA API response contained credential material")
-            try:
-                raw_result = _decode_json(raw)
-            except ValueError:
-                raise NvidiaError("NVIDIA API returned invalid JSON") from None
-            if raw_result != result:
-                raise NvidiaError("NVIDIA API response bytes and result do not agree")
-            if _decoded_contains_credential(result, key):
-                raise NvidiaError("NVIDIA API response contained credential material")
-            extracted = validate_response(result, json.loads(encoded))
+            if send is None:
+                result, raw = _send(encoded, key, seconds)
+                if key.encode("utf-8") in raw:
+                    raise NvidiaError("NVIDIA API response contained credential material")
+                if _decoded_contains_credential(result, key):
+                    raise NvidiaError("NVIDIA API response contained credential material")
+            else:
+                result, raw = send(encoded, key, seconds)
+                if not isinstance(raw, bytes) or len(raw) > MAX_RESPONSE_BYTES:
+                    raise NvidiaError("NVIDIA API response exceeds the 100 MiB limit")
+                if key.encode("utf-8") in raw:
+                    raise NvidiaError("NVIDIA API response contained credential material")
+                try:
+                    raw_result = _decode_json(raw)
+                except ValueError:
+                    raise NvidiaError("NVIDIA API returned invalid JSON") from None
+                if raw_result != result:
+                    raise NvidiaError("NVIDIA API response bytes and result do not agree")
+                if _decoded_contains_credential(result, key):
+                    raise NvidiaError("NVIDIA API response contained credential material")
+            canonical_settings = json.loads(encoded)
+            extracted = validate_response(result, canonical_settings, _validated_settings=canonical_settings)
         except NvidiaError as exc:
             message = str(exc).replace(key, "[redacted]")[:500]
             failure = {
@@ -612,9 +657,18 @@ def _read_request(path: Path) -> object:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="regen boltz2")
+    parser = argparse.ArgumentParser(
+        prog="regen boltz2",
+        description=(
+            "Submit one explicit hosted NVIDIA Boltz-2 JSON request "
+            "(example: examples/boltz2-nvidia-1ubq.json)."
+        ),
+    )
     subcommands = parser.add_subparsers(dest="command", required=True)
-    run = subcommands.add_parser("predict", help="submit one explicit hosted Boltz-2 JSON request")
+    run = subcommands.add_parser(
+        "predict",
+        help="submit one explicit hosted Boltz-2 JSON request (see examples/boltz2-nvidia-1ubq.json)",
+    )
     run.add_argument("request", type=Path)
     run.add_argument("--out", required=True, type=Path)
     run.add_argument("--timeout", type=float, default=600)
@@ -626,6 +680,9 @@ def main(argv: list[str] | None = None) -> int:
         )
     except (ValueError, NvidiaError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
+        status_artifact = args.out / "status.json"
+        if isinstance(exc, NvidiaError) and status_artifact.is_file():
+            print(f"status artifact: {status_artifact}", file=sys.stderr)
         return 1
     print(json.dumps(summary, indent=2, allow_nan=False))
     return 0

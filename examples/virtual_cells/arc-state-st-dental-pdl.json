@@ -1,0 +1,32 @@
+{
+  "adata_reference": "PRJDB39888_HPS0381_ipspdl_pseudobulk_hvg_placeholder.h5ad",
+  "batch_key": "differentiation_batch_id",
+  "cell_context": {
+    "cell_type": "ips_derived_periodontal_ligament_like_cell",
+    "donor_or_line_id": "PRJDB39888-HPS0381-3-batches",
+    "species": "Homo sapiens",
+    "tissue": "periodontal_ligament"
+  },
+  "checkpoint": "arcinstitute/ST-Tahoe",
+  "control_label": "non_targeting_vehicle_ctrl",
+  "embed_key": "X_hvg",
+  "model": "arc-state-st",
+  "negative_control_panel": [
+    "non_targeting_guide_and_vehicle_DMSO_unperturbed_cell_set_baseline",
+    "linear_PCA_and_HVG_mean_shift_baseline_on_identical_donor_splits",
+    "GSE164241_non_senescent_gingival_periodontitis_inflammatory_specificity_control",
+    "single_parental_line_HPS0381_batch_confound_warning_requires_independent_donor_lines"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Arc State ST (state tx) dry-run transition fixture for PRJDB39888 iPS-PDL differentiation. Arc Research Institute Non-Commercial License review required before downloading weights or calling endpoints.",
+  "num_hvgs": 2000,
+  "perturbation_key": "perturbation_condition",
+  "perturbations": [
+    "PDL_conditioned_medium_A",
+    "TGFB1_axis_modulation_hypothesis",
+    "BMP2_osteogenic_drift_comparator",
+    "non_targeting_vehicle_ctrl"
+  ],
+  "request_id": "arc-state-st-dental-pdl-v1",
+  "schema_version": "arc-state-st-request/1",
+  "target_repo": "regen-workbench"
+}

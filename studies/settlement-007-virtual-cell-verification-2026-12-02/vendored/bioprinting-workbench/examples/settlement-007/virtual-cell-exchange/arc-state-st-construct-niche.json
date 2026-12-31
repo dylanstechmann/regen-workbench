@@ -1,0 +1,32 @@
+{
+  "adata_reference": "synthetic_printed_construct_niche_hvg_placeholder.h5ad",
+  "batch_key": "print_batch_id",
+  "cell_context": {
+    "cell_type": "fibroblast_and_endothelial_coculture_placeholder",
+    "donor_or_line_id": "synthetic-bioprinting-workbench-construct-niche-3-batches-v1",
+    "species": "Homo sapiens",
+    "tissue": "synthetic_vascularized_bioprinted_construct"
+  },
+  "checkpoint": "arcinstitute/ST-Tahoe",
+  "control_label": "static_normoxic_vehicle_ctrl",
+  "embed_key": "X_hvg",
+  "model": "arc-state-st",
+  "negative_control_panel": [
+    "static_normoxic_vehicle_ctrl_unperturbed_cell_set_baseline",
+    "linear_PCA_and_HVG_mean_shift_baseline_on_identical_donor_splits",
+    "held_out_primary_donor_split_verifying_generalization_beyond_cancer_cell_lines",
+    "bioprinting_non_substitution_rule_state_transitions_never_claim_tissue_viability_or_printability"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Arc State ST (state tx) dry-run transition fixture for bioprinting-workbench construct-niche hypothesis exchange (bioprinting-workbench/research-exchange/1, status=unsupported-foreign, publicationReviewStatus=not-approved). Claims zero tissue viability (claimsTissueViability=false) and zero printability (claimsPrintability=false). Arc Research Institute Non-Commercial License review required before downloading weights or calling endpoints.",
+  "num_hvgs": 2000,
+  "perturbation_key": "construct_condition",
+  "perturbations": [
+    "high_wall_shear_extrusion_hypothesis",
+    "krogh_hypoxic_core_gradient_hypothesis",
+    "vascular_channel_perfused_comparator",
+    "static_normoxic_vehicle_ctrl"
+  ],
+  "request_id": "arc-state-st-construct-niche-v1",
+  "schema_version": "arc-state-st-request/1",
+  "target_repo": "bioprinting-workbench"
+}

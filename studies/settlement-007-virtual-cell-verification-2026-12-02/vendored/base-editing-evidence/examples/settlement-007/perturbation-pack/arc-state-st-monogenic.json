@@ -1,0 +1,37 @@
+{
+  "adata_reference": "base_editing_audited_monogenic_target_hvg_placeholder.h5ad",
+  "batch_key": "donor_study_batch_id",
+  "cell_context": {
+    "cell_type": "primary_human_somatic_reference_panel",
+    "donor_or_line_id": "base-editing-evidence-audited-10-target-panel",
+    "species": "Homo sapiens",
+    "tissue": "multi_lineage_monogenic_reference_panel"
+  },
+  "checkpoint": "arcinstitute/ST-Tahoe",
+  "control_label": "non_targeting_control",
+  "embed_key": "X_hvg",
+  "model": "arc-state-st",
+  "negative_control_panel": [
+    "non_targeting_control_unperturbed_cell_set_baseline",
+    "linear_PCA_and_HVG_mean_shift_baseline_on_donor_grouped_splits",
+    "intended_only_cell_fraction_vs_bulk_allele_fraction_denominator_guard",
+    "catalog_27_recorded_vs_27_null_independent_unit_denominator_audit_boundary"
+  ],
+  "notes": "Strictly in_silico_or_synthetic_only Arc State ST (state tx) dry-run transition fixture covering all 10 audited target symbols in data/studies.json (PCSK9, HBG1, HBG2, COL7A1, KCNJ13, LMNA, HPD, PIK3CD, TRBC1, TRBC2). Contains zero guide RNA sequences and no wet-lab protocol; never generalizes monogenic precedents to ordinary aging. Arc Research Institute Non-Commercial License review required before downloading weights or calling endpoints.",
+  "num_hvgs": 2000,
+  "perturbation_key": "target_perturbation_label",
+  "perturbations": [
+    "COL7A1_rescue_transcriptional_hypothesis",
+    "HBG1_HBG2_activation_hypothesis",
+    "HPD_metabolic_bypass_hypothesis",
+    "KCNJ13_rpe_rescue_hypothesis",
+    "LMNA_progeria_locus_hypothesis",
+    "PCSK9_ko_hypothesis",
+    "PIK3CD_car_t_signaling_hypothesis",
+    "TRBC1_TRBC2_co_ko_hypothesis",
+    "non_targeting_control"
+  ],
+  "request_id": "base-editing-arc-state-st-monogenic-v1",
+  "schema_version": "arc-state-st-request/1",
+  "target_repo": "base-editing-evidence"
+}

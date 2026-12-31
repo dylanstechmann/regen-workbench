@@ -1,0 +1,42 @@
+{
+  "confirmatory_claim_allowed": false,
+  "generated_by": "PYTHONPATH=src python3 -B -m organoidphenotyping.settlement_multisite emit-settlement-002 --scenario examples/settlement-002/scenario.json --cadence examples/settlement-001/imaging-cadence-plan.json --out examples/settlement-002/contribution.json --desk-handoff-out examples/settlement-002/desk-handoff.json",
+  "open_gates": [
+    "Owner review and approval of synthetic settlement-002 7-site imaging cadence derivations and desk handoff pending.",
+    "BG-001..015 remain UNRESOLVED (human authority required; operations_context.human_review_required=true, operations_context.fabrication_release=false).",
+    "Sustainability remains not_assessed across all 7 modeled sites; integrated deep-space-ship remains deferred.",
+    "No biological, diagnostic, viability, maturation, regenerative-potency, or clinical readiness is claimed; mask outputs describe supplied 2D geometry only.",
+    "Microscope and workstation power draws are synthetic declared_assumption parameters (no physical power measurements); unmodeled resources remain not_assessed and are never imputed.",
+    "Frozen biological-unit splits, explicit missing/failed/pending_annotation accounting, and accepted-mask review ledger gates remain required; no real Bonn masks have been accepted.",
+    "Orbital-station enclosed microgravity optical cassette handling and partial-gravity or subsea/sky-island compact-incubator adaptations are synthetic limited-envelope assumptions without hardware qualification.",
+    "ResearchDesk scientific_review remains unrecorded_in_catalog and confirmatory_claim_allowed remains false; SHA-256 byte pinning verifies artifact integrity only."
+  ],
+  "pinned_artifacts": [
+    {
+      "bytes": 2125,
+      "path": "examples/settlement-001/imaging-cadence-plan.json",
+      "role": "imaging_cadence_fixture",
+      "sha256": "1ea4686c380d1c65387598cd52a71241f03b73607347c0895f1b150c2956969a"
+    },
+    {
+      "bytes": 38819,
+      "path": "examples/settlement-002/contribution.json",
+      "role": "multisite_contribution",
+      "sha256": "4f1f20ac733e26b4502cd39f867454bafe621554ca848900582a1f6292d0b7ce"
+    },
+    {
+      "bytes": 9129,
+      "path": "examples/settlement-002/scenario.json",
+      "role": "scenario_contract",
+      "sha256": "6ea84242c01b3dfdb44ce62723e6de99651c0ccab531f7f120cfd0ea1b35e9ea"
+    }
+  ],
+  "repo": "organoid-phenotyping",
+  "scenario_id": "settlement-002",
+  "schema": "settlement-desk-handoff/1",
+  "scientific_review": "unrecorded_in_catalog",
+  "service_id": "organoid_phenotype_readout",
+  "summary": "Synthetic 7-site automated plate-imaging and BW-001/BW-022 humanoid custody queue for settlement-002 (zone bio-lab, service organoid_phenotype_readout): earth-subsurface applicable at 1.0x cadence (1.375 robot-h/d, 1.25 crew-h/d, 2.2475 kWh/d); moon-subsurface, mars-subsurface, earth-underwater, sky-island, and orbital-station (enclosed microgravity optical cassette in a sealed optical chamber) in limited_envelope at 0.5x cadence (0.6875 robot-h/d, 0.75 crew-h/d, 1.98875 kWh/d); uncrewed satellite-platform not_applicable (0.0 local demand). Six unmodeled resources stay not_assessed across all sites; 2D geometry and workflow provenance only, BG-001..015 UNRESOLVED, sustainability not_assessed, no biological or clinical readiness claimed.",
+  "synthetic": true,
+  "zone_id": "bio-lab"
+}

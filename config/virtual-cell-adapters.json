@@ -1,0 +1,372 @@
+{
+  "adapters": [
+    {
+      "adapter_id": "cellgemma",
+      "cli_commands": [
+        "regen cellgemma validate REQUEST.json",
+        "regen cellgemma predict REQUEST.json --provider local_sglang --out data/virtual_cells/cellgemma/NEW_DIR",
+        "regen vc validate --adapter cellgemma REQUEST.json"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/cellgemma-senescence-gingival-screen.json",
+        "examples/virtual_cells/cellgemma-dental-ipspdl-screen.json",
+        "examples/virtual_cells/cellgemma-mptr-fibroblast-safety.json"
+      ],
+      "env_vars": [
+        "CELLGEMMA_ENDPOINT_URL",
+        "NVIDIA_API_KEY",
+        "OMTX_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "cellgemma-e4b",
+      "license_review_required": true,
+      "loopback_http_allowed": true,
+      "output_dir": "data/virtual_cells/cellgemma",
+      "providers": [
+        "local_sglang",
+        "nvidia_nim",
+        "omtx"
+      ],
+      "request_schema": "cellgemma-perturbation-request/1",
+      "required_negative_control_themes": [
+        "Non-senescent inflammatory specificity control (GSE164241 gingival periodontitis vs healthy)",
+        "Matched vehicle/DMSO or non-targeting CRISPR sgRNA perturbation baseline",
+        "Donor-held-out cross-validation preventing same-donor leakage across Stage 2 ExpressionDecoders",
+        "Somatic lineage identity vs endogenous pluripotency safety panel (POU5F1/SOX2/NANOG/LIN28A)"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "arc-state-st",
+      "cli_commands": [
+        "regen vc validate --adapter arc-state-st examples/virtual_cells/arc-state-st-dental-pdl.json",
+        "regen vc predict --adapter arc-state-st REQUEST.json --provider local_gpu --out data/virtual_cells/arc-state-st/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/arc-state-st-dental-pdl.json"
+      ],
+      "env_vars": [
+        "ARC_STATE_ENDPOINT_URL",
+        "NVIDIA_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "arc-state-st",
+      "license_review_required": true,
+      "loopback_http_allowed": true,
+      "output_dir": "data/virtual_cells/arc-state-st",
+      "providers": [
+        "local_gpu",
+        "cloud_https",
+        "nvidia_nim"
+      ],
+      "request_schema": "arc-state-st-request/1",
+      "required_negative_control_themes": [
+        "Non-targeting perturbation / vehicle baseline",
+        "Linear-PCA / HVG baseline comparator on identical donor-grouped splits",
+        "Held-out primary donor split verifying generalization beyond cancer cell lines"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "arc-state-se",
+      "cli_commands": [
+        "regen vc validate --adapter arc-state-se examples/virtual_cells/arc-state-se-gingival-batch.json",
+        "regen vc predict --adapter arc-state-se REQUEST.json --provider local_gpu --out data/virtual_cells/arc-state-se/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/arc-state-se-gingival-batch.json"
+      ],
+      "env_vars": [
+        "ARC_STATE_ENDPOINT_URL",
+        "NVIDIA_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "arc-state-se",
+      "license_review_required": true,
+      "loopback_http_allowed": true,
+      "output_dir": "data/virtual_cells/arc-state-se",
+      "providers": [
+        "local_gpu",
+        "cloud_https",
+        "nvidia_nim"
+      ],
+      "request_schema": "arc-state-se-request/1",
+      "required_negative_control_themes": [
+        "Linear PCA / HVG donor-grouped baseline comparator",
+        "Batch and Cell Ranger / sequencing chemistry confound separation check",
+        "Cross-cohort sign concordance audit (GSE164241 vs GSE173078)"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "arc-stack",
+      "cli_commands": [
+        "regen vc validate --adapter arc-stack examples/virtual_cells/arc-stack-ameloblast-niche.json",
+        "regen vc predict --adapter arc-stack REQUEST.json --provider local_gpu --out data/virtual_cells/arc-stack/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/arc-stack-ameloblast-niche.json"
+      ],
+      "env_vars": [
+        "ARC_STACK_ENDPOINT_URL"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "arc-stack",
+      "license_review_required": true,
+      "loopback_http_allowed": true,
+      "output_dir": "data/virtual_cells/arc-stack",
+      "providers": [
+        "local_gpu",
+        "cloud_https"
+      ],
+      "request_schema": "arc-stack-request/1",
+      "required_negative_control_themes": [
+        "Label-shuffled in-context prompt null test",
+        "Donor-grouped out-of-distribution holdout split (distinguishing clones from independent donors)",
+        "Pseudobulk donor-level regression baseline comparator"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "tahoe-x1",
+      "cli_commands": [
+        "regen vc validate --adapter tahoe-x1 examples/virtual_cells/tahoe-x1-geroscience-panel.json",
+        "regen vc predict --adapter tahoe-x1 REQUEST.json --provider local_gpu --out data/virtual_cells/tahoe-x1/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/tahoe-x1-geroscience-panel.json"
+      ],
+      "env_vars": [
+        "TAHOE_X1_ENDPOINT_URL",
+        "NVIDIA_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "tahoe-x1",
+      "license_review_required": true,
+      "loopback_http_allowed": true,
+      "output_dir": "data/virtual_cells/tahoe-x1",
+      "providers": [
+        "local_gpu",
+        "cloud_https",
+        "nvidia_nim"
+      ],
+      "request_schema": "tahoe-x1-request/1",
+      "required_negative_control_themes": [
+        "Bemis-Murcko scaffold-split holdout compounds (e.g. CHEMBL575929 known-inactive calibration check)",
+        "DMSO vehicle perturbation null and general-cytotoxicity vs selective-senolysis comparator",
+        "Primary non-cancer human cell-context audit (Tahoe-100M is predominantly cancer cell lines)"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "luna",
+      "cli_commands": [
+        "regen vc validate --adapter luna examples/virtual_cells/luna-periodontal-niche-3d.json",
+        "regen vc predict --adapter luna REQUEST.json --provider local_gpu --out data/virtual_cells/luna/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/luna-periodontal-niche-3d.json"
+      ],
+      "env_vars": [
+        "LUNA_ENDPOINT_URL"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "luna-epfl",
+      "license_review_required": true,
+      "loopback_http_allowed": true,
+      "output_dir": "data/virtual_cells/luna",
+      "providers": [
+        "local_gpu",
+        "cloud_https"
+      ],
+      "request_schema": "luna-spatial-request/1",
+      "required_negative_control_themes": [
+        "Spatial-coordinate permutation null control",
+        "Held-out physical MERFISH/Visium tissue sections verifying neighborhood recovery",
+        "Histology non-substitution rule (generative coordinates never replace measured tissue histology or biomechanics)"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "c2s-scale",
+      "cli_commands": [
+        "regen vc validate --adapter c2s-scale examples/virtual_cells/c2s-scale-senescence-sentence.json",
+        "regen vc predict --adapter c2s-scale REQUEST.json --provider local_gpu --out data/virtual_cells/c2s-scale/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/c2s-scale-senescence-sentence.json"
+      ],
+      "env_vars": [
+        "C2S_SCALE_ENDPOINT_URL"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "c2s-scale",
+      "license_review_required": true,
+      "loopback_http_allowed": true,
+      "output_dir": "data/virtual_cells/c2s-scale",
+      "providers": [
+        "local_gpu",
+        "cloud_https"
+      ],
+      "request_schema": "c2s-scale-request/1",
+      "required_negative_control_themes": [
+        "Gene-rank-shuffled cell-sentence null prompt test",
+        "Non-senescent inflammatory specificity control (GSE164241 periodontitis vs healthy)",
+        "Donor-grouped held-out evaluation separating Fridman arrest (CDKN1A/CDKN2A) from SASP inflammation"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "bionemo-nim",
+      "cli_commands": [
+        "regen fold-nvidia predict examples/openfold3-nvidia-1ubq.json --out data/structures/openfold3/NEW_DIR",
+        "regen vc validate --adapter bionemo-nim examples/virtual_cells/bionemo-nim-preflight.json",
+        "regen vc predict --adapter bionemo-nim REQUEST.json --provider nvidia_nim --out data/virtual_cells/bionemo-nim/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/bionemo-nim-preflight.json",
+        "examples/openfold3-nvidia-1ubq.json"
+      ],
+      "env_vars": [
+        "BIONEMO_NIM_ENDPOINT_URL",
+        "NVIDIA_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "nvidia-openfold3",
+      "license_review_required": true,
+      "loopback_http_allowed": false,
+      "output_dir": "data/virtual_cells/bionemo-nim",
+      "providers": [
+        "nvidia_nim"
+      ],
+      "request_schema": "bionemo-nim-request/1",
+      "required_negative_control_themes": [
+        "Fetch experimental PDB or AlphaFold DB structure first (regen pdb / regen afdb)",
+        "Quantitative chain-RMSD and interface-contact audit via regen compare-structures",
+        "Non-interacting partner or inactive-ligand decoy check"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "bionemo-nim",
+      "cli_commands": [
+        "regen boltz2 predict REQUEST.json --out data/structures/boltz2/NEW_DIR",
+        "regen vc validate --adapter bionemo-nim examples/virtual_cells/bionemo-nim-preflight.json",
+        "regen vc predict --adapter bionemo-nim REQUEST.json --provider nvidia_nim --out data/virtual_cells/bionemo-nim/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/bionemo-nim-preflight.json"
+      ],
+      "env_vars": [
+        "BIONEMO_NIM_ENDPOINT_URL",
+        "NVIDIA_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "nvidia-boltz2",
+      "license_review_required": true,
+      "loopback_http_allowed": false,
+      "output_dir": "data/virtual_cells/bionemo-nim",
+      "providers": [
+        "nvidia_nim"
+      ],
+      "request_schema": "bionemo-nim-request/1",
+      "required_negative_control_themes": [
+        "Independently labeled known-active and known-inactive control ligands (not decoys alone)",
+        "Native experimental PDB reference pose comparison",
+        "Explicit boundary: predicted affinity is not measured IC50, Ki, or Kd"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "fold-japanfold",
+      "cli_commands": [
+        "regen fold-japanfold submit --fasta examples/ubiquitin-1ubq.fasta --out data/structures/openfold3/NEW_DIR"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/ubiquitin-1ubq.fasta"
+      ],
+      "env_vars": [
+        "JAPANFOLD_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "japanfold-openfold3",
+      "license_review_required": true,
+      "loopback_http_allowed": false,
+      "output_dir": "data/structures/openfold3",
+      "providers": [
+        "japanfold_hosted_api"
+      ],
+      "request_schema": "japanfold-fasta/1",
+      "required_negative_control_themes": [
+        "Fetch experimental PDB or AlphaFold DB structure first",
+        "Non-interacting partner sequence control and regen compare-structures RMSD audit",
+        "Explicit small-molecule ligand exclusion boundary (polymers only)"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    },
+    {
+      "adapter_id": "omtx",
+      "cli_commands": [
+        "regen omtx status",
+        "regen omtx validate examples/virtual_cells/omtx-mtor-lula-screen.json",
+        "regen omtx predict examples/virtual_cells/omtx-mtor-lula-screen.json --out data/virtual_cells/omtx/NEW_DIR",
+        "regen vc validate --adapter omtx examples/virtual_cells/omtx-mtor-lula-screen.json"
+      ],
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "dry_run_fixtures": [
+        "examples/virtual_cells/omtx-mtor-lula-screen.json"
+      ],
+      "env_vars": [
+        "OMTX_ENDPOINT_URL",
+        "OMTX_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "foundation_model_id": "omtx-hosted-bio",
+      "license_review_required": true,
+      "loopback_http_allowed": false,
+      "output_dir": "data/virtual_cells/omtx",
+      "providers": [
+        "omtx"
+      ],
+      "request_schema": "omtx-screen-request/1",
+      "required_negative_control_themes": [
+        "PAINS and reactive-aggregator filter verification before ranking",
+        "Bemis-Murcko scaffold-split active/inactive ligand controls (including CHEMBL575929 known-inactive calibration trap)",
+        "Explicit endpoint contract, cost, and data-retention review before any live API submission"
+      ],
+      "scientific_review": "not_established_by_this_tool"
+    }
+  ],
+  "clinical_or_cosmetic_intervention_authorized": false,
+  "confirmatory_claim_allowed": false,
+  "disclaimer": "AI-assisted personal hobby and learning additive adapter registry for regen-workbench (settlement-007 Phase 1B). Links every entry in untouched config/foundation-models.json to its pure-stdlib request schema, dry-run fixtures, environment variable names, output confinement directory, and opt-in CLI commands. Never opens .env and never enables remote execution through MCP or the Research Desk browser UI.",
+  "epistemic_boundary": "in_silico_or_synthetic_only — all virtual-cell, spatial, and hosted bio adapter predictions are computational hypotheses only requiring matched wet-lab negative controls and independent license review. Never confirmatory, clinical, or cosmetic intervention authorization.",
+  "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+  "foundation_models_catalog": "config/foundation-models.json",
+  "remote_execution_via_desk_allowed": false,
+  "remote_execution_via_mcp_allowed": false,
+  "schema_version": "regen-virtual-cell-adapters/1",
+  "scientific_review": "not_established_by_this_tool",
+  "updated_on": "2026-12-02"
+}

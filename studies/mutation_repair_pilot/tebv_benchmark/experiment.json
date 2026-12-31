@@ -107,8 +107,8 @@
       "description": "Schema, cross-reference, file-path, size, and SHA-256 validator for experiment manifests.",
       "repository": "regen-workbench",
       "path": "tools/validate_experiment_manifest.py",
-      "sha256": "1887bc698c8d553e7e28886dbcb6fe94706b5b7c7786be455267ef676a2a78ea",
-      "size_bytes": 23017
+      "sha256": "05024282b07c33c05b33191dbb24a71d8ba1d2d8836ed3c2d207206d3337a12c",
+      "size_bytes": 23895
     },
     {
       "id": "benchmark-summary",

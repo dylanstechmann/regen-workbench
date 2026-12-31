@@ -1,0 +1,232 @@
+{
+  "clock_equals_functional_rejuvenation": false,
+  "confirmatory_claim_allowed": false,
+  "date_utc": "2026-12-02",
+  "disclaimer": "AI-assisted personal hobby and learning methodological audit for epigenetic_alterations in regen-workbench (settlement-006 Phase 2.1). Defines non-clock chromatin, cell-identity, full-necropsy teratoma/dysplasia, and post-withdrawal functional durability denominators. Epigenetic clocks do not establish functional rejuvenation; epigenetic_alterations remains strictly locked at E1_in_vitro_or_correlative (thin_evidence_flag=true, confirmatory_claim_allowed=false, e4_claim_allowed=false, owner_review_status='pending', scientific_review='not_established_by_this_tool'). Zero clinical, therapeutic, rejuvenation, or wet-lab protocol readiness is claimed.",
+  "e4_claim_allowed": false,
+  "evidence_depth_cap": "E1_in_vitro_or_correlative",
+  "evidence_level": "literature_evidence_only",
+  "hallmark": "epigenetic_alterations",
+  "hallmarks_citation": "López-Otín et al. (2023), Hallmarks of aging: An expanding universe, Cell 186(2):243-278, doi:10.1016/j.cell.2022.11.001",
+  "local_empirical_anchor": {
+    "datasets": {
+      "age_reference_series": "GSE113957 (Fleischer et al. 2018 normal human skin fibroblasts, 111 healthy adults aged 19-96; 25 donors in 35-60 age band)",
+      "intervention_series": "GSE165177 (Gill et al. 2022 MPTR fibroblast RNA-seq, 95 samples across 3 donor lines O1/O2/O3; only 2 donor lines O2 and O3 present at day-13 successful post-withdrawal endpoint)"
+    },
+    "observed_signal_vs_safety_tension": {
+      "day13_broad_age_genes_opposite_pct": 51.4,
+      "day13_broad_age_opposing_score_log2_rpm": 0.096,
+      "day13_cell_cycle_panel_median_log2_rpm": -1.05,
+      "day13_donor_lines_n": 2,
+      "day13_fibroblast_lineage_matrix_median_log2_rpm": -0.11,
+      "day13_four_collagen_median_log2_rpm": 1.65,
+      "day13_p53_dna_damage_panel_median_log2_rpm": 0.38,
+      "day13_pluripotency_panel_median_log2_rpm": 1.76,
+      "interpretation": "Matched four-collagen transcript elevation (+1.65 log2-RPM) coexists with near-null broad adult age-direction shift (+0.096 log2-RPM, 51.4% of 183 genes opposite age association) and elevated pluripotency-panel transcripts (+1.76 log2-RPM, driven mainly by POU5F1 and SOX2, where processed bulk data cannot separate exogenous vector from endogenous reactivation). Marker remodeling is therefore insufficient to claim epigenetic rejuvenation or safety."
+    },
+    "source_studies": [
+      "studies/aging-state-2026-10-11/AGING_REPROGRAMMING_PAIRED_ANALYSIS.md",
+      "studies/aging-state-2026-10-11/BROAD_AGE_STATE_CHALLENGE.md"
+    ]
+  },
+  "local_input_pins": {
+    "aging_reprogramming_paired_analysis_md": {
+      "bytes": 10667,
+      "path": "studies/aging-state-2026-10-11/AGING_REPROGRAMMING_PAIRED_ANALYSIS.md",
+      "sha256": "094e4570822f5b5efb4464aaaaacb9269bfc1ad88356625619ae6220d2607a9d"
+    },
+    "broad_age_state_challenge_md": {
+      "bytes": 8504,
+      "path": "studies/aging-state-2026-10-11/BROAD_AGE_STATE_CHALLENGE.md",
+      "sha256": "5ce327b635e50ff7e1ec5fdf23c08094c3b534476b3765eb67f5b9bb0a6c731a"
+    },
+    "foundation_models_catalog_json": {
+      "bytes": 25247,
+      "path": "config/foundation-models.json",
+      "sha256": "24e540fcb2ad3488da1fb8fea576f72136a6a180e54867df10185babb5cac663"
+    },
+    "gse113957_aging_reference_intake_receipt_json": {
+      "bytes": 31171,
+      "path": "studies/aging-state-2026-10-11/aging_reference_intake_receipt.json",
+      "sha256": "d5352d3ce070d74aad824e622259d99adbc9dd660484df6fcd79d0ddec5b08a3"
+    },
+    "gse165177_geo_intake_receipt_json": {
+      "bytes": 27357,
+      "path": "studies/aging-state-2026-10-11/geo_intake_receipt.json",
+      "sha256": "1ce091bef40eb2900607d22bff12b28f4d14e74e951ac5cb15f6a91c1608f1b2"
+    },
+    "settlement_005_roadmap_md": {
+      "bytes": 58119,
+      "path": "studies/settlement-005-longevity-evidence-depth-2026-12-02/ROADMAP.md",
+      "sha256": "d4471d76b835b6540760a50d4c1d0f7e628f8062535dbd9b31d486dd2316b24c"
+    },
+    "settlement_006_scenario_json": {
+      "bytes": 16069,
+      "path": "examples/settlement-006/scenario.json",
+      "sha256": "ede4fbba0218b1fc2a05c4cf329e0730f952c81094161a45395d13ed16e92ff8"
+    }
+  },
+  "non_clock_evidentiary_pillars": [
+    {
+      "falsification_criteria": [
+        "Apparent chromatin 'youthfulness' disappears after donor-level aggregation or cell-type-composition adjustment",
+        "Accessibility gains concentrate in pluripotency, oncogenic, or retrotransposon/ERV loci while somatic lineage enhancers close",
+        "Heterochromatin marks (H3K9me3/H3K27me3) fail to persist or destabilize after factor withdrawal"
+      ],
+      "mandatory_negative_controls": [
+        "Matched mock-vector / vehicle-only chromatin libraries processed in the same sequencing batch",
+        "Cell-composition deconvolution or single-nucleus matched cell-type stratification preventing shift-in-abundance artifacts",
+        "Failed-reprogramming or catalytically inactive factor comparator"
+      ],
+      "pillar_id": "chromatin_accessibility_atac_and_heterochromatin",
+      "rationale": "CpG methylation averages omit 3D chromatin compaction, enhancer-promoter accessibility, and repeat-element silencing. Epigenetic restoration claims must directly audit chromatin state at donor- and cell-type resolution.",
+      "required_denominators": [
+        "Independent biological donors/animals per arm (never pseudoreplicated nuclei or technical libraries as n)",
+        "Per-cell-type snATAC-seq or sorted-population ATAC-seq QC denominators (TSS enrichment, FRiP, fragment-size nucleosomal periodicity, mitochondrial read fraction)",
+        "Ratio of somatic lineage-enhancer accessibility preserved vs pluripotency-enhancer accessibility opened (POU5F1/SOX2/NANOG regulatory loci)",
+        "Constitutive heterochromatin & repeat-element silencing metrics (H3K9me3, H3K27me3, LAD integrity, LINE-1/ERV derepression rate)"
+      ],
+      "title": "Chromatin accessibility (ATAC-seq / snATAC-seq) & heterochromatin integrity"
+    },
+    {
+      "falsification_criteria": [
+        "Endogenous pluripotency/dedifferentiation markers remain elevated post-withdrawal or somatic identity markers decline across independent donors",
+        "Single-cell clustering reveals emergence of uncharacterized progenitor/teratoma-like subpopulations",
+        "TP53-mutant or aneuploid clones expand preferentially during factor induction or recovery"
+      ],
+      "mandatory_negative_controls": [
+        "Donor-, experiment-, and duration-matched mock-transduced somatic controls",
+        "Factor-exposed but failed-to-reprogram internal control group (as separated in GSE165177)",
+        "Independent positive-control differentiated somatic reference atlas from untreated donors"
+      ],
+      "pillar_id": "cell_identity_retention_and_lineage_fidelity",
+      "rationale": "Partial reprogramming operates on a narrow window between insufficient perturbation and full identity erasure. Local GSE165177 reanalysis already shows +1.76 log2-RPM elevation on pluripotency markers alongside near-null broad age reversal.",
+      "required_denominators": [
+        "Fraction of treated cells retaining canonical somatic lineage transcription factors and terminal functional markers at single-cell resolution",
+        "Separate quantification of exogenous transgene transcripts vs endogenous POU5F1/SOX2/NANOG/LIN28A reactivation",
+        "Fraction of cells entering aberrant, dedifferentiated, mesenchymal-shifted, or off-lineage clusters across independent donor lines",
+        "Genomic integrity and clonal-selection denominator (karyotype, CNV/aneuploidy rate, TP53/oncogene mutant clone expansion)"
+      ],
+      "title": "Cell-identity retention markers & somatic lineage fidelity"
+    },
+    {
+      "falsification_criteria": [
+        "Any statistically or biologically meaningful rise in teratoma, dysplasia, metaplasia, or organ-architecture disruption relative to vehicle/doxycycline controls",
+        "Early-mortality animals are omitted from the pathology denominator or only selected tissues are biopsied",
+        "Safety claim relies exclusively on short-term (<6-month) sacrifice or accelerated-progeria cohorts without wild-type lifetime necropsy"
+      ],
+      "mandatory_negative_controls": [
+        "Continuous/high-dose OSKM positive-hazard control or explicit Abad-2013 benchmark reference validating pathology sensitivity",
+        "Age- and sex-matched wild-type vehicle/doxycycline-only cohort followed to natural death or prespecified late-life necropsy",
+        "Blinded veterinary pathologist scoring with pre-registered tissue-sampling grid"
+      ],
+      "pillar_id": "full_necropsy_teratoma_dysplasia_incidence",
+      "rationale": "Abad et al. (2013, PMID:24025773) proved that in vivo OSKM expression drives lethal multilineage teratomas, while Ocampo et al. (2016, PMID:27984723) remains bounded by accelerated-progeria context and abstract-only portfolio status. Safety claims are invalid without complete intention-to-treat necropsy denominators.",
+      "required_denominators": [
+        "Intention-to-treat animal/cohort accounting: n_enrolled, n_dosed, n_surviving_to_scheduled_sacrifice, n_early_deaths, n_necropsied, and n_excluded (with exact reasons — zero silent censoring)",
+        "Organ-by-organ blinded histopathology incidence table (teratoma, dysplasia, metaplasia, hyperplasia, malignant neoplasia) across all major tissues (liver, kidney, pancreas, gut, lung, skin, brain, hematopoietic)",
+        "Sex-stratified and strain-stratified wild-type aged cohort denominators (explicitly separated from LAKI/HGPS monogenic progeria models)",
+        "Dose-duration safety margin mapping exact induction window against earliest observed dysplasia/teratoma onset"
+      ],
+      "title": "Full-necropsy teratoma, dysplasia & tumorigenesis incidence denominators"
+    },
+    {
+      "falsification_criteria": [
+        "Functional gains vanish upon factor withdrawal or fail to exceed doxycycline/vector-only controls",
+        "Methylation clock score decreases while physiological organ function stays unchanged or deteriorates",
+        "Repeated cycling required to maintain signal triggers cumulative dysplasia, stem-cell exhaustion, or inflammatory injury"
+      ],
+      "mandatory_negative_controls": [
+        "Untreated age-matched baseline and mock-withdrawal vehicle controls measured at identical post-withdrawal intervals",
+        "Young healthy reference comparator establishing physiological scale without extrapolating from single-gene deltas",
+        "Doxycycline / delivery-vector-only arm controlling for antibiotic/microbiome or viral-vector effects"
+      ],
+      "pillar_id": "post_withdrawal_functional_durability",
+      "rationale": "Transient transcriptional shifts during active induction (e.g. GSE165177 intermediate collagen spikes present even in failing cells) do not prove durable tissue restoration after factor withdrawal.",
+      "required_denominators": [
+        "Explicit washout duration post-withdrawal (multi-week in vitro recovery; multi-month in vivo longitudinal follow-up)",
+        "Prespecified organ- or tissue-specific functional endpoint (e.g. mechanical load/elasticity, insulin secretion, vascular vasodilation, visual/motor/renal physiology) measured independently of epigenetic clocks",
+        "Longitudinal trajectory measuring retention vs rebound decay at >=2 post-withdrawal timepoints per independent unit",
+        "Attrition, functional-loss, and non-responder counts reported per donor/animal"
+      ],
+      "title": "Post-withdrawal functional durability & physiological endpoints"
+    }
+  ],
+  "owner_review_status": "pending",
+  "portfolio_literature_boundaries": [
+    {
+      "boundary": "Demonstrated in vivo OSKM dedifferentiation and multilineage teratoma formation across multiple organs in reprogrammable mice. Establishes that uncontained in vivo reprogramming carries severe oncogenic and loss-of-identity hazards; graded E0 for therapeutic benefit and enforced as a permanent safety-denominator gate.",
+      "citation": "Abad et al. (2013), Nature",
+      "pmid": "24025773",
+      "portfolio_evidence_cap": "E0_hypothesis_or_slogan",
+      "role": "mandatory_teratoma_safety_negative_control"
+    },
+    {
+      "boundary": "Mouse-only cyclic short-term OSKM induction (2d on / 5d off) primarily evaluated for lifespan in accelerated-progeria (LAKI) mice with separate injury/histological readouts in aged wild-type mice. Tracked in the portfolio under an abstract-only and progeria-context limit: progeria rescue does not establish wild-type aging reversal or human safety, and full reprogramming erases somatic cell identity.",
+      "citation": "Ocampo et al. (2016), Cell",
+      "pmid": "27984723",
+      "portfolio_evidence_cap": "E1_in_vitro_or_correlative",
+      "role": "abstract_only_and_progeria_context_boundary"
+    },
+    {
+      "boundary": "Pan-tissue DNA methylation age predictor is a correlational chronological-age biomarker; clock movement alone never establishes causal reversal of tissue dysfunction or safety.",
+      "citation": "Horvath (2013), Genome Biol",
+      "pmid": "24138928",
+      "portfolio_evidence_cap": "E1_in_vitro_or_correlative",
+      "role": "correlational_methylation_clock_baseline"
+    },
+    {
+      "boundary": "Primary human fibroblast replicative passaging shows epigenetic clock progression in culture without demonstrating organismal rejuvenation when CpG scores shift.",
+      "citation": "Sturm et al. (2019)",
+      "pmc": "PMC6691995",
+      "portfolio_evidence_cap": "E1_in_vitro_or_correlative",
+      "role": "in_vitro_methylation_clock_dynamics"
+    },
+    {
+      "boundary": "Documents cell-type composition confounding, technical noise, and lack of causal mechanistic interpretability across first- and second-generation DNA methylation clocks.",
+      "citation": "Bell et al. (2019), Genome Biol",
+      "pmid": "31767039",
+      "portfolio_evidence_cap": "E1_in_vitro_or_correlative",
+      "role": "clock_methodology_and_confounding_review"
+    },
+    {
+      "boundary": "Shows epigenetic aging readouts are mechanistically distinct from cellular senescence, telomere attrition, and genomic instability, confirming a clock shift cannot proxy multi-hallmark functional restoration.",
+      "citation": "Kabacik et al. (2022), Nat Aging",
+      "pmid": "37034474",
+      "portfolio_evidence_cap": "E1_in_vitro_or_correlative",
+      "role": "mechanistic_dissociation_from_senescence_and_telomeres"
+    },
+    {
+      "boundary": "Separates damaging versus adaptive methylation changes, underscoring that raw clock deceleration can conflate adaptive stress or cell-composition shifts with true damage reversal.",
+      "citation": "Ying et al. (2024), Nat Aging (DamAge/AdaptAge)",
+      "pmid": "38243142",
+      "portfolio_evidence_cap": "E1_in_vitro_or_correlative",
+      "role": "causal_vs_adaptive_cpg_separation"
+    },
+    {
+      "boundary": "Uncontrolled n=9 single-arm multi-agent pilot (rhGH + DHEA + metformin) lacking randomized placebo control, blinded functional clinical endpoints, or long-term safety power; cannot support E4_human_or_lifespan or epigenetic rejuvenation claims.",
+      "citation": "Fahy et al. (2019), Aging Cell (TRIIM)",
+      "pmid": "31496122",
+      "portfolio_evidence_cap": "E1_in_vitro_or_correlative",
+      "role": "uncontrolled_human_clock_pilot_limit"
+    }
+  ],
+  "repo": "regen-workbench",
+  "schema": "epigenetic-chromatin-safety-denominators/1",
+  "scientific_review": "not_established_by_this_tool",
+  "study_id": "epigenetic-chromatin-safety-denominators-2026-12-02",
+  "thin_evidence_flag": true,
+  "upgrade_requirements_above_e1": {
+    "current_cap": "E1_in_vitro_or_correlative",
+    "required_to_consider_e2_or_e3": [
+      "Independent donor-replicated snATAC-seq/ATAC-seq and lineage-identity verification separating endogenous pluripotency from vector expression",
+      "Full-text verification of primary in vivo studies (closing the Ocampo 2016 abstract-only gap) with wild-type aged non-progeria comparators",
+      "Complete intention-to-treat blinded multi-organ necropsy teratoma/dysplasia denominators addressing the Abad 2013 safety boundary",
+      "Durable post-withdrawal organ-level functional endpoints independent of DNA methylation clocks",
+      "Explicit human owner S3 adjudication via owner-s3-adjudication-worksheet/1 (agent self-upgrade forbidden)"
+    ],
+    "thin_evidence_flag": true
+  },
+  "virtual_cell_model_interface_note": "Virtual-cell foundation models cataloged in config/foundation-models.json (e.g. CellGemma E4B, Arc State, Arc Stack, C2S-Scale) can generate in_silico_or_synthetic_only hypotheses for reprogramming perturbations, but they NEVER satisfy any of the four non-clock empirical pillars above and NEVER count toward empirical hallmark depth.",
+  "wave": "settlement-006"
+}

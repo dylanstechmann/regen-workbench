@@ -1,0 +1,47 @@
+{
+  "cell_context": {
+    "cell_type": "vascular_endothelial_and_stromal_coculture",
+    "donor_or_line_id": "synthetic-bioprinting-workbench-multi-donor-context-v1",
+    "species": "Homo sapiens",
+    "tissue": "synthetic_vascularized_bioprinted_construct"
+  },
+  "checkpoint": "arcinstitute/Stack-Large-Aligned",
+  "context_cells_spec": {
+    "cell_count": 256,
+    "cell_type": "vascular_endothelial_and_stromal_coculture",
+    "donor_id": "synthetic_donor_A_perfused_reference",
+    "perturbation": "perfused_channel_normoxic_reference",
+    "reference_dataset": "synthetic_bioprinting_construct_context_counts_placeholder"
+  },
+  "gene_panel": [
+    "CDKN1A",
+    "CDKN2A",
+    "COL1A1",
+    "HIF1A",
+    "KDR",
+    "MKI67",
+    "PECAM1",
+    "TP53",
+    "VEGFA",
+    "VIM",
+    "YAP1"
+  ],
+  "model": "arc-stack",
+  "negative_control_panel": [
+    "label_shuffled_in_context_prompt_null_test_verifying_genuine_conditioning",
+    "donor_grouped_out_of_distribution_holdout_distinguishing_clones_from_independent_donors",
+    "pseudobulk_donor_level_regression_baseline_comparator",
+    "bioprinting_non_substitution_rule_in_context_outputs_never_claim_tissue_viability_or_printability"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Arc Stack tabular zero-shot in-context dry-run fixture for bioprinting-workbench construct-context hypothesis exchange (bioprinting-workbench/research-exchange/1, status=unsupported-foreign, publicationReviewStatus=not-approved). Claims zero tissue viability (claimsTissueViability=false) and zero printability (claimsPrintability=false). Arc Non-Commercial License review required.",
+  "query_cells_spec": {
+    "cell_count": 128,
+    "cell_type": "vascular_endothelial_and_stromal_coculture",
+    "donor_id": "synthetic_donor_B_heldout_query",
+    "perturbation": "unperfused_thick_slab_diffusion_limit_query",
+    "reference_dataset": "synthetic_bioprinting_construct_context_counts_placeholder"
+  },
+  "request_id": "arc-stack-construct-context-v1",
+  "schema_version": "arc-stack-request/1",
+  "target_repo": "bioprinting-workbench"
+}

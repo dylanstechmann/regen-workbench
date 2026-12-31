@@ -201,6 +201,52 @@ class VinaRunnerTests(unittest.TestCase):
                 center=(1.0, 2.0, 3.0), size=(20.0, 20.0, 20.0), cnn_scoring="all",
             )
 
+    def test_raise_on_error_and_emit_stdout_false_and_cached_sha256(self) -> None:
+        def fake_fail(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+            if command[-1] == "--version":
+                return subprocess.CompletedProcess(command, 0, "AutoDock Vina 1.2.5\n", "")
+            return subprocess.CompletedProcess(command, 3, "", "boom")
+
+        stdout_buf, stderr_buf = io.StringIO(), io.StringIO()
+        with patch.object(regen.shutil, "which", return_value="/usr/bin/vina"), \
+             patch.object(regen.subprocess, "run", side_effect=fake_fail), \
+             contextlib.redirect_stdout(stdout_buf), contextlib.redirect_stderr(stderr_buf):
+            with self.assertRaises(regen.DockingError) as caught:
+                regen.run_vina_docking(
+                    str(self.receptor), str(self.ligand), str(self.output),
+                    center=(1.0, 2.0, 3.0), size=(20.0, 20.0, 20.0),
+                    raise_on_error=True, emit_stdout=False,
+                )
+        self.assertIsNotNone(caught.exception.payload_path)
+        self.assertTrue(caught.exception.payload_path.is_file())
+        self.assertEqual(stderr_buf.getvalue(), "")
+        self.assertNotIn('"status"', stdout_buf.getvalue())
+
+        executable = self.cache / "gnina" / "gnina"
+        executable.parent.mkdir(parents=True)
+        executable.write_bytes(b"mock executable")
+        digest = hashlib.sha256(b"mock executable").hexdigest()
+
+        def fake_gnina(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+            if command[-1] == "--version":
+                return subprocess.CompletedProcess(command, 0, "gnina 1.3.3\n", "")
+            pose = Path(command[command.index("--out") + 1])
+            pose.write_text("$$$$\n")
+            return subprocess.CompletedProcess(command, 0, "CNNscore 0.9\n", "")
+
+        stdout_buf = io.StringIO()
+        with patch.object(regen, "GNINA_ASSET_SHA256", digest), \
+             patch.object(regen, "probe_executable", side_effect=AssertionError("should not re-probe")), \
+             patch.object(regen.subprocess, "run", side_effect=fake_gnina), \
+             contextlib.redirect_stdout(stdout_buf):
+            res = regen.run_gnina_docking(
+                str(self.receptor), str(self.ligand), str(self.data / "structures" / "gnina.sdf"),
+                center=(1.0, 2.0, 3.0), size=(20.0, 20.0, 20.0),
+                raise_on_error=True, emit_stdout=False, executable_sha256=digest,
+            )
+        self.assertEqual(res["executable_sha256"], digest)
+        self.assertNotIn('"status"', stdout_buf.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

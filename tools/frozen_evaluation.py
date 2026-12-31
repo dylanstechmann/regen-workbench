@@ -998,7 +998,8 @@ def build_binding_content(request, *, freeze, receipt_bytes, receipt_name, bound
 # --------------------------------------------------------------------------- assessment
 
 HOLDOUT_VIOLATIONS = ("tuned_on_final_test", "tuned_after_final_test_opened",
-                      "final_test_data_used_in_development_run", "unrecorded_final_test_evaluation")
+                      "final_test_data_used_in_development_run", "unrecorded_final_test_evaluation",
+                      "final_test_labels_inspected")
 
 
 def _binding_is_development_audit(content):
@@ -1033,6 +1034,9 @@ def assess_freeze(freeze, events, bindings):
     if any(item["content"].get("action") == "tune" for item in final_events):
         violations.append({"id": "tuned_on_final_test",
                            "detail": "A tuning action was recorded against the final-test groups."})
+    if any(item["content"].get("action") == "inspect_labels" for item in final_events):
+        violations.append({"id": "final_test_labels_inspected",
+                           "detail": "Final-test labels were inspected."})
     if first_final is not None and any(
             item["content"].get("scope") == "development" and item["content"].get("action") == "tune"
             and item["content"].get("sequence", 0) > first_final for item in ordered):
@@ -1055,9 +1059,14 @@ def assess_freeze(freeze, events, bindings):
         violations.append({"id": "unrecorded_final_test_evaluation",
                            "detail": "A bound receipt evaluated final-test group(s) but the ledger records "
                                      "no final-test access."})
-    if len(final_events) > 1:
+    final_test_bindings = [item for item in confirmatory_usable
+                           if item["content"].get("stage") == "final_test"]
+    if len(final_events) > 1 or len(final_test_bindings) > 1:
         violations.append({"id": "final_test_reused",
-                           "detail": f"The final-test groups were accessed {len(final_events)} times."})
+                           "detail": f"The final-test groups were accessed {max(len(final_events), len(final_test_bindings))} times."})
+    if any(item["content"].get("binding_status") == "mismatch" for item in final_test_bindings):
+        violations.append({"id": "final_test_binding_mismatch",
+                           "detail": "A final-test evaluation binding mismatched the frozen plan."})
 
     status = body["freeze_status"]
     ids = {item["id"] for item in violations}
@@ -1071,13 +1080,18 @@ def assess_freeze(freeze, events, bindings):
         claim = "exploratory_only"
     elif len(final_events) == 0:
         claim = "holdout_sealed"
-    elif len(final_events) == 1:
+    elif (len(final_events) == 1
+          and final_events[0]["content"].get("action") == "evaluate"
+          and "final_test_reused" not in ids):
         claim = "single_final_evaluation_recorded"
     else:
         claim = "holdout_reused_not_independent"
-    supported = claim == "single_final_evaluation_recorded" and any(
-        item["content"].get("binding_status") == "bound_prospective"
-        and item["content"].get("stage") == "final_test" for item in confirmatory_usable)
+    supported = (
+        claim == "single_final_evaluation_recorded"
+        and "final_test_binding_mismatch" not in ids
+        and len(final_test_bindings) == 1
+        and final_test_bindings[0]["content"].get("binding_status") == "bound_prospective"
+    )
     ordered_head = ordered[-1]["content_sha256"] if ordered else None
     return {
         "ledger": {"n_events": len(ordered), "head_sha256": ordered_head, "chain_valid": not problems,

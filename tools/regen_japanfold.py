@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -14,9 +15,10 @@ import sys
 import time
 import uuid
 import zipfile
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -51,12 +53,19 @@ def _api_key() -> str:
         return key
     env_file = Path(__file__).resolve().parents[1] / ".env"
     if env_file.is_file():
-        for line in env_file.read_text(encoding="utf-8-sig").splitlines():
-            name, sep, value = line.strip().partition("=")
+        for raw_line in env_file.read_text(encoding="utf-8-sig").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[len("export "):].lstrip()
+            name, sep, value = line.partition("=")
             if sep and name.strip() == "JAPANFOLD_API_KEY":
                 value = value.strip()
                 if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
                     value = value[1:-1]
+                else:
+                    value = value.split(" #", 1)[0].strip()
                 return value
     return ""
 
@@ -146,6 +155,8 @@ def _read_complex(path: Path) -> tuple[str, int, bytes]:
                 if not headers:
                     raise JapanFoldError("Invalid complex FASTA")
                 current.append(line.strip().upper())
+        if headers and not current:
+            raise JapanFoldError("Complex FASTA has an empty chain")
         if current:
             records.append("".join(current))
         if not 1 <= len(records) <= 10 or any(not re.fullmatch(r"[A-Z]+", item) for item in records):
@@ -250,7 +261,8 @@ class JapanFoldClient:
         self.opener = build_opener(_NoRedirect())
 
     def _open(self, method: str, path: str, payload: dict[str, Any] | None = None,
-              idempotency_key: str | None = None) -> Any:
+              idempotency_key: str | None = None,
+              reader: Callable[[Any], Any] | None = None) -> Any:
         if not path.startswith("/v1/") or "?" in path:
             raise JapanFoldError("Invalid JapanFold API path")
         data = _request_bytes(payload) if payload is not None else None
@@ -263,25 +275,44 @@ class JapanFoldClient:
         for attempt in range(4):
             request = Request(BASE_URL + path, data=data, headers=headers, method=method)
             try:
-                return self.opener.open(request, timeout=60)
+                response = self.opener.open(request, timeout=60)
+                if reader is None:
+                    return response
+                with response:
+                    return reader(response)
             except HTTPError as exc:
-                if exc.code not in RETRYABLE or attempt == 3:
-                    raise JapanFoldError(f"JapanFold HTTP {exc.code} on {method} {path}") from None
+                code = exc.code
                 retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
+                exc.close()
+                if code not in RETRYABLE or attempt == 3:
+                    raise JapanFoldError(f"JapanFold HTTP {code} on {method} {path}") from None
                 delay = min(30.0, max(1.0, float(retry_after))) if retry_after.isdigit() else 2 ** attempt
-            except (URLError, TimeoutError, OSError):
+                print(
+                    f"warning: JapanFold HTTP {code} on {method} {path}; retrying in {delay:.0f}s (attempt {attempt + 1}/4)",
+                    file=sys.stderr,
+                )
+            except (URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
                 if attempt == 3:
-                    raise JapanFoldError(f"JapanFold network failure on {method} {path}") from None
+                    raise JapanFoldError(
+                        f"JapanFold network failure ({type(exc).__name__}) on {method} {path}"
+                    ) from None
                 delay = 2 ** attempt
+                print(
+                    f"warning: JapanFold network failure ({type(exc).__name__}) on {method} {path}; retrying in {delay:.0f}s (attempt {attempt + 1}/4)",
+                    file=sys.stderr,
+                )
             time.sleep(delay)
         raise JapanFoldError("JapanFold request failed")
 
     def json(self, method: str, path: str, payload: dict[str, Any] | None = None,
              idempotency_key: str | None = None) -> dict[str, Any]:
-        with self._open(method, path, payload, idempotency_key) as response:
+        def _read_json(response: Any) -> bytes:
             body = response.read(MAX_JSON_BYTES + 1)
-        if len(body) > MAX_JSON_BYTES:
-            raise JapanFoldError("JapanFold JSON response exceeded size limit")
+            if len(body) > MAX_JSON_BYTES:
+                raise JapanFoldError("JapanFold JSON response exceeded size limit")
+            return body
+
+        body = self._open(method, path, payload, idempotency_key, reader=_read_json)
         try:
             value = json.loads(body)
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -291,13 +322,20 @@ class JapanFoldClient:
         return value
 
     def download_archive(self, job_id: str, dest: Path) -> None:
-        with self._open("GET", f"/v1/jobs/{job_id}/archive") as response, dest.open("wb") as output:
+        def _stream_archive(response: Any) -> None:
             total = 0
-            while chunk := response.read(1 << 20):
-                total += len(chunk)
-                if total > MAX_ARCHIVE_BYTES:
-                    raise JapanFoldError("JapanFold archive exceeded size limit")
-                output.write(chunk)
+            try:
+                with dest.open("wb") as output:
+                    while chunk := response.read(65536):
+                        total += len(chunk)
+                        if total > MAX_ARCHIVE_BYTES:
+                            raise JapanFoldError("JapanFold archive exceeded size limit")
+                        output.write(chunk)
+            except Exception:
+                dest.unlink(missing_ok=True)
+                raise
+
+        self._open("GET", f"/v1/jobs/{job_id}/archive", reader=_stream_archive)
 
 
 def _client(client: JapanFoldClient | None) -> JapanFoldClient:
@@ -428,6 +466,21 @@ def wait_prediction(run_dir: Path, *, timeout_seconds: int = 1800, poll_seconds:
             return job
         remaining = deadline - time.monotonic()
         if remaining <= 0:
+            regen.record(
+                "japanfold-status",
+                {
+                    "provider": "japanfold",
+                    "job_id": job["id"],
+                    "status": job.get("status"),
+                    "timed_out": True,
+                    "timeout_seconds": timeout_seconds,
+                },
+                [Path(run_dir) / "job.json"],
+            )
+            print(
+                f"warning: JapanFold job {job['id']} timed out after {timeout_seconds}s with status {job.get('status')}",
+                file=sys.stderr,
+            )
             return job
         time.sleep(min(poll_seconds, remaining))
 
@@ -481,6 +534,79 @@ def _verify_existing_manifest(run_dir: Path, manifest: dict[str, Any]) -> None:
         verify_file(filename, digest, label)
 
 
+def _process_japanfold_archive(
+    source_zip: Path,
+    *,
+    expected_artifacts: set[str],
+    staging_dir: Path | None = None,
+    existing_outputs: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Validate and optionally extract a JapanFold ZIP archive in a single bounded pass."""
+    files: list[dict[str, Any]] = []
+    with zipfile.ZipFile(source_zip) as archive:
+        members = [item for item in archive.infolist() if not item.is_dir()]
+        if not members or len(members) > MAX_ARCHIVE_FILES:
+            raise JapanFoldError("JapanFold archive has an invalid file count")
+        for item in members:
+            if item.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
+                raise JapanFoldError("JapanFold archive uses an unsupported compression method")
+            if item.file_size < 0:
+                raise JapanFoldError("JapanFold archive member has an invalid size")
+        if sum(item.file_size for item in members) > MAX_UNPACKED_BYTES:
+            raise JapanFoldError("JapanFold archive exceeds unpacked size limit")
+        names: set[str] = set()
+        total_unpacked = 0
+        for item in members:
+            relative = _archive_path(item.filename)
+            name = relative.as_posix()
+            if name in names or (item.external_attr >> 16) & 0o170000 == stat.S_IFLNK:
+                raise JapanFoldError("JapanFold archive contains a duplicate or symbolic link")
+            names.add(name)
+            member_hash = hashlib.sha256()
+            member_bytes = 0
+            if existing_outputs is not None:
+                output = existing_outputs / relative
+                if not output.is_file() or output.stat().st_size != item.file_size:
+                    raise JapanFoldError("Saved output does not match JapanFold archive")
+                saved_hash = _sha256(output)
+                with archive.open(item) as source:
+                    while chunk := source.read(65536):
+                        member_bytes += len(chunk)
+                        total_unpacked += len(chunk)
+                        if member_bytes > item.file_size or total_unpacked > MAX_UNPACKED_BYTES:
+                            raise JapanFoldError("JapanFold archive exceeds unpacked size limit")
+                        member_hash.update(chunk)
+                if member_bytes != item.file_size:
+                    raise JapanFoldError("JapanFold archive member size mismatch")
+                digest = member_hash.hexdigest()
+                if digest != saved_hash:
+                    raise JapanFoldError("Saved output hash does not match JapanFold archive")
+            else:
+                assert staging_dir is not None
+                output = staging_dir / relative
+                output.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(item) as source, output.open("wb") as target:
+                    while chunk := source.read(65536):
+                        member_bytes += len(chunk)
+                        total_unpacked += len(chunk)
+                        if member_bytes > item.file_size or total_unpacked > MAX_UNPACKED_BYTES:
+                            raise JapanFoldError("JapanFold archive exceeds unpacked size limit")
+                        member_hash.update(chunk)
+                        target.write(chunk)
+                if member_bytes != item.file_size:
+                    raise JapanFoldError("JapanFold archive member size mismatch")
+                digest = member_hash.hexdigest()
+            files.append({
+                "path": f"outputs/{name}",
+                "bytes": member_bytes,
+                "sha256": digest,
+            })
+    if not expected_artifacts.issubset(names):
+        raise JapanFoldError("JapanFold archive is missing a reported artifact")
+    files.sort(key=lambda entry: entry["path"])
+    return files
+
+
 def collect_prediction(run_dir: Path, *, client: JapanFoldClient | None = None) -> dict[str, Any]:
     run_dir = Path(run_dir)
     if (run_dir / "manifest.json").exists():
@@ -497,53 +623,53 @@ def collect_prediction(run_dir: Path, *, client: JapanFoldClient | None = None) 
     outputs_path = run_dir / "outputs"
     archive_temp = run_dir / f".outputs.{uuid.uuid4().hex}.zip"
     staging = run_dir / f".outputs.{uuid.uuid4().hex}"
+    expected = {entry["path"] for entry in results["artifacts"]}
     try:
-        existing = archive_path.exists() or outputs_path.exists()
-        if existing and not (archive_path.is_file() and outputs_path.is_dir()):
-            raise JapanFoldError("Run directory has incomplete output files")
-        if not existing:
+        if outputs_path.exists() and not archive_path.is_file():
+            if outputs_path.is_dir() and not outputs_path.is_symlink():
+                shutil.rmtree(outputs_path)
+            else:
+                outputs_path.unlink()
+        if archive_path.exists() and not archive_path.is_file():
+            raise JapanFoldError("Run directory has invalid outputs.zip")
+        if outputs_path.exists() and not outputs_path.is_dir():
+            raise JapanFoldError("Run directory has invalid outputs")
+
+        files: list[dict[str, Any]] | None = None
+        if archive_path.is_file() and outputs_path.is_dir():
+            files = _process_japanfold_archive(
+                archive_path,
+                expected_artifacts=expected,
+                existing_outputs=outputs_path,
+            )
+            _json_write(run_dir / "results.json", results)
+        elif archive_path.is_file():
+            staging.mkdir()
+            try:
+                files = _process_japanfold_archive(
+                    archive_path,
+                    expected_artifacts=expected,
+                    staging_dir=staging,
+                )
+            except (JapanFoldError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError):
+                archive_path.unlink(missing_ok=True)
+                shutil.rmtree(staging, ignore_errors=True)
+                files = None
+            else:
+                _json_write(run_dir / "results.json", results)
+                os.replace(staging, outputs_path)
+
+        if files is None:
             api.download_archive(job_id, archive_temp)
             staging.mkdir()
-        with zipfile.ZipFile(archive_path if existing else archive_temp) as archive:
-            members = [item for item in archive.infolist() if not item.is_dir()]
-            if not members or len(members) > MAX_ARCHIVE_FILES:
-                raise JapanFoldError("JapanFold archive has an invalid file count")
-            if sum(item.file_size for item in members) > MAX_UNPACKED_BYTES:
-                raise JapanFoldError("JapanFold archive exceeds unpacked size limit")
-            names = set()
-            for item in members:
-                relative = _archive_path(item.filename)
-                name = relative.as_posix()
-                if name in names or (item.external_attr >> 16) & 0o170000 == stat.S_IFLNK:
-                    raise JapanFoldError("JapanFold archive contains a duplicate or symbolic link")
-                names.add(name)
-                output = (outputs_path if existing else staging) / relative
-                if existing:
-                    if not output.is_file() or output.stat().st_size != item.file_size:
-                        raise JapanFoldError("Saved output does not match JapanFold archive")
-                    saved_hash = _sha256(output)
-                    archive_hash = hashlib.sha256()
-                    with archive.open(item) as source:
-                        for chunk in iter(lambda: source.read(1 << 20), b""):
-                            archive_hash.update(chunk)
-                    if archive_hash.hexdigest() != saved_hash:
-                        raise JapanFoldError("Saved output hash does not match JapanFold archive")
-                else:
-                    output.parent.mkdir(parents=True, exist_ok=True)
-                    with archive.open(item) as source, output.open("wb") as target:
-                        shutil.copyfileobj(source, target, length=1 << 20)
-                if output.stat().st_size != item.file_size:
-                    raise JapanFoldError("JapanFold archive member size mismatch")
-        expected = {entry["path"] for entry in results["artifacts"]}
-        if not expected.issubset(names):
-            raise JapanFoldError("JapanFold archive is missing a reported artifact")
-        _json_write(run_dir / "results.json", results)
-        if not existing:
-            os.replace(staging, outputs_path)
+            files = _process_japanfold_archive(
+                archive_temp,
+                expected_artifacts=expected,
+                staging_dir=staging,
+            )
+            _json_write(run_dir / "results.json", results)
             os.replace(archive_temp, archive_path)
-        files = [{"path": str(Path("outputs") / name).replace("\\", "/"),
-                  "bytes": (outputs_path / name).stat().st_size,
-                  "sha256": _sha256(outputs_path / name)} for name in sorted(names)]
+            os.replace(staging, outputs_path)
         plan = _json_read(run_dir / "plan.json")
         input_file = plan.get("input_file")
         request_file = plan.get("request_file")
@@ -577,7 +703,7 @@ def collect_prediction(run_dir: Path, *, client: JapanFoldClient | None = None) 
                      [path for path in (input_snapshot, request_snapshot) if path is not None] +
                      [run_dir / file["path"] for file in files])
         return manifest
-    except (zipfile.BadZipFile, RuntimeError) as exc:
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
         raise JapanFoldError("JapanFold archive is invalid") from exc
     finally:
         archive_temp.unlink(missing_ok=True)
@@ -586,7 +712,7 @@ def collect_prediction(run_dir: Path, *, client: JapanFoldClient | None = None) 
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="regen fold-japanfold", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     submit = commands.add_parser("submit", help="Submit a protein FASTA or complex file to JapanFold OpenFold3")
     inputs = submit.add_mutually_exclusive_group(required=True)
@@ -625,6 +751,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2))
+    if ns.command == "wait" and result.get("status") != "succeeded":
+        return 1
     return 0
 
 

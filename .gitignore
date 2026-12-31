@@ -1,15 +1,11 @@
 .env
 .venv/
 cache/
-data/structures/
-data/sequences/
-data/literature/
-data/provenance/
-data/expression-*/
-data/compound-*/
+data/*
+!data/.gitkeep
+!data/ACCESSIONS.tsv
 projects/*
 !projects/.gitkeep
-!data/.gitkeep
 *.cif
 *.pdb
 *.png
@@ -25,6 +21,5 @@ projects/*
 __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
-data/research-desk/
 tmp/
 public-site/

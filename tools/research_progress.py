@@ -35,8 +35,8 @@ def _text(value, maximum=2000):
     return value
 
 
-def _document(repo_root, catalog_path=None):
-    path = catalog_path or repo_root / "tools/data/research-progress.json"
+def load_document(repo_root, catalog_path=None):
+    path = Path(catalog_path) if catalog_path is not None else Path(repo_root) / "tools/data/research-progress.json"
     if path.stat().st_size > 256_000:
         raise ValueError("Progress catalog exceeds its size limit")
     def unique(pairs):
@@ -88,7 +88,8 @@ class _ArtifactCheckError(ValueError):
         self.reason = reason
 
 
-def _artifact_bytes(repo_root, artifact):
+def read_artifact_bytes(repo_root, artifact):
+    repo_root = Path(repo_root)
     name = artifact["path"]
     relative = PurePosixPath(name)
     if ("\\" in name or ":" in name or relative.is_absolute() or ".." in relative.parts
@@ -117,11 +118,11 @@ def _artifact_bytes(repo_root, artifact):
     return content
 
 
-def _artifact_failures(repo_root, artifacts):
+def artifact_failures(repo_root, artifacts):
     failures = {}
     for artifact in artifacts:
         try:
-            _artifact_bytes(repo_root, artifact)
+            read_artifact_bytes(repo_root, artifact)
         except _ArtifactCheckError as error:
             failures[artifact["id"]] = error.reason
         except FileNotFoundError:
@@ -135,12 +136,18 @@ def _artifact_failures(repo_root, artifacts):
     return failures
 
 
+# Backwards-compatible aliases for callers that imported private helpers.
+_document = load_document
+_artifact_bytes = read_artifact_bytes
+_artifact_failures = artifact_failures
+
+
 def catalog(repo_root, catalog_path=None):
     """Hide stale summaries and withhold downloads unless every card artifact matches."""
     repo_root = Path(repo_root)
     cards = []
-    for row in _document(repo_root, catalog_path):
-        failures = _artifact_failures(repo_root, row["artifacts"])
+    for row in load_document(repo_root, catalog_path):
+        failures = artifact_failures(repo_root, row["artifacts"])
         matched = len(row["artifacts"]) - len(failures)
         declared = len(row["artifacts"])
         card = {key: row[key] for key in ["id", "title", "topic", "updated_on", "evidence_kind"]}
@@ -186,10 +193,10 @@ def artifact_file(repo_root, update_id, artifact_id, catalog_path=None):
     if not isinstance(update_id, str) or not ID.fullmatch(update_id) or not isinstance(artifact_id, str) or not ID.fullmatch(artifact_id):
         raise ValueError("Invalid progress or artifact ID")
     repo_root = Path(repo_root)
-    for row in _document(repo_root, catalog_path):
+    for row in load_document(repo_root, catalog_path):
         if row["id"] != update_id:
             continue
-        contents = {a["id"]: _artifact_bytes(repo_root, a) for a in row["artifacts"]}
+        contents = {a["id"]: read_artifact_bytes(repo_root, a) for a in row["artifacts"]}
         if artifact_id not in contents:
             raise ValueError("Unknown progress artifact")
         return contents[artifact_id], "text/plain; charset=utf-8"
@@ -201,23 +208,31 @@ def main(argv=None, *, repo_root=ROOT):
     parser.parse_args(argv)
     try:
         repo_root = Path(repo_root)
-        rows = _document(repo_root)
+        rows = load_document(repo_root)
         if not rows:
             raise ValueError("A public edition requires at least one curated entry")
     except (OSError, ValueError) as error:
         parser.error(str(error))
     failures_by_entry = {}
+    pin_mismatch_entries = {}
+    unavailable_entries = {}
     for row in rows:
-        failures = _artifact_failures(repo_root, row["artifacts"])
+        failures = artifact_failures(repo_root, row["artifacts"])
         if failures:
             failures_by_entry[row["id"]] = failures
+            if all(reason in _PRESENT_BUT_WRONG_BYTES for reason in failures.values()):
+                pin_mismatch_entries[row["id"]] = list(failures)
+            else:
+                unavailable_entries[row["id"]] = list(failures)
     verified_count = len(rows) - len(failures_by_entry)
     report = {
         "entry_count": len(rows),
         "available_entry_count": verified_count,
         "bytes_verified_entry_count": verified_count,
-        "unavailable_entry_count": len(failures_by_entry),
-        "unavailable_entries": {entry: list(failures) for entry, failures in failures_by_entry.items()},
+        "pin_mismatch_entry_count": len(pin_mismatch_entries),
+        "pin_mismatch_entries": pin_mismatch_entries,
+        "unavailable_entry_count": len(unavailable_entries),
+        "unavailable_entries": unavailable_entries,
         "artifact_failures": failures_by_entry,
         "scientific_review": "not_established_by_this_tool",
         "confirmatory_claim_allowed": False,

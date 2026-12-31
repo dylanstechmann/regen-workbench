@@ -9,6 +9,7 @@ Also read [agent/AGENT_BRIEFING.md](agent/AGENT_BRIEFING.md), [agent/PROJECT_SEE
 - Mount the Docker socket into the workbench image.
 - Put GitHub, NCBI, OpenAlex, Modal, ORCID, or any other credential in git, MCP config, or chat. Host `.env` only, gitignored.
 - Add a new methods package inside this repo. Those are sibling checkouts.
+- Edit pinned study artifacts (`tools/data/research-progress.json`) or vendored settlement contracts/validators without re-verifying exact SHA-256 digests and preserving epistemic boundaries (`scientific_review: not_established_by_this_tool`).
 - Claim `regen doctor` passing means a biological result.
 
 ## First commands
@@ -41,7 +42,9 @@ Cline, Codex, OpenCode, Kilo Code, Kimi Code and Grok share one setup:
   `scholar` (PubMed, OpenAlex, Semantic Scholar, CORE, ORCID, Crossref),
   `web` (Exa, Brave, Jina, Firecrawl), `github` (read-only, token via
   `gh auth token`), `context7` (library docs), `playwright` (browser).
-- `opencode.json` — the same servers for OpenCode;
+  The workbench's own local stdio server (`tools/regen_mcp.py`, `mcp` Compose
+  service) is configured separately per `MCP_SETUP.md`.
+- `opencode.json` — the same portable project MCP servers for OpenCode;
   `AGENT_TOOLS.md` has merge snippets for Codex / Cline / Kilo Code and
   CLI fallbacks for Kimi / Grok.
 - `.claude/skills/` — project skills: citation-check, literature-search, web-research, secrets-guard, regen-guardrails, fold-providers.

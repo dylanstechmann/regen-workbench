@@ -80,6 +80,15 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not listed"):
             tool.verify_manifest(self.manifest, self.candidate)
 
+    def test_verify_manifest_accepts_boltz2_structures_key(self):
+        boltz_manifest = self.run / "boltz2-manifest.json"
+        boltz_manifest.write_text(
+            json.dumps({"structures": [self.record]}),
+            encoding="utf-8",
+        )
+        info = tool.verify_manifest(boltz_manifest, self.candidate)
+        self.assertEqual(info["outputs_verified"], 1)
+
     @unittest.skipUnless(HAS_BIOPYTHON, "Biopython is installed in the workbench image")
     def test_rigid_translation_and_hash_linked_report(self):
         reference = self.root / "reference.pdb"

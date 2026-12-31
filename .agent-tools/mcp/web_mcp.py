@@ -7,10 +7,12 @@ jina_search, jina_read, firecrawl_search, firecrawl_scrape.
 Keys load via agentkeys (process env -> repo .env -> ~/.config/ai-keys.env).
 Only GET/POST against fixed provider endpoints; no writes, no arbitrary shell.
 """
+import http.client
 import json
 import os
 import ssl
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -19,13 +21,57 @@ from agentkeys import get_key  # noqa: E402
 
 SSL_CTX = ssl.create_default_context()
 TIMEOUT = 45
+MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 UA = {"User-Agent": "agent-toolbox-web/1.0"}
+_SECRET_KEY_NAMES = (
+    "EXA_API_KEY",
+    "BRAVE_SEARCH_API_KEY",
+    "BRAVE_API_KEY",
+    "JINA_API_KEY",
+    "FIRECRAWL_API_KEY",
+)
+
+
+def _redact(text):
+    out = str(text)
+    for name in _SECRET_KEY_NAMES:
+        val = get_key(name) or ""
+        if len(val) >= 4:
+            out = out.replace(val, "[REDACTED_%s]" % name)
+            encoded = urllib.parse.quote(val, safe="")
+            if encoded != val:
+                out = out.replace(encoded, "[REDACTED_%s]" % name)
+    return out
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(
+    urllib.request.HTTPSHandler(context=SSL_CTX),
+    _NoRedirect(),
+)
+
+
+def _read_bounded(req):
+    try:
+        with _OPENER.open(req, timeout=TIMEOUT) as r:
+            blob = r.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise
+    except http.client.HTTPException as exc:
+        raise RuntimeError(f"HTTP protocol error: {type(exc).__name__}") from exc
+    if len(blob) > MAX_RESPONSE_BYTES:
+        raise ValueError(f"response exceeded {MAX_RESPONSE_BYTES} byte limit")
+    return blob.decode("utf-8", "replace")
 
 
 def _get(url, headers=None):
     req = urllib.request.Request(url, headers={**UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=TIMEOUT, context=SSL_CTX) as r:
-        return r.read().decode("utf-8", "replace")
+    return _read_bounded(req)
 
 
 def _get_json(url, headers=None):
@@ -38,8 +84,7 @@ def _post_json(url, payload, headers=None):
         url, data=data,
         headers={**UA, "Content-Type": "application/json", **(headers or {})},
         method="POST")
-    with urllib.request.urlopen(req, timeout=TIMEOUT, context=SSL_CTX) as r:
-        return json.loads(r.read().decode("utf-8", "replace"))
+    return json.loads(_read_bounded(req))
 
 
 def _clip(text, max_chars=20000):
@@ -269,7 +314,7 @@ def main():
                                 "isError": False})
             except Exception as exc:
                 _reply(msg_id, {"content": [{"type": "text",
-                                             "text": "%s: %s" % (type(exc).__name__, exc)}],
+                                             "text": _redact("%s: %s" % (type(exc).__name__, exc))}],
                                 "isError": True})
         elif method.startswith("notifications/"):
             pass

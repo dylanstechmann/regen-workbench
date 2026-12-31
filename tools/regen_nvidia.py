@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import http.client
 import io
 import json
 import math
@@ -246,6 +247,23 @@ def single_protein_request(sequence: str, *, request_id: str, output_format: str
     return request
 
 
+def _decoded_contains_credential(value: object, credential: str) -> bool:
+    if not credential:
+        return False
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            if credential in item:
+                return True
+        elif isinstance(item, dict):
+            pending.extend(item.keys())
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+    return False
+
+
 def _send(encoded: bytes, api_key: str, timeout: float) -> dict:
     req = Request(ENDPOINT, data=encoded, headers={
         "Authorization": f"Bearer {api_key}",
@@ -255,23 +273,45 @@ def _send(encoded: bytes, api_key: str, timeout: float) -> dict:
     }, method="POST")
     try:
         with build_opener(_NoRedirect()).open(req, timeout=timeout) as response:
+            status = getattr(response, "status", None)
+            if status is None and hasattr(response, "getcode"):
+                status = response.getcode()
+            if status is not None and status != 200:
+                uncertain = status in (202, 408, 429) or 500 <= status <= 599
+                suffix = "; submission status is unknown" if uncertain else ""
+                raise NvidiaError(
+                    f"NVIDIA API returned HTTP {status}{suffix}",
+                    http_status=status,
+                    submission_unknown=uncertain,
+                )
             blob = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as exc:
-        uncertain = exc.code in (408, 429) or exc.code >= 500
+        code = exc.code
+        uncertain = code in (408, 429) or code >= 500
         exc.close()
-        raise NvidiaError(f"NVIDIA API returned HTTP {exc.code}", http_status=exc.code,
-                          submission_unknown=uncertain) from None
-    except (URLError, TimeoutError, OSError) as exc:
+        suffix = "; submission status is unknown" if uncertain else ""
+        raise NvidiaError(
+            f"NVIDIA API returned HTTP {code}{suffix}",
+            http_status=code,
+            submission_unknown=uncertain,
+        ) from None
+    except NvidiaError:
+        raise
+    except (URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
         raise NvidiaError(f"NVIDIA API connection failed ({type(exc).__name__}); submission status is unknown",
                           submission_unknown=True) from None
     if len(blob) > MAX_RESPONSE_BYTES:
         raise NvidiaError("NVIDIA API response exceeds the 100 MiB limit")
+    if api_key and api_key.encode("utf-8") in blob:
+        raise NvidiaError("NVIDIA API response contained credential material")
     try:
         result = json.loads(blob)
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise NvidiaError("NVIDIA API returned invalid JSON") from None
     if not isinstance(result, dict):
         raise NvidiaError("NVIDIA API returned an invalid result object")
+    if api_key and _decoded_contains_credential(result, api_key):
+        raise NvidiaError("NVIDIA API response contained credential material")
     return result
 
 
@@ -352,19 +392,34 @@ def predict(request: dict, output_dir: Path, api_key: str, *, timeout: float = 6
     started = time.monotonic()
     try:
         result = _send(encoded, api_key, float(timeout))
+        if _decoded_contains_credential(result, api_key):
+            raise NvidiaError("NVIDIA API response contained credential material")
         requested_format = request["inputs"][0].get("output_format", "cif")
         extracted, metadata = _extract(result, requested_format, request.get("request_id"),
                                        request["inputs"][0].get("input_id"))
     except NvidiaError as exc:
-        failure = {"provider": "nvidia", "model": MODEL,
-                   "status": "unknown" if exc.submission_unknown else "failed",
-                   "http_status": exc.http_status, "message": str(exc),
-                   "request_sha256": hashlib.sha256(request_path.read_bytes()).hexdigest()}
+        message = str(exc).replace(api_key, "[redacted]")[:500]
+        failure = {
+            "schema_version": 1,
+            "provider": "nvidia",
+            "model": MODEL,
+            "status": "unknown" if exc.submission_unknown else "failed",
+            "http_status": exc.http_status,
+            "message": message,
+            "request_id": request.get("request_id"),
+            "request_sha256": hashlib.sha256(request_path.read_bytes()).hexdigest(),
+            "elapsed_wall_seconds": round(time.monotonic() - started, 3),
+            "submission_unknown": exc.submission_unknown,
+        }
         status_path = output_dir / "status.json"
         status_path.write_text(json.dumps(failure, indent=2) + "\n", encoding="utf-8")
         _receipt(output_dir, request_path, failure["status"], [request_path, status_path],
                  http_status=exc.http_status)
-        raise
+        raise NvidiaError(
+            message,
+            http_status=exc.http_status,
+            submission_unknown=exc.submission_unknown,
+        ) from None
     files = []
     for index, (blob, fmt, scores) in enumerate(extracted, 1):
         name = f"sample-{index:02d}.{fmt}"
@@ -388,8 +443,13 @@ def predict(request: dict, output_dir: Path, api_key: str, *, timeout: float = 6
     }
     manifest_path = output_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    provenance_path = _receipt(output_dir, request_path, "complete",
-                               [request_path, *(output_dir / entry["path"] for entry in files), manifest_path])
+    provenance_path = _receipt(
+        output_dir,
+        request_path,
+        "complete",
+        [request_path, *(output_dir / entry["path"] for entry in files), manifest_path],
+        http_status=200,
+    )
     return {"manifest": str(manifest_path), "outputs": [str(output_dir / entry["path"]) for entry in files],
             "scores": [entry["scores"] for entry in files], "elapsed_wall_seconds": manifest["elapsed_wall_seconds"],
             "provenance": str(provenance_path)}
@@ -418,7 +478,7 @@ def load_api_key(env_file: Path | None = None) -> str:
     return ""
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="regen fold-nvidia")
     subcommands = parser.add_subparsers(dest="command", required=True)
     run = subcommands.add_parser("predict", help="submit one explicit OpenFold3 JSON request")
@@ -438,9 +498,13 @@ def main(argv: list[str] | None = None) -> None:
         summary = predict(request, args.out, load_api_key(), timeout=args.timeout)
     except (ValueError, NvidiaError, OSError, json.JSONDecodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
-        raise SystemExit(1) from None
+        status_artifact = args.out / "status.json"
+        if isinstance(exc, NvidiaError) and status_artifact.is_file():
+            print(f"status artifact: {status_artifact}", file=sys.stderr)
+        return 1
     print(json.dumps(summary, indent=2, allow_nan=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

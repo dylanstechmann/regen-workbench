@@ -1,0 +1,46 @@
+{
+  "confirmatory_claim_allowed": false,
+  "generated_by": "oxygenlab emit-settlement-002 --scenario examples/settlement-002/scenario.json --handoff examples/oxygen-handoff/handoff.json --perfusion-context examples/perfusion-context/fixture.json --out examples/settlement-002/contribution.json --desk-handoff examples/settlement-002/desk-handoff.json",
+  "open_gates": [
+    "Owner review and approval of synthetic settlement-002 7-site comparative scenario, batch oxygen-uptake parameters, buoyancy-convection sensitivity boundaries, and incubator utility assumptions pending.",
+    "BG-001..015 remain UNRESOLVED (human authority required; constructionBlocked=true, nonHabitable=true).",
+    "Integrated deep-space-ship remains deferred pending the five physical ledgers recorded in habitat-resource-sandbox examples/spaceship-concept-boundary.json.",
+    "Sustainability remains not_assessed across all 7 modeled sites.",
+    "No biological, organoid-viability, hypoxia, potency, or clinical readiness claimed; all kinetic parameters and partial-gravity/microgravity convection boundaries are illustrative and uncalibrated.",
+    "No universal incubator %O2-to-dissolved-mol/m^3 conversion, no flow-to-oxygen mapping, and no pump specification are assumed or produced."
+  ],
+  "pinned_artifacts": [
+    {
+      "bytes": 16865,
+      "path": "examples/oxygen-handoff/handoff.json",
+      "role": "sphere_oxygen_handoff",
+      "sha256": "5a0fe1fa8a100a01849e23f80b26a4302b0302218876f3b85cb47b38947bad55"
+    },
+    {
+      "bytes": 605,
+      "path": "examples/perfusion-context/fixture.json",
+      "role": "synthetic_perfusion_context",
+      "sha256": "8cf9e13669c7168c81912c5e4a933f2a73c185f3beeac1476202d36ab19a17e6"
+    },
+    {
+      "bytes": 38177,
+      "path": "examples/settlement-002/contribution.json",
+      "role": "settlement_contribution",
+      "sha256": "cd18801c08c619d31d43650f382bcbb0c4d9369ed43dde81d09e02a4075f85e1"
+    },
+    {
+      "bytes": 9129,
+      "path": "examples/settlement-002/scenario.json",
+      "role": "vendored_scenario",
+      "sha256": "6ea84242c01b3dfdb44ce62723e6de99651c0ccab531f7f120cfd0ea1b35e9ea"
+    }
+  ],
+  "repo": "organoid-oxygen-lab",
+  "scenario_id": "settlement-002",
+  "schema": "settlement-desk-handoff/1",
+  "scientific_review": "unrecorded_in_catalog",
+  "service_id": "oxygen_transport_modeling",
+  "summary": "AI-assisted personal hobby and learning Research Desk handoff for organoid-oxygen-lab (zone bio-lab, service oxygen_transport_modeling) under synthetic scenario settlement-002. Reuses batch_budget.py spherical shell stoichiometry across 7 sites: earth-subsurface 2-incubator baseline (1.012e-05 kg/day O2 derived, applicable), 5 pressurized/microgravity 1-incubator limited_envelope sites (5.06e-06 kg/day O2 derived at 0.5x batch count, explicitly documenting Moon 0.165 g and Mars 0.38 g reduced buoyancy-convection boundaries plus orbital-station 0.0 g diffusion-dominated and bubble-trapping risks), and uncrewed satellite-platform (not_applicable, not_assessed). Unmodeled settlement resources stay not_assessed; BG-001..015 remain UNRESOLVED, sustainability remains not_assessed, and no biological, organoid-viability, clinical, %O2-to-mol/m^3 conversion, flow-to-oxygen, or pump-specification claims are made.",
+  "synthetic": true,
+  "zone_id": "bio-lab"
+}

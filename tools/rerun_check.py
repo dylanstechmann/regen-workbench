@@ -235,6 +235,8 @@ def compare(expected, observed, tolerance_rel=REL_TOLERANCE, tolerance_abs=ABS_T
             state["max_rel_deviation"] = max(state["max_rel_deviation"], relative)
             if absolute > tolerance_abs and relative > tolerance_rel:
                 state["beyond_tolerance"].append(path.rstrip("."))
+        elif isinstance(left, bool) != isinstance(right, bool):
+            state["structural"].append(f"{path.rstrip('.')}: boolean/non-boolean types differ")
         elif left != right:
             state["structural"].append(f"{path.rstrip('.')}: values or types differ")
 

@@ -1,0 +1,58 @@
+{
+  "confirmatory_claim_allowed": false,
+  "generated_by": "node scripts/export-settlement-002.mjs --out examples/settlement-002/contribution.json --desk-out examples/settlement-002/desk-handoff.json",
+  "open_gates": [
+    "Owner review and approval of synthetic settlement-002 7-site bio-lab batch schedules and resource assumptions pending.",
+    "BG-001..015 remain UNRESOLVED (human authority required; no robotics, fabrication, or construction release authorized).",
+    "Sustainability remains not_assessed across all 7 modeled settlement sites.",
+    "Integrated deep-space-ship variant remains deferred pending the five physical ledgers in habitat-resource-sandbox examples/spaceship-concept-boundary.json.",
+    "No biological validation, tissue viability, sterility, transplant-readiness, or clinical claim is made; all bioprinting-workbench models and 7-site print-run schedules are synthetic and illustrative.",
+    "Unmodeled resources (water_l_per_day, floor_area_m2, drone_flight_minutes_per_day, oxygen_kg_per_day, food_kcal_per_day) and single-use sterile plasticware unit masses remain not_assessed across all 7 sites and are never imputed."
+  ],
+  "pinned_artifacts": [
+    {
+      "bytes": 10026,
+      "path": "examples/settlement-001/contribution.json",
+      "role": "settlement_contribution_v1",
+      "sha256": "386c15016ca5c5c75fc56021ab6cf10c99fe2c5b30675c04ccb9985c12bccbe8"
+    },
+    {
+      "bytes": 46459,
+      "path": "examples/settlement-002/contribution.json",
+      "role": "settlement_contribution_v2",
+      "sha256": "99ec404b70c1f9d4aaa83522f1fc1fab930e322ff9ce7e3559a2e97ec8bf8d57"
+    },
+    {
+      "bytes": 9129,
+      "path": "examples/settlement-002/scenario.json",
+      "role": "vendored_scenario_v2",
+      "sha256": "6ea84242c01b3dfdb44ce62723e6de99651c0ccab531f7f120cfd0ea1b35e9ea"
+    },
+    {
+      "bytes": 185,
+      "path": "tests/fixtures/oxygen-handoff/example-input.json",
+      "role": "slab_handoff_input_fixture",
+      "sha256": "91b7634d48ef27c5f6edc6d6d84ee83176c112c6eb624931dd72811580423dea"
+    },
+    {
+      "bytes": 195,
+      "path": "tests/fixtures/oxygen-handoff/krogh-example-input.json",
+      "role": "krogh_handoff_input_fixture",
+      "sha256": "0c0a41dc07e82f78eac6d7b949e63e020bbcea0d69c4a1d8da2fa452fbe76945"
+    },
+    {
+      "bytes": 16865,
+      "path": "tests/fixtures/oxygen-handoff/organoid-sphere-handoff.json",
+      "role": "organoid_sphere_comparison_fixture",
+      "sha256": "5a0fe1fa8a100a01849e23f80b26a4302b0302218876f3b85cb47b38947bad55"
+    }
+  ],
+  "repo": "bioprinting-workbench",
+  "scenario_id": "settlement-002",
+  "schema": "settlement-desk-handoff/1",
+  "scientific_review": "unrecorded_in_catalog",
+  "service_id": "tissue_model_research",
+  "summary": "Synthetic 7-site settlement-002 bio-lab tissue_model_research handoff from bioprinting-workbench (6 active/limited-envelope sites from 6 prints/day on earth-subsurface to 2 prints/day microgravity scaffold-only on orbital-station; satellite-platform marked not_applicable). Pins settlement-002 and settlement-001 contribution artifacts alongside existing Krogh/slab/sphere oxygen-handoff fixtures for Research Desk byte verification. Strictly illustrative and agent-run; no biological validation, tissue viability, sterility, or clinical readiness is claimed, BG-001..015 remain UNRESOLVED, and sustainability remains not_assessed.",
+  "synthetic": true,
+  "zone_id": "bio-lab"
+}

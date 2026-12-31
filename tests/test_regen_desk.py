@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -868,6 +869,166 @@ class DeskTests(unittest.TestCase):
             response = connection.getresponse()
             self.assertEqual(response.status, 403)
             response.read()
+
+    def test_gnina_fingerprint_cache_avoids_rehash_and_stays_fast(self):
+        gnina_bin = regen.CACHE / "gnina" / "gnina"
+        gnina_bin.parent.mkdir(parents=True)
+        gnina_bin.write_bytes(b"mock gnina binary")
+        digest = hashlib.sha256(b"mock gnina binary").hexdigest()
+        calls = []
+
+        def fake_probe(path, expected_sha256=None):
+            calls.append(path)
+            if path is None:
+                return {"available": False, "path": None, "version": None, "sha256": None, "error": "not installed"}
+            return {"available": True, "path": str(path), "version": "gnina 1.3.3", "sha256": digest, "error": None}
+
+        with patch.object(regen, "probe_executable", side_effect=fake_probe):
+            first = self.desk.state()
+            initial_calls = len(calls)
+            t0 = time.monotonic()
+            second = self.desk.state()
+            elapsed = time.monotonic() - t0
+        self.assertTrue(first["docking_tools"]["gnina"])
+        self.assertTrue(second["docking_tools"]["gnina"])
+        self.assertEqual(len(calls), initial_calls)
+        self.assertLess(elapsed, 0.5)
+
+    def test_corrupt_run_json_is_skipped_on_startup_state_and_page_and_404s_on_run(self):
+        bad_id = "c" * 32
+        bad_dir = self.desk.runs / bad_id
+        bad_dir.mkdir()
+        (bad_dir / "run.json").write_text("{corrupt json", encoding="utf-8")
+        reloaded = desk.Desk(self.desk.root, recover_pending=True)
+        self.addCleanup(lambda: reloaded.executor.shutdown(wait=True))
+        state = reloaded.state()
+        self.assertFalse(any(r["id"] == bad_id for r in state["runs"]))
+        page = reloaded.run_page("glycation")
+        self.assertEqual(page["total"], 0)
+        with self.assertRaises(FileNotFoundError):
+            reloaded.run(bad_id)
+
+    def test_docking_catches_docking_error_without_touching_stderr(self):
+        structures = regen.DATA / "structures"
+        structures.mkdir(parents=True, exist_ok=True)
+        receptor = structures / "receptor.pdbqt"
+        ligand = structures / "ligand.pdbqt"
+        receptor.write_text("ATOM      1  C   GLY A   1      0.000   0.000   0.000  0.00  0.00    +0.000 C\n")
+        ligand.write_text("HETATM    1  C1  UNL     1      0.000   0.000   0.000  0.00  0.00    +0.000 C\n")
+        run_dir = self.desk.runs / ("d" * 32)
+        run_dir.mkdir()
+        params = {
+            "engine": "gnina",
+            "receptor": str(receptor),
+            "ligand": str(ligand),
+            "label": "test-lig",
+            "role": "candidate",
+            "center": [0.0, 0.0, 0.0],
+            "size": [20.0, 20.0, 20.0],
+            "exhaustiveness": 8,
+            "num_modes": 9,
+            "cpu": 4,
+            "seed": 42,
+        }
+        sentinel_stderr = io.StringIO()
+        digest = hashlib.sha256(b"mock gnina").hexdigest()
+        gnina_bin = regen.CACHE / "gnina" / "gnina"
+        gnina_bin.parent.mkdir(parents=True, exist_ok=True)
+        gnina_bin.write_bytes(b"mock gnina")
+        with patch.object(sys, "stderr", sentinel_stderr), \
+                patch.object(self.desk, "docking_tool_status", return_value={
+                    "vina": {"available": False},
+                    "gnina": {"available": True, "sha256": digest},
+                }), \
+                patch.object(regen, "run_gnina_docking", side_effect=regen.DockingError("mock docking failure")) as runner:
+            with self.assertRaisesRegex(ValueError, "mock docking failure"):
+                self.desk.docking(run_dir, params)
+        self.assertEqual(sentinel_stderr.getvalue(), "")
+        self.assertTrue(runner.call_args.kwargs["raise_on_error"])
+        self.assertFalse(runner.call_args.kwargs["emit_stdout"])
+        self.assertEqual(runner.call_args.kwargs["executable_sha256"], digest)
+
+    def test_completion_json_matches_run_json_on_finalization_error_and_pending_resets(self):
+        with patch.object(desk, "search_provider",
+                          return_value=({"results": []}, [desk.hit("pubmed", "Study", "https://example.org/s")])), \
+                patch.object(regen, "record", side_effect=OSError("provenance write failed")):
+            run = self.finish({"kind": "search", "query": "test", "providers": ["pubmed"]})
+        self.assertEqual(run["status"], "failed")
+        self.assertIn("Provenance finalization failed", run["error"])
+        completion = json.loads((self.desk.runs / run["id"] / "completion.json").read_text())
+        self.assertEqual(completion["status"], "failed")
+        self.assertEqual(completion["error"], run["error"])
+        self.assertEqual(self.desk.pending, 0)
+
+        with patch.object(self.desk, "save_run", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                self.desk.submit({"blueprint_id": "glycation", "kind": "search", "query": "test", "providers": ["pubmed"]})
+        self.assertEqual(self.desk.pending, 0)
+
+    def test_fetch_json_refuses_redirect(self):
+        received = {"origin": 0, "destination": 0}
+
+        class DestHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                received["destination"] += 1
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            def log_message(self, *_args):
+                pass
+
+        dest = ThreadingHTTPServer(("127.0.0.1", 0), DestHandler)
+
+        class OriginHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                received["origin"] += 1
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{dest.server_port}/target")
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        origin = ThreadingHTTPServer(("127.0.0.1", 0), OriginHandler)
+        threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in (origin, dest)]
+        for t in threads:
+            t.start()
+        try:
+            with self.assertRaisesRegex(desk.ProviderError, "HTTP 302"):
+                desk.fetch_json(f"http://127.0.0.1:{origin.server_port}/start")
+            self.assertEqual(received, {"origin": 1, "destination": 0})
+        finally:
+            for s in (origin, dest):
+                s.shutdown()
+                s.server_close()
+            for t in threads:
+                t.join(timeout=2)
+
+    def test_state_and_mutations_return_deep_copied_snapshots(self):
+        bp = self.desk.blueprint({"title": "Mutate test"})
+        bp["title"] = "Tampered"
+        self.assertNotEqual(self.desk.store["blueprints"][-1]["title"], "Tampered")
+        snap = self.desk.state()
+        snap["blueprints"][0]["title"] = "Tampered state"
+        self.assertNotEqual(self.desk.store["blueprints"][0]["title"], "Tampered state")
+
+    def test_submit_rejects_chemistry_job_when_rdkit_unavailable(self):
+        with patch.object(desk.importlib.util, "find_spec", return_value=None):
+            with self.assertRaisesRegex(ValueError, "RDKit"):
+                self.desk.submit({"kind": "compound", "blueprint_id": "glycation", "name": "L-carnosine"})
+
+    def test_compounds_rejects_malicious_or_non_integer_cid(self):
+        fake_rdkit = SimpleNamespace(rdBase=SimpleNamespace(rdkitVersion="0.0"))
+        run_dir = self.desk.runs / ("e" * 32)
+        run_dir.mkdir(parents=True)
+        for bad_cid in ("../escape", True, 0, -5, "123"):
+            with self.subTest(bad_cid=bad_cid):
+                fake_payload = {"PropertyTable": {"Properties": [{"CID": bad_cid, "Title": "Bad", "SMILES": "CCO"}]}}
+                with patch.dict(sys.modules, {"rdkit": fake_rdkit, "rdkit.rdBase": fake_rdkit.rdBase}), \
+                        patch.object(desk, "fetch_json", return_value=fake_payload):
+                    with self.assertRaisesRegex(desk.ProviderError, "invalid compound CID"):
+                        self.desk.compounds(run_dir, {"kind": "compound", "name": "ethanol", "threshold": 90})
 
 
 @unittest.skipUnless(importlib.util.find_spec("rdkit"), "RDKit is optional in the dev image")

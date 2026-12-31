@@ -20,7 +20,7 @@ fit on 16 GB VRAM. Do these once, then point agents at the resulting keys via
 | Service | What it replaces | Cost if you stay on the free/academic tier | When to actually use it |
 |---|---|---|---|
 | Tamarind Bio | Large Boltz / AF3-class folds, design campaigns | Free tier + academic bump (job caps) | 16 GB VRAM OOM, multimers, ligands + affinity at size |
-| Colab (Google account you already have) | Occasional A100-class fold | AI Pro already paid; Colab compute is separate and metered | One showcase complex |
+| Colab (Google account you already have) | Occasional A100-class fold | Paid compute is metered; see [compute routes](docs/COMPUTE_PROVIDERS.md) | One showcase complex; use [the notebook](notebooks/openfold3-colab.ipynb) |
 | RCSB / AFDB / UniProt / STRING / ChEMBL / PubChem / EuropePMC | Plugin databases | Free | Already wired in `regen` |
 | ColabFold public MSA server | Local MMseqs2 1 TB+ DBs | Free, rate-limited | Default for ColabFold sibling jobs |
 | OpenFold3 preview | Complex-structure prediction based on AlphaFold 3 | Open source; optional Docker image and model-parameter download | Use `docker compose --profile openfold3 run --rm openfold3 predict ...`; see [DOCKING.md](DOCKING.md) for caveats and data flow |
@@ -39,6 +39,7 @@ fit on 16 GB VRAM. Do these once, then point agents at the resulting keys via
 | GNINA | Optional CNN-scoring dock engine | Install the checksum-pinned v1.3.3 binary into shared cache with `regen install-gnina`; runner is CPU-only |
 | DiffDock | Separate deep-learning docking environment and model weights | Not installed; evaluate as an independent local backend before adding it |
 | Rowan / DFT vendors | Quantum chemistry credits | One calculation for a paper figure, not a subscription |
+| Modal | Self-hosted GPU/NIM overflow without owning a machine; best for a controlled NIM deployment rather than a one-off fold | $30/month Starter credit then per-second billing; see [compute routes](docs/COMPUTE_PROVIDERS.md) |
 | Adaptyv Bio | Wet-lab protein orders | Hundreds of $ per protein; only after computational triage |
 | Inductive / commercial ADMET | Sales-gated | Use RDKit + public Chemprop weights first |
 | Full AF2 genetic DBs (~2 TB+) | Disk + days of download | Use ColabFold MSA server instead |
@@ -62,7 +63,10 @@ assert universal open model licensing.
 hosted API Catalog adapter, not a local NGC container pull. It reads only the
 already-injected `NVIDIA_API_KEY` process variable and never falls back to
 opening `.env` itself. The existing one-off `remote-fold` profile can inject
-that variable without putting the key in command arguments.
+that variable without putting the key in command arguments; inside that
+container, host `./data/` is mounted at `/lab/data/` (pass
+`/lab/data/structures/boltz2/NEW_DIR` to `--out`) and `./config/` is mounted
+read-only at `/lab/workbench/config/`.
 
 This phase used no NVIDIA key and made no NVIDIA network request or hosted
 inference; its responses and transports were synthetic/mocked. Hosted model
@@ -72,6 +76,70 @@ used. Before any future live submission, rotate it privately and review the
 hosted trial terms, NVIDIA Community Model License, upstream MIT license,
 input/output retention, quota/cost, and input sensitivity. Do not paste the
 rotated key into chat or write it into a request, fixture, receipt, or manifest.
+
+### Virtual-cell foundation models & OMTX scope
+
+`config/foundation-models.json` (read via `regen models catalog|route|check`,
+MCP resource `regen://config/foundation-models.json`, and Desk `GET /api/foundation-models`)
+catalogs seven virtual-cell / single-cell / spatial foundation models alongside
+hosted structural providers, without bundling weights or enabling MCP/browser execution:
+
+- **Google CellGemma (`google/cellgemma-e4b`):** Apache-2.0 (`license_review_required: true`);
+  Gemma 4 E4B (8B total / ~4.5B effective params, 16K context, Stage 1 residual
+  DEG LM + Stage 2 dataset-specific `ExpressionDecoders`). Quantized or SGLang
+  local serving can fit 16 GB VRAM; opt-in CLI `regen cellgemma predict` reads
+  ONLY explicit process env vars (`CELLGEMMA_ENDPOINT_URL`, plus `NVIDIA_API_KEY`
+  for `nvidia_nim` or `OMTX_API_KEY` for `omtx`), refuses redirects and non-HTTPS
+  remote URLs (allowing `http://127.0.0.1` / `http://localhost` ONLY for
+  `local_sglang`), and never reads `.env`.
+- **Arc Institute State (`ST-Tahoe`, `SE-600M`) & Stack (`Stack-Large-Aligned`):**
+  Cataloged with opt-in offline request validators and CLI adapters
+  (`regen vc --adapter arc-state-st|arc-state-se|arc-stack`) under **Arc
+  Research Institute Non-Commercial Licenses** (`license_review_required: true`).
+  `SE-600M` fits local 16 GB inference; `ST-Tahoe` and `Stack-Large-Aligned` are
+  tight or better run on short-lived cloud GPUs after reviewing non-commercial terms.
+- **Tahoe-x1 (`tahoebio/Tahoe-x1`: `Tx1-70M`, `Tx1-1B`, `Tx1-3B`):** Apache-2.0
+  weights (`license_review_required: true`); pretrained on Tahoe-100M (largely
+  cancer cell lines, requiring primary non-transformed cell controls and
+  Bemis-Murcko scaffold-split holdouts). `Tx1-70M`/`1B` fit 16 GB VRAM; `3B`
+  requires quantization or cloud GPU.
+- **LUNA (`mlbio-epfl/LUNA`):** MIT code; **verify each checkpoint's specific
+  weight card** (e.g. `CC BY-ND 4.0`, `license_review_required: true`) before
+  reuse. Modest spatial ROIs fit 16 GB VRAM; reconstructed 2D/3D coordinates
+  never replace histology or measured vascular/oxygen gradients.
+- **C2S-Scale (`vandijklab/cell2sentence`: Gemma-2-2B / 27B, Pythia-1b-pt):**
+  Apache-2.0 code / `CC-BY-4.0` weights plus **Gemma Terms of Use**
+  (`license_review_required: true`). `Pythia-1b-pt` and `2B` fit 16 GB VRAM;
+  `27B` requires cloud GPU.
+- **OMTX (`omtx.ai`):** `OMTX_ENDPOINT_URL` and `OMTX_API_KEY` are read strictly
+  from process `os.environ` (`configured_not_verified: true`; never reads `.env`)
+  by the HTTPS-only `regen omtx status|validate|predict` / `regen vc --adapter omtx`
+  adapter supporting `/v2/hub/<model>/start` and bounded same-origin async status
+  polling. Review commercial API terms, retention, and cost before any live call;
+  never paste credentials into chat, repos, or receipts.
+- **Unified pure-stdlib virtual-cell & NIM adapters (`config/virtual-cell-adapters.json`,
+  MCP `regen://config/virtual-cell-adapters.json`, Desk `GET /api/virtual-cell-adapters`):**
+  `regen vc list|status|validate|predict` adds bounded offline request validators
+  and opt-in CLI adapters for `arc-state-st`, `arc-state-se`, `arc-stack`,
+  `tahoe-x1`, `luna`, `c2s-scale`, `omtx`, and `bionemo-nim` (plus `--adapter cellgemma`
+  delegation), anchored to 10 offline dry-run fixtures under `examples/virtual_cells/`.
+  Remote endpoints require HTTPS (`http://127.0.0.1` / `localhost` / `[::1]` is
+  permitted only for explicit `local_gpu` / `local_sglang` routes), refuse
+  redirects, block credential echoes, confine outputs to
+  `data/virtual_cells/<adapter>/<run_dir>`, and are never exposed as MCP tools or
+  Desk browser POST routes.
+
+All virtual-cell and structural outputs remain bounded at
+`in_silico_or_synthetic_only` (`confirmatory_claim_allowed: false`,
+`clinical_or_cosmetic_intervention_authorized: false`,
+`scientific_review: not_established_by_this_tool`).
+
+## Compute overflow routes
+
+Local hardware is the default. Hosted NVIDIA, JapanFold, OMTX, Colab, and Modal
+are deliberate per-run choices; none is auto-invoked by MCP or the research
+desk. The status, cost, credential, and limit matrix is
+[docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md).
 
 ## Google Cloud, on purpose
 

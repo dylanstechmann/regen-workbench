@@ -10,17 +10,45 @@ stderr.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
-CONFIG_DIR = Path(os.environ.get("REGEN_ROOT", "/lab")).resolve() / "workbench" / "config"
-DATA_DIR = Path(os.environ.get("REGEN_DATA", Path(os.environ.get("REGEN_ROOT", "/lab")).resolve() / "data"))
+_STDLIB_SUBPROCESS_RUN = subprocess.run
+
+_DEFAULT_ROOT = (
+    Path(os.environ["REGEN_ROOT"]).resolve()
+    if os.environ.get("REGEN_ROOT")
+    else (Path("/lab").resolve() if Path("/lab").exists() else Path(__file__).resolve().parents[1])
+)
+WORKBENCH_ROOT = _DEFAULT_ROOT
+CONFIG_DIR = _DEFAULT_ROOT / "workbench" / "config"
+if not CONFIG_DIR.is_dir():
+    _LOCAL_CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
+    if _LOCAL_CONFIG_DIR.is_dir():
+        CONFIG_DIR = _LOCAL_CONFIG_DIR
+_DEFAULT_DATA = Path(os.environ.get("REGEN_DATA", _DEFAULT_ROOT / "data"))
+DATA_DIR = _DEFAULT_DATA
+
+PYMOL_SAFE_FORMATS = {
+    ".pdb": "pdb",
+    ".ent": "pdb",
+    ".cif": "cif",
+    ".mmcif": "cif",
+    ".sdf": "sdf",
+    ".mol": "mol",
+    ".mol2": "mol2",
+    ".xyz": "xyz",
+}
 
 PROTOCOL_VERSION = "2025-11-25"
 SUPPORTED_PROTOCOL_VERSIONS = {
@@ -32,7 +60,6 @@ SUPPORTED_PROTOCOL_VERSIONS = {
 SERVER_VERSION = "0.1.0"
 MAX_INPUT_CHARS = 1_000_000
 MAX_OUTPUT_CHARS = 60_000
-WORKBENCH_ROOT = Path(os.environ.get("REGEN_ROOT", "/lab")).resolve()
 REGEN_CLI = Path(
     os.environ.get("REGEN_CLI", "/opt/regen/tools/regen.py")
 ).resolve()
@@ -342,8 +369,6 @@ def _bounded_int(
 def _bounded_float(
     args: dict[str, Any], key: str, minimum: float, maximum: float
 ) -> float:
-    import math
-
     value = args.get(key)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ToolInputError(f"'{key}' must be a number")
@@ -363,7 +388,11 @@ def _contained_path(
         resolved = path.resolve(strict=must_exist)
     except OSError as exc:
         raise ToolInputError("input path does not exist or cannot be resolved") from exc
-    allowed_roots = [(WORKBENCH_ROOT / "data").resolve()]
+    allowed_roots = [DATA_DIR.resolve()]
+    if DATA_DIR == _DEFAULT_DATA and WORKBENCH_ROOT != _DEFAULT_ROOT:
+        wb_data = (WORKBENCH_ROOT / "data").resolve()
+        if wb_data not in allowed_roots:
+            allowed_roots.append(wb_data)
     if not writable:
         allowed_roots.append((WORKBENCH_ROOT / "projects").resolve())
     if not any(resolved == root or root in resolved.parents for root in allowed_roots):
@@ -381,7 +410,6 @@ def _validate_arguments(name: str, args: Any) -> dict[str, Any]:
         raise ToolInputError(f"unknown argument(s): {', '.join(sorted(extra))}")
 
     if name in {"regen_expression_contrast", "regen_compound_screen", "regen_pipeline"}:
-        import math
         result = {}
         for field in (["matrix", "samples"] if name in {"regen_expression_contrast", "regen_pipeline"} else ["input"]):
             source = _contained_path(_require_string(args, field, max_length=1000), must_exist=True)
@@ -486,18 +514,30 @@ def _validate_arguments(name: str, args: Any) -> dict[str, Any]:
             raise ToolInputError("descriptors must be a boolean")
         return {"smiles": smiles, "--descriptors": descriptors}
     if name == "regen_pymol_png":
-        structure = _contained_path(
-            _require_string(args, "structure", max_length=1000), must_exist=True
-        )
+        raw_structure_arg = _require_string(args, "structure", max_length=1000)
+        raw_structure = Path(raw_structure_arg)
+        if not raw_structure.is_absolute():
+            raw_structure = WORKBENCH_ROOT / raw_structure
+        if raw_structure.is_symlink():
+            raise ToolInputError("structure must not be a symbolic link")
+        structure = _contained_path(raw_structure_arg, must_exist=True)
         if not structure.is_file():
             raise ToolInputError("structure must point to an existing regular file")
+        if (
+            raw_structure.suffix.lower() not in PYMOL_SAFE_FORMATS
+            or structure.suffix.lower() not in PYMOL_SAFE_FORMATS
+        ):
+            allowed_exts = ", ".join(sorted(PYMOL_SAFE_FORMATS))
+            raise ToolInputError(f"structure must use a safe structure format ({allowed_exts})")
         if structure.stat().st_size > 100 * 1024 * 1024:
             raise ToolInputError("structure exceeds the 100 MiB MCP limit")
-        output = _contained_path(
-            _require_string(args, "output", max_length=1000),
-            must_exist=False,
-            writable=True,
-        )
+        raw_output_arg = _require_string(args, "output", max_length=1000)
+        raw_output = Path(raw_output_arg)
+        if not raw_output.is_absolute():
+            raw_output = WORKBENCH_ROOT / raw_output
+        if raw_output.is_symlink():
+            raise ToolInputError("output must not be a symbolic link")
+        output = _contained_path(raw_output_arg, must_exist=False, writable=True)
         if output.suffix.lower() != ".png":
             raise ToolInputError("output must have a .png extension")
         return {"structure": str(structure), "-o": str(output)}
@@ -548,7 +588,7 @@ def _validate_arguments(name: str, args: Any) -> dict[str, Any]:
         if source.stat().st_size == 0 or source.stat().st_size > 10 * 1024 * 1024:
             raise ToolInputError("input CSV must be non-empty and no larger than 10 MiB")
         output = _contained_path(_require_string(args, "output", max_length=1000), must_exist=False, writable=True)
-        if output.exists() or not output.parent.is_dir() or output == (WORKBENCH_ROOT / "data").resolve():
+        if output.exists() or not output.parent.is_dir() or output in {DATA_DIR.resolve(), (WORKBENCH_ROOT / "data").resolve()}:
             raise ToolInputError("output must be a new report directory with an existing parent under /lab/data")
         direction = args.get("direction", "lower")
         if direction not in {"lower", "higher"}:
@@ -573,49 +613,168 @@ def _validate_arguments(name: str, args: Any) -> dict[str, Any]:
 
 def _cli_args(name: str, values: dict[str, Any]) -> list[str]:
     command = name.removeprefix("regen_").replace("_", "-")
-    result = [command]
+    flags: list[str] = []
+    positionals: list[str] = []
     for key, value in values.items():
         if key.startswith("--"):
             if isinstance(value, bool):
                 if value:
-                    result.append(key)
+                    flags.append(key)
             else:
-                result.extend([key, str(value)])
+                flags.extend([key, str(value)])
         elif key.startswith("-"):
-            result.extend([key, str(value)])
+            flags.extend([key, str(value)])
         else:
-            result.append(str(value))
+            positionals.append(str(value))
+    result = [command, *flags]
+    if positionals:
+        result.append("--")
+        result.extend(positionals)
     return result
 
 
+_EXPLICIT_SECRET_ENV_NAMES = (
+    "NCBI_API_KEY",
+    "OPENALEX_API_KEY",
+    "EMAIL",
+    "OPENALEX_MAILTO",
+)
+_SENSITIVE_ENV_FRAGMENTS = ("API_KEY", "TOKEN", "SECRET")
+
+
 def _redact(text: str) -> str:
-    for name in ("NCBI_API_KEY", "OPENALEX_API_KEY"):
-        api_key = os.environ.get(name, "")
-        if api_key:
-            text = text.replace(api_key, f"[REDACTED_{name}]")
+    if not text:
+        return text
+    candidates: list[tuple[str, str]] = []
+    seen_names: set[str] = set()
+    for name in _EXPLICIT_SECRET_ENV_NAMES:
+        value = os.environ.get(name, "")
+        if value and (name in ("NCBI_API_KEY", "OPENALEX_API_KEY") or len(value) >= 5):
+            candidates.append((name, value))
+            seen_names.add(name)
+    for name, value in sorted(os.environ.items()):
+        if name in seen_names or not value or len(value) < 5:
+            continue
+        upper = name.upper()
+        if any(fragment in upper for fragment in _SENSITIVE_ENV_FRAGMENTS):
+            candidates.append((name, value))
+    candidates.sort(key=lambda item: len(item[1]), reverse=True)
+    for name, value in candidates:
+        replacement = f"[REDACTED_{name}]"
+        text = text.replace(value, replacement)
+        encoded = quote(value, safe="")
+        if encoded != value:
+            text = text.replace(encoded, replacement)
+    return text
+
+
+def _log_mcp_event(
+    event: str,
+    *,
+    request_id: Any = None,
+    tool: str | None = None,
+    elapsed_s: float | None = None,
+    outcome: str,
+    detail: str = "",
+) -> None:
+    parts = [
+        datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        f"event={event}",
+        f"outcome={outcome}",
+    ]
+    if request_id is not None:
+        parts.append(f"request_id={request_id}")
+    if tool is not None:
+        parts.append(f"tool={tool}")
+    if elapsed_s is not None:
+        parts.append(f"elapsed_s={elapsed_s:.3f}")
+    if detail:
+        clean = " ".join(_redact(detail).split())
+        if len(clean) > 500:
+            clean = clean[:500] + "..."
+        parts.append(f"detail={clean}")
+    print(" ".join(parts), file=sys.stderr, flush=True)
+
+
+def _bounded_timeout_tail(raw: str | bytes | None) -> str:
+    if not raw:
+        return ""
+    text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+    text = _redact(text)
+    for prefix in (str(WORKBENCH_ROOT), str(DATA_DIR), str(REGEN_CLI)):
+        if prefix:
+            text = text.replace(prefix, "<path>")
+    text = text.strip()
+    if len(text) > 2000:
+        text = text[-2000:]
     return text
 
 
 def run_regen(name: str, args: list[str]) -> str:
     timeout = 960 if name in {"regen_dock_vina", "regen_dock_gnina"} else (
-        600 if name in {"regen_msa", "regen_pymol_png", "regen_compound_screen", "regen_expression_contrast", "regen_docking_benchmark"}
+        600 if name in {
+            "regen_msa",
+            "regen_pymol_png",
+            "regen_compound_screen",
+            "regen_expression_contrast",
+            "regen_docking_benchmark",
+            "regen_pipeline",
+        }
         else 180
     )
-    completed = subprocess.run(
-        [sys.executable, str(REGEN_CLI), *args],
-        cwd=str(WORKBENCH_ROOT),
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=False,
-        env=os.environ.copy(),
-    )
-    stdout = _redact(completed.stdout or "")
-    stderr = _redact(completed.stderr or "")
+    cmd = [sys.executable, str(REGEN_CLI), *args]
+    env = os.environ.copy()
+    if subprocess.run is not _STDLIB_SUBPROCESS_RUN:
+        try:
+            completed = subprocess.run(
+                cmd,
+                cwd=str(WORKBENCH_ROOT),
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+                env=env,
+            )
+        except subprocess.TimeoutExpired as exc:
+            tail = _bounded_timeout_tail(exc.stderr or exc.output)
+            detail = f": {tail}" if tail else ""
+            raise RegenExecutionError(f"regen command timed out after {timeout}s{detail}") from None
+        returncode = completed.returncode
+        raw_stdout = completed.stdout or ""
+        raw_stderr = completed.stderr or ""
+    else:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(WORKBENCH_ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+            start_new_session=(os.name != "nt"),
+        )
+        try:
+            raw_stdout, raw_stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if os.name != "nt":
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            else:
+                proc.kill()
+            _, raw_stderr = proc.communicate()
+            tail = _bounded_timeout_tail(raw_stderr)
+            detail = f": {tail}" if tail else ""
+            raise RegenExecutionError(f"regen command timed out after {timeout}s{detail}") from None
+        returncode = proc.returncode
+    stdout = _redact(raw_stdout)
+    stderr = _redact(raw_stderr)
     output = stdout.strip()
-    if completed.returncode != 0:
-        detail = stderr.strip() or output or f"regen exited with status {completed.returncode}"
-        raise RegenExecutionError(f"regen command failed ({completed.returncode}): {detail}")
+    if returncode != 0:
+        detail = stderr.strip() or output or f"regen exited with status {returncode}"
+        raise RegenExecutionError(f"regen command failed ({returncode}): {detail}")
+    if stderr.strip():
+        _log_mcp_event("child_stderr", tool=name, outcome="ok", detail=stderr.strip())
     if not output:
         output = "Command completed successfully."
     if len(output) > MAX_OUTPUT_CHARS:
@@ -660,6 +819,28 @@ def _list_resources() -> list[dict[str, Any]]:
             "mimeType": "text/yaml",
         },
         {
+            "uri": "regen://config/foundation-models.json",
+            "name": "Virtual-cell & structural foundation-model catalog",
+            "description": (
+                "Read-only JSON registry of virtual-cell, spatial, and hosted "
+                "structural models with 16 GB VRAM vs hosted routes, license "
+                "review gates, required negative controls, and "
+                "in_silico_or_synthetic_only boundaries (never executes remote models)."
+            ),
+            "mimeType": "application/json",
+        },
+        {
+            "uri": "regen://config/virtual-cell-adapters.json",
+            "name": "Virtual-cell & hosted provider adapter registry",
+            "description": (
+                "Read-only JSON mapping linking all foundation-models.json entries "
+                "to settlement-007 pure-stdlib request schemas, dry-run fixtures, "
+                "env var names, output confinement directories, and opt-in CLI "
+                "commands (never executes remote models via MCP)."
+            ),
+            "mimeType": "application/json",
+        },
+        {
             "uri": "regen://data/provenance",
             "name": "Provenance receipts",
             "description": (
@@ -672,17 +853,36 @@ def _list_resources() -> list[dict[str, Any]]:
     ]
 
 
+def _read_config_resource(uri: str, filename: str, mime_type: str) -> dict[str, Any]:
+    path = CONFIG_DIR / filename
+    if not path.is_file():
+        missing_text = (
+            f"# {filename} not found"
+            if mime_type == "text/yaml"
+            else json.dumps({"error": f"{filename} not found"})
+        )
+        return {"contents": [{"uri": uri, "text": missing_text, "mimeType": mime_type}]}
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        text = handle.read(MAX_OUTPUT_CHARS + 1)
+    effective_mime = mime_type
+    if len(text) > MAX_OUTPUT_CHARS:
+        marker = "\n# [truncated]" if mime_type == "text/yaml" else "\n[truncated]"
+        text = text[:MAX_OUTPUT_CHARS] + marker
+        if mime_type == "application/json":
+            effective_mime = "text/plain"
+    return {"contents": [{"uri": uri, "text": text, "mimeType": effective_mime}]}
+
+
 def _read_resource(uri: str) -> dict[str, Any]:
     """Read the content of a known resource URI."""
-    if uri == "regen://config/tools.yaml":
-        tools_yaml = CONFIG_DIR / "tools.yaml"
-        if not tools_yaml.is_file():
-            return {"contents": [{"uri": uri, "text": "# tools.yaml not found", "mimeType": "text/yaml"}]}
-        with tools_yaml.open(encoding="utf-8", errors="replace") as handle:
-            text = handle.read(MAX_OUTPUT_CHARS + 1)
-        if len(text) > MAX_OUTPUT_CHARS:
-            text = text[:MAX_OUTPUT_CHARS] + "\n# [truncated]"
-        return {"contents": [{"uri": uri, "text": text, "mimeType": "text/yaml"}]}
+    config_resources = {
+        "regen://config/tools.yaml": ("tools.yaml", "text/yaml"),
+        "regen://config/foundation-models.json": ("foundation-models.json", "application/json"),
+        "regen://config/virtual-cell-adapters.json": ("virtual-cell-adapters.json", "application/json"),
+    }
+    if uri in config_resources:
+        filename, mime_type = config_resources[uri]
+        return _read_config_resource(uri, filename, mime_type)
 
     if uri == "regen://data/provenance":
         provenance_dir = DATA_DIR / "provenance"
@@ -690,8 +890,7 @@ def _read_resource(uri: str) -> dict[str, Any]:
             return {"contents": [{"uri": uri, "text": "[]", "mimeType": "application/json"}]}
         files = sorted(provenance_dir.glob("*.json"), key=lambda p: p.name, reverse=True)[:100]
         listing = [{"name": f.name, "bytes": f.stat().st_size} for f in files]
-        import json as _json
-        return {"contents": [{"uri": uri, "text": _json.dumps(listing, indent=2), "mimeType": "application/json"}]}
+        return {"contents": [{"uri": uri, "text": json.dumps(listing, indent=2), "mimeType": "application/json"}]}
 
     if uri.startswith("regen://data/provenance/") and uri.endswith(".json"):
         filename = uri.removeprefix("regen://data/provenance/")
@@ -706,9 +905,13 @@ def _read_resource(uri: str) -> dict[str, Any]:
             return {"contents": [{"uri": uri, "text": "receipt not found", "mimeType": "text/plain"}]}
         with receipt_path.open(encoding="utf-8", errors="replace") as handle:
             text = handle.read(MAX_OUTPUT_CHARS + 1)
+        effective_mime = "application/json"
         if len(text) > MAX_OUTPUT_CHARS:
-            text = text[:MAX_OUTPUT_CHARS] + "\n[truncated]"
-        return {"contents": [{"uri": uri, "text": text, "mimeType": "application/json"}]}
+            text = _redact(text[:MAX_OUTPUT_CHARS]) + "\n[truncated]"
+            effective_mime = "text/plain"
+        else:
+            text = _redact(text)
+        return {"contents": [{"uri": uri, "text": text, "mimeType": effective_mime}]}
 
     return {"contents": [{"uri": uri, "text": f"unknown resource: {uri}", "mimeType": "text/plain"}]}
 
@@ -794,14 +997,33 @@ def handle_message(message: Any, state: dict[str, bool]) -> dict[str, Any] | Non
         name = params.get("name")
         if not isinstance(name, str) or name not in TOOL_BY_NAME:
             return _error(request_id, -32602, f"Unknown tool: {name}")
+        started = time.monotonic()
         try:
             text = call_tool(name, params.get("arguments", {}))
             result = {"content": [{"type": "text", "text": text}], "isError": False}
-        except (ToolInputError, RegenExecutionError, subprocess.TimeoutExpired) as exc:
+        except ToolInputError as exc:
+            result = _tool_error(_redact(str(exc))[:MAX_OUTPUT_CHARS])
+        except (RegenExecutionError, subprocess.TimeoutExpired) as exc:
+            elapsed = time.monotonic() - started
+            _log_mcp_event(
+                "tool_error",
+                request_id=request_id,
+                tool=name,
+                elapsed_s=elapsed,
+                outcome=type(exc).__name__,
+                detail=str(exc),
+            )
             result = _tool_error(_redact(str(exc))[:MAX_OUTPUT_CHARS])
         except Exception as exc:  # keep an implementation detail off the wire
-            detail = _redact(str(exc))
-            print(f"MCP tool {name} failed: {type(exc).__name__}: {detail}", file=sys.stderr)
+            elapsed = time.monotonic() - started
+            _log_mcp_event(
+                "tool_exception",
+                request_id=request_id,
+                tool=name,
+                elapsed_s=elapsed,
+                outcome=type(exc).__name__,
+                detail=str(exc),
+            )
             result = _tool_error(f"Tool failed: {type(exc).__name__}")
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
     return _error(request_id, -32601, f"Method not found: {method}") if has_id else None

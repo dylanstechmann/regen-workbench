@@ -112,11 +112,14 @@ Implementation references: [RDKit getting started](https://www.rdkit.org/docs/Ge
 
 `regen_expression_contrast` accepts `matrix`, `samples`, `reference`,
 `comparison`, `output`, and optional `pseudocount`.
+`regen_pipeline` accepts `matrix`, `samples`, `reference`, `comparison`,
+`output`, and optional `gene_set`, `pseudocount`, `n_bins`, `n_controls`, and
+`n_splits`.
 `regen_compound_screen` accepts `input`, `output`, and optional `conformers`,
 `seed`, `max_iters`. Inputs must be under `/lab/data` or `/lab/projects`,
 and outputs must be new directories under `/lab/data`. Copy the example CSVs
 there when exercising MCP; CLI examples above can read the repository mount.
-Both MCP operations have a ten-minute subprocess timeout.
+All three local analysis MCP tools have a ten-minute (600 s) subprocess timeout.
 
 ## Frozen cohort
 
@@ -129,7 +132,7 @@ Swapped labels and `FLIP_A` are the negative control and the declared failure ca
 
 The `pipeline` subcommand runs a unified, multi-stage workflow in one call:
 1. **Stage 1 (Expression Contrast)**: Calculates linear differential fold-changes, non-zero counts, and leave-one-out sensitivity diagnostics.
-2. **Stage 2 (Senescence Module Scoring)**: Quantifies control-subtracted scores. `senmayo` is the published 125-gene set; `fridman` and `sasp` are explicitly marked custom, unverified panels. Runs fail below 60% gene-set coverage and never substitute contrast-selected genes for a missing signature.
+2. **Stage 2 (Senescence Module Scoring)**: Quantifies control-subtracted scores. Supported `--gene-set` choices are `senmayo` (published 125-gene set), `fridman`, `fridman_up`, `fridman_down`, `fridman_signed`, and `sasp` (the non-SenMayo choices are explicitly marked custom, unverified panels). Optional tuning flags are `--n-bins` (5–100, default `25`), `--n-controls` (1–20, default `5`), `--n-splits` (2–10, default `3`), and `--pseudocount` (default `1.0`). Runs fail below 60% gene-set coverage and never substitute contrast-selected genes for a missing signature.
 3. **Stage 3 (Benchmark Evaluation)**: Evaluates predictions in stratified out-of-fold cross-validation. Every fold refits expression-matched controls, score scaling, differential marker selection, and logistic scaling on its training samples only. Samples sharing a `donor_id` or `batch_id` are held together as connected components. If these identifiers are absent, folds are sample-level and biological independence remains unverified. At least two independent components per class are required.
 4. **Stage 4 (Provenance Audit)**: Generates a unified `pipeline_manifest.json` and `REPORT.md` cryptographically linking every stage manifest to its upstream inputs and predecessor stage manifests via SHA-256 hashes.
 

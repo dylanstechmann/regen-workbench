@@ -21,9 +21,10 @@ function filterEntries(updateAddress = false) {
   const needle = query.value.trim().toLocaleLowerCase();
   let visible = 0;
   for (const card of cards) {
+    const searchable = card.dataset.search !== undefined ? card.dataset.search : card.textContent;
     card.hidden = Boolean((topic.value && card.dataset.topic !== topic.value) ||
       (kind.value && card.dataset.kind !== kind.value) ||
-      (needle && !card.textContent.toLocaleLowerCase().includes(needle)));
+      (needle && !searchable.toLocaleLowerCase().includes(needle)));
     if (!card.hidden) visible++;
   }
   count.textContent = `${visible} of ${cards.length} entries`;

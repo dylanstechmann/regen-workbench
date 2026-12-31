@@ -252,7 +252,10 @@ class CrossProjectReceiptAdapterTests(unittest.TestCase):
     def test_rejects_symlinks_duplicate_keys_nonfinite_and_oversized_files(self):
         valid_src = STUDY_DIR / "bioprint-slab-custody-receipt.json"
         link_path = self.tmp / "symlink-receipt.json"
-        link_path.symlink_to(valid_src)
+        try:
+            link_path.symlink_to(valid_src)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlink creation unavailable: {exc}")
         with self.assertRaisesRegex(cpr.CrossProjectReceiptError, "symbolic link"):
             cpr.verify_receipt_file(link_path)
 

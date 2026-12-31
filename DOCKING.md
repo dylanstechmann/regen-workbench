@@ -190,7 +190,9 @@ interpret co-folded placement as a docking score or measured binding.
 
 Checked 2026-10-03. The explicit `regen fold-japanfold` and
 `regen fold-nvidia` CLI commands run in a one-off Compose service. Remote model
-inference is not exposed through MCP or the research desk.
+inference is not exposed through MCP or the research desk. The consolidated
+route matrix, including Colab and Modal overflow that are **not** wired, is
+[docs/COMPUTE_PROVIDERS.md](docs/COMPUTE_PROVIDERS.md).
 
 - **JapanFold (ai& / Tenstorrent):** Its async API lists OpenFold3 and starts
   new accounts with $100 credit and no card. The published rate is
@@ -275,9 +277,12 @@ positional "best" sample. These are model outputs, never measured IC50, Ki,
 or Kd, and do not establish binding, target engagement, efficacy, or safety.
 
 ```bash
-regen boltz2 predict REQUEST.json \
+regen boltz2 predict examples/boltz2-nvidia-1ubq.json \
   --out data/structures/boltz2/NEW_DIR
 ```
+
+See [examples/boltz2-nvidia-1ubq.json](examples/boltz2-nvidia-1ubq.json) for a
+minimal single-protein (`1UBQ` chain `A`) request matching the MVP schema.
 
 The canonical request is at most 8 MiB. Responses are read once up to 100 MiB,
 each inline structure is limited to 32 MiB, and the 1–3600 second timeout
@@ -299,6 +304,7 @@ key. This adapter is not integrated with MCP, ResearchDesk, Bioprint exchange,
 or a generic provider framework.
 
 See the [hosted inference schema](https://docs.api.nvidia.com/nim/reference/mit-boltz2-infer),
+the [compute-provider matrix](docs/COMPUTE_PROVIDERS.md),
 [model page and terms links](https://docs.api.nvidia.com/nim/reference/mit-boltz2),
 and [detailed NIM inference documentation](https://docs.nvidia.com/nim/bionemo/boltz2/1.10.0/inference.html).
 Those documents define the field shape used by the synthetic fixtures; they do
@@ -316,7 +322,10 @@ and inject the rotated `NVIDIA_API_KEY` through the process environment.
 From the repository root, these commands use only the configured provider
 keys in the ignored host `.env`. Choose a new output directory for each run.
 The one-off container has a read-only root and no host Git or Docker socket;
-results and provenance remain under gitignored `data/`.
+host `./data/` is mounted at `/lab/data/` (so container `--out` flags use
+`/lab/data/...`, persisting under gitignored `data/`), `./examples/` at
+`/lab/workbench/examples/` (read-only), and `./config/` at
+`/lab/workbench/config/` (read-only).
 
 ```powershell
 docker compose --profile remote-fold run --rm --no-deps remote-fold fold-japanfold submit --input /lab/workbench/examples/mdm2-p53-1ycr.yaml --out /lab/data/structures/openfold3/my-1ycr-japanfold

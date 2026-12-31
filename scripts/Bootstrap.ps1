@@ -1,4 +1,4 @@
-# Bootstrap.ps1 — Build and start the workbench. Run on the laptop from the repo root.
+﻿# Bootstrap.ps1 — Build and start the workbench. Run on the laptop from the repo root.
 # Usage: .\scripts\Bootstrap.ps1 [-Gpu] [-PullColabfold]
 param(
     [switch]$Gpu,
@@ -21,7 +21,7 @@ try {
 if ($Gpu) { $PullColabfold = $true }
 
 # Ensure directories exist
-$dirs = @("projects", "data", "cache\colabfold", "cache\boltz", "cache\huggingface", "cache\torch")
+$dirs = @("projects", "data", "cache\colabfold", "cache\boltz", "cache\gnina", "cache\openfold3", "cache\huggingface", "cache\torch")
 foreach ($d in $dirs) {
     if (-not (Test-Path $d)) {
         New-Item -ItemType Directory -Path $d -Force | Out-Null

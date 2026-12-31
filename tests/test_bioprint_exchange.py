@@ -176,7 +176,10 @@ class BundleValidationTests(unittest.TestCase):
     def test_export_rejects_symlink_target(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "link"
-            root.symlink_to(Path(tmp) / "missing", target_is_directory=True)
+            try:
+                root.symlink_to(Path(tmp) / "missing", target_is_directory=True)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"symlink creation unavailable: {exc}")
             with self.assertRaises(ValueError):
                 bx.export_selected_results({"bundleId": "bundle-results", "createdAt": "2026-11-03T12:00:00Z"}, root)
 
@@ -275,10 +278,38 @@ class DeskExchangeTests(unittest.TestCase):
             desk_module._download_failure("ghost-kind")
 
     def test_export_paths_are_generated_not_taken_from_bundle_id(self):
-        result = self.desk.export_bioprint_results({"bundleId": "../outside", "createdAt": "2026-11-03T12:00:00Z"})
+        with self.assertRaisesRegex(ValueError, "bundleId"):
+            self.desk.export_bioprint_results({"bundleId": "../outside", "createdAt": "2026-11-03T12:00:00Z"})
+        result = self.desk.export_bioprint_results({"bundleId": "valid-bundle_1", "createdAt": "2026-11-03T12:00:00Z"})
         manifest = Path(result["manifest"])
         self.assertEqual(manifest.parent.parent, self.desk.root / "bioprint-exports")
         self.assertEqual(manifest.parent.name, result["exportId"])
+        self.assertNotEqual(manifest.parent.name, "valid-bundle_1")
+
+    def test_strict_subobjects_model_run_id_and_archive_cleanup(self):
+        bundle = load("minimal.json")
+        bad_producer = copy.deepcopy(bundle)
+        bad_producer["producer"]["unexpected"] = True
+        with self.assertRaisesRegex(TypeError, "producer"):
+            bx.validate_bundle(bad_producer)
+
+        bad_rev = copy.deepcopy(bundle)
+        bad_rev["sourceRevision"] = {"commit": "abc123", "extra": 1}
+        with self.assertRaisesRegex(TypeError, "sourceRevision"):
+            bx.validate_bundle(bad_rev)
+
+        bad_run = copy.deepcopy(bundle)
+        bad_run["modelRuns"] = [{"status": "succeeded"}]
+        with self.assertRaisesRegex(TypeError, "id"):
+            bx.validate_bundle(bad_run)
+
+        self.desk.apply_bioprint_import(copy.deepcopy(bundle))
+        exports_dir = self.desk.root / "bioprint-exports"
+        before_entries = set(exports_dir.iterdir()) if exports_dir.exists() else set()
+        blob = self.desk.export_bioprint_archive({"hypothesisIds": [bundle["hypotheses"][0]["id"]]})
+        self.assertTrue(blob)
+        after_entries = set(exports_dir.iterdir()) if exports_dir.exists() else set()
+        self.assertEqual(before_entries, after_entries)
 
     def test_explicit_query_submission_is_idempotent_and_export_preserves_status(self):
         bundle = load("roundtrip.json")

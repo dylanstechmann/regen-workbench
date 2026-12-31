@@ -725,5 +725,54 @@ class ValidatedSnapshotTests(unittest.TestCase):
         self.assertIn("unknown artifact id", stderr.getvalue())
 
 
+class ZipMemberHardeningTests(unittest.TestCase):
+    """Pure-stdlib tests for _zip_member_bytes compression and decompression bounds."""
+
+    def test_bzip2_compression_rejected_before_open(self):
+        buf = io.BytesIO()
+        try:
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_BZIP2) as archive:
+                archive.writestr("payload.bin", b"hello")
+        except (NotImplementedError, RuntimeError):
+            self.skipTest("bzip2 zip compression unavailable")
+        artifact = {"id": "p", "path": "bundle.zip", "member_path": "payload.bin"}
+        with patch.object(zipfile.ZipFile, "open", side_effect=AssertionError("must not open unsupported compression")):
+            with self.assertRaisesRegex(ManifestValidationError, "unsupported compression method"):
+                manifest_validator._zip_member_bytes(buf.getvalue(), artifact)
+
+    def test_corrupt_deflate_stream_raises_manifest_validation_error(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("payload.bin", bytes(range(256)) * 8)
+        raw = bytearray(buf.getvalue())
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            info = archive.getinfo("payload.bin")
+        fn_len, extra_len = struct.unpack_from("<HH", raw, info.header_offset + 26)
+        data_offset = info.header_offset + 30 + fn_len + extra_len
+        for idx in range(info.compress_size):
+            raw[data_offset + idx] = 0xFF
+        artifact = {"id": "p", "path": "bundle.zip", "member_path": "payload.bin"}
+        with self.assertRaisesRegex(ManifestValidationError, "missing or unreadable"):
+            manifest_validator._zip_member_bytes(bytes(raw), artifact)
+
+    def test_actual_uncompressed_exceeds_declared_file_size_rejected(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("payload.bin", b"ab")
+        artifact = {"id": "p", "path": "bundle.zip", "member_path": "payload.bin"}
+        with patch.object(zipfile.ZipFile, "open", return_value=io.BytesIO(b"a" * 50)):
+            with self.assertRaisesRegex(ManifestValidationError, "grew beyond its declared size"):
+                manifest_validator._zip_member_bytes(buf.getvalue(), artifact)
+
+    def test_chunked_decompression_charges_validation_work_incrementally(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("payload.bin", b"z" * 200_000)
+        artifact = {"id": "p", "path": "bundle.zip", "member_path": "payload.bin"}
+        with patch.object(manifest_validator, "MAX_VALIDATION_WORK_BYTES", 100_000):
+            with self.assertRaisesRegex(ManifestValidationError, "decompressed bytes exceed"):
+                manifest_validator._zip_member_bytes(buf.getvalue(), artifact)
+
+
 if __name__ == "__main__":
     unittest.main()

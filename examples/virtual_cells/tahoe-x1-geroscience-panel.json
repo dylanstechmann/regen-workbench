@@ -1,0 +1,77 @@
+{
+  "adata_reference": "geroscience_primary_fibroblast_and_reference_panel_placeholder.h5ad",
+  "cell_context": {
+    "cell_type": "primary_human_dermal_fibroblast",
+    "donor_or_line_id": "geroscience-primary-non-cancer-comparator-panel",
+    "species": "Homo sapiens",
+    "tissue": "adult_human_dermis_and_adipose_explant_context"
+  },
+  "compounds": [
+    {
+      "chembl_id": "CHEMBL413",
+      "dose_uM": 0.1,
+      "name": "Rapamycin",
+      "role": "MTOR_allosteric_reference_comparator",
+      "smiles": "CO[C@H]1C[C@@H]2CC[C@@H](C)[C@@](O)(O2)C(=O)C(=O)N2CCCC[C@H]2C(=O)O[C@H]([C@H](C)C[C@@H]2CC[C@@H](O)[C@H](OC)C2)CC(=O)[C@H](C)/C=C(\\C)[C@@H](O)[C@@H](OC)C(=O)[C@H](C)C[C@H](C)/C=C/C=C/C=C/1C"
+    },
+    {
+      "chembl_id": "CHEMBL1431",
+      "dose_uM": 100.0,
+      "name": "Metformin",
+      "role": "PRKAA1_AMPK_comparator",
+      "smiles": "CN(C)C(=N)NC(=N)N"
+    },
+    {
+      "chembl_id": "CHEMBL1421",
+      "dose_uM": 0.25,
+      "name": "Dasatinib",
+      "role": "SRC_multi_kinase_promiscuity_comparator",
+      "smiles": "Cc1cccc(Cl)c1NC(=O)c1cnc(Nc2cc(N3CCN(CCO)CC3)nc(C)n2)s1"
+    },
+    {
+      "chembl_id": "CHEMBL50",
+      "dose_uM": 20.0,
+      "name": "Quercetin",
+      "role": "BCL2_pathway_and_PAINS_caution_comparator",
+      "smiles": "O=c1c(O)c(-c2ccc(O)c(O)c2)oc2cc(O)cc(O)c12"
+    },
+    {
+      "chembl_id": "CHEMBL575929",
+      "dose_uM": 10.0,
+      "name": "CHEMBL575929_scaffold_split_inactive_placeholder",
+      "role": "known_inactive_scaffold_split_calibration_trap_placeholder",
+      "smiles": "c1ccc(-c2ccncc2)cc1"
+    },
+    {
+      "dose_uM": 0.0,
+      "name": "DMSO_vehicle_control",
+      "role": "vehicle_negative_control",
+      "smiles": "CS(=O)C"
+    }
+  ],
+  "genes": [
+    "BCL2",
+    "BCL2L1",
+    "CDKN1A",
+    "CDKN2A",
+    "IL1A",
+    "IL6",
+    "MTOR",
+    "PRKAA1",
+    "RPS6KB1",
+    "SRC"
+  ],
+  "model": "tahoe-x1",
+  "model_variant": "Tx1-1B",
+  "negative_control_panel": [
+    "Bemis_Murcko_scaffold_split_holdout_and_CHEMBL575929_known_inactive_calibration_control",
+    "primary_non_cancer_human_cell_context_control_Tahoe100M_cancer_cell_line_domain_shift_audit",
+    "DMSO_vehicle_null_and_general_cytotoxicity_vs_selective_senolysis_comparator",
+    "geroscience_2026_10_04_external_document_holdout_calibration_failure_guard"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only Tahoe-x1 dry-run compound panel across MTOR/BCL2/SRC/PRKAA1 pathways linked to geroscience-compound-atlas settlement-006 audits. Note: CHEMBL575929_scaffold_split_inactive_placeholder carries a dry-run placeholder SMILES; resolve canonical ChEMBL SMILES via regen chembl before any live endpoint run. Never write virtual-cell rankings into curated_evidence.csv.",
+  "request_id": "tahoe-x1-geroscience-panel-v1",
+  "return_gene_embeddings": true,
+  "schema_version": "tahoe-x1-request/1",
+  "target_repo": "geroscience-compound-atlas"
+}

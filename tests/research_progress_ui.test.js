@@ -4,7 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname,'../tools/desk/app.js'),'utf8');
-const functions = source.slice(source.indexOf('function renderProgress()'),source.indexOf('function notice('));
+const startMarker = '// @test-export:progress:start';
+const endMarker = '// @test-export:progress:end';
+const startIdx = source.indexOf(startMarker);
+const endIdx = source.indexOf(endMarker);
+assert.ok(startIdx !== -1 && endIdx > startIdx, 'Missing progress test-export markers in tools/desk/app.js');
+const functions = source.slice(startIdx + startMarker.length, endIdx);
 function node(tag,text) {
   return {tag,text,children:[],value:'',disabled:false,textContent:'',
     append(...children){this.children.push(...children);},

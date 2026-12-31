@@ -1,0 +1,30 @@
+{
+  "adata_reference": "synthetic_vascularized_construct_dissociated_scrna_placeholder.h5ad",
+  "cell_context": {
+    "cell_type": "endothelial_and_parenchymal_coculture_placeholder",
+    "donor_or_line_id": "synthetic-bioprinting-workbench-krogh-slab-construct-v1",
+    "species": "Homo sapiens",
+    "tissue": "synthetic_vascularized_hydrogel_construct_model"
+  },
+  "diffusion_steps": 200,
+  "dimensions": 3,
+  "model": "luna-epfl",
+  "negative_control_panel": [
+    "spatial_coordinate_permutation_null_control",
+    "held_out_physical_MERFISH_or_Visium_microvascular_section_neighborhood_recovery_check",
+    "krogh_cylinder_100_200um_mass_transport_non_substitution_rule_generative_3D_coordinates_never_establish_viability_or_printability"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only LUNA 3D spatial prior dry-run fixture for bioprinting-workbench construct-layout hypothesis exchange (bioprinting-workbench/research-exchange/1, status=unsupported-foreign, publicationReviewStatus=not-approved). Claims zero tissue viability (claimsTissueViability=false), zero printability (claimsPrintability=false), and zero biological calibration. Verify EPFL LUNA checkpoint license card before any live run.",
+  "request_id": "luna-vascularized-construct-3d-v1",
+  "roi_cell_budget": 4000,
+  "schema_version": "luna-spatial-request/1",
+  "seed": 42,
+  "spatial_prior_reference": "vascularized_hydrogel_channel_and_parenchymal_MERFISH_prior_placeholder",
+  "target_repo": "bioprinting-workbench",
+  "tissue_compartments": [
+    "perfused_channel_lumen_endothelium",
+    "perivascular_100um_diffusion_zone",
+    "interstitial_hydrogel_matrix_parenchyma",
+    "distal_diffusion_boundary_zone"
+  ]
+}

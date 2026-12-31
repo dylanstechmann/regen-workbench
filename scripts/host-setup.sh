@@ -52,7 +52,7 @@ if [[ "$gpu" == "1" ]]; then
     echo "  sudo systemctl restart docker"
   fi
 
-  if docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi >/dev/null 2>&1; then
+  if docker run --rm --gpus all nvidia/cuda:12.8.1-base-ubuntu22.04 nvidia-smi >/dev/null 2>&1; then
     pass "GPU visible inside a CUDA container"
   else
     fail "Could not run a GPU test container"

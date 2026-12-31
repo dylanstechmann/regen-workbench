@@ -161,6 +161,14 @@ class RerunTests(unittest.TestCase):
         with self.assertRaises(rc.RerunError):
             rc._strict_json(b'{"a": NaN}', "x")
 
+    def test_bool_vs_int_is_structural_mismatch(self):
+        cmp_true = rc.compare({"flag": True}, {"flag": 1})
+        self.assertEqual(rc.classify(cmp_true), "not_reproduced")
+        self.assertTrue(cmp_true["structural"])
+        cmp_false = rc.compare({"flag": False}, {"flag": 0})
+        self.assertEqual(rc.classify(cmp_false), "not_reproduced")
+        self.assertTrue(cmp_false["structural"])
+
     def test_cli_never_overwrites_a_report(self):
         fixture = Fixture(self)
         out = fixture.root / "report.json"

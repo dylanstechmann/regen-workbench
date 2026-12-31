@@ -1,0 +1,41 @@
+{
+  "cell_context": {
+    "cell_type": "gingival_fibroblast",
+    "donor_or_line_id": "GSE164241-synthetic-healthy-vs-periodontitis-panel",
+    "species": "Homo sapiens",
+    "tissue": "oral_gingiva"
+  },
+  "decoder_dataset": "GSE164241_gingival_atlas_expression_decoder_placeholder",
+  "dose_or_condition": "10 uM synthetic screening hypothesis vs DMSO vehicle control (24h)",
+  "genes": [
+    "CCL2",
+    "CDKN1A",
+    "CDKN2A",
+    "COL1A1",
+    "COL1A2",
+    "COL4A1",
+    "COL4A2",
+    "CXCL8",
+    "ICAM1",
+    "IL1A",
+    "IL1B",
+    "IL6",
+    "LMNB1",
+    "MKI67",
+    "POSTN",
+    "TNF",
+    "VIM"
+  ],
+  "model": "google/cellgemma-e4b",
+  "negative_control_panel": [
+    "GSE164241_gingival_periodontitis_vs_healthy_non_senescent_inflammation_control",
+    "DMSO_vehicle_unperturbed_gingival_fibroblast_baseline",
+    "senmayo_vs_fridman_cell_cycle_arrest_specificity_check_CDKN1A_CDKN2A"
+  ],
+  "notes": "Synthetic in_silico_or_synthetic_only request fixture screening a hypothetical senolytic perturbation against the tracked GSE164241 gingival inflammation negative control panel (7/9 inflammatory genes overlap SenMayo while CDKN1A/CDKN2A are absent). Not a wet-lab protocol or clinical recommendation.",
+  "perturbation_label": "synthetic_senolytic_candidate_01",
+  "perturbation_type": "small_molecule",
+  "request_id": "cellgemma-senescence-gingival-negctrl-v1",
+  "schema_version": "cellgemma-perturbation-request/1",
+  "target_repo": "regen-workbench"
+}

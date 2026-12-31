@@ -80,7 +80,9 @@ class ProgressTests(unittest.TestCase):
             self.assertEqual(progress.main([], repo_root=self.root), 0)
         self.assertEqual(json.loads(output.getvalue()), {
             "entry_count": 2, "available_entry_count": 2,
-            "bytes_verified_entry_count": 2, "unavailable_entry_count": 0,
+            "bytes_verified_entry_count": 2,
+            "pin_mismatch_entry_count": 0, "pin_mismatch_entries": {},
+            "unavailable_entry_count": 0,
             "unavailable_entries": {}, "artifact_failures": {},
             "scientific_review": "not_established_by_this_tool",
             "confirmatory_claim_allowed": False,
@@ -95,7 +97,9 @@ class ProgressTests(unittest.TestCase):
             self.assertEqual(progress.main([], repo_root=self.root), 1)
         self.assertEqual(json.loads(output.getvalue()), {
             "entry_count": 2, "available_entry_count": 0,
-            "bytes_verified_entry_count": 0, "unavailable_entry_count": 2,
+            "bytes_verified_entry_count": 0,
+            "pin_mismatch_entry_count": 0, "pin_mismatch_entries": {},
+            "unavailable_entry_count": 2,
             "unavailable_entries": {
                 "demo-model": ["report", "results"],
                 "another-model": ["report", "results"],
@@ -121,9 +125,14 @@ class ProgressTests(unittest.TestCase):
                 output = io.StringIO()
                 with redirect_stdout(output):
                     self.assertEqual(progress.main([], repo_root=self.root), 1)
-                self.assertEqual(json.loads(output.getvalue())["artifact_failures"], {
+                parsed = json.loads(output.getvalue())
+                self.assertEqual(parsed["artifact_failures"], {
                     "demo-model": {"report": reason},
                 })
+                self.assertEqual(parsed["pin_mismatch_entry_count"], 1)
+                self.assertEqual(parsed["pin_mismatch_entries"], {"demo-model": ["report"]})
+                self.assertEqual(parsed["unavailable_entry_count"], 0)
+                self.assertEqual(parsed["unavailable_entries"], {})
 
         self.document["updates"][0]["artifacts"][0]["path"] = "studies/../private.md"
         self.save()
