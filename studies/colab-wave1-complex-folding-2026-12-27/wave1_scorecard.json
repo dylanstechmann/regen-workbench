@@ -1,0 +1,1426 @@
+{
+  "baselines_2026_10_03": {
+    "1ubq_japanfold_msa": {
+      "ca_rmsd_angstrom": 1.0889,
+      "matched_ca_atoms": 76,
+      "msa_depth": 9656,
+      "provider": "japanfold"
+    },
+    "1ubq_nvidia_query_only": {
+      "ca_rmsd_angstrom": 0.986,
+      "matched_ca_atoms": 76,
+      "msa_mode": "query_only",
+      "provider": "nvidia"
+    },
+    "1ycr_japanfold_msa": {
+      "contacts_recovered": 19,
+      "contacts_reference": 28,
+      "iptm": 0.79791,
+      "msa_depth": 1202,
+      "partner_intrinsic_ca_rmsd_angstrom": 1.0699,
+      "partner_pose_ca_rmsd_angstrom": 1.7,
+      "provider": "japanfold",
+      "receptor_ca_rmsd_angstrom": 0.7348
+    },
+    "1ycr_nvidia_query_only": {
+      "contacts_recovered": 1,
+      "contacts_reference": 28,
+      "iptm": 0.13512,
+      "msa_mode": "query_only",
+      "partner_pose_ca_rmsd_angstrom": 26.0104,
+      "provider": "nvidia",
+      "receptor_ca_rmsd_angstrom": 8.016
+    }
+  },
+  "bclxl_affinity_calibration": {
+    "compounds": [
+      {
+        "affinity_pred_value": -2.309151,
+        "affinity_probability_binary": 0.932895,
+        "assay_id": "BCL-xL_TR-FRET_Ki_le_0.5nM",
+        "compound_id": "navitoclax",
+        "iptm": 0.985299,
+        "label_source": "https://doi.org/10.1158/0008-5472.CAN-07-5836 (Tse et al. 2008 Cancer Res 68:3421; PMID 18451170)",
+        "pubchem_cid": 24978538,
+        "role": "active_control",
+        "structure_sha256": "8c277d331dabc09c47a60962a837fd7112d71efa8f29f7df1c4fa2f1520ea17f"
+      },
+      {
+        "affinity_pred_value": -2.237394,
+        "affinity_probability_binary": 0.964172,
+        "assay_id": "BCL-xL_FP_Ki_le_1nM",
+        "compound_id": "abt737",
+        "iptm": 0.982297,
+        "label_source": "https://doi.org/10.1038/nature03579 (Oltersdorf et al. 2005 Nature 435:677; PMID 15902208)",
+        "pubchem_cid": 11228183,
+        "role": "active_control",
+        "structure_sha256": "8fb0f8cd3e115eeed07e27c84154e16eaa394c1e17b57e61a8df713a794b51d5"
+      },
+      {
+        "affinity_pred_value": -3.111646,
+        "affinity_probability_binary": 0.979588,
+        "assay_id": "BCL-xL_AlphaScreen_IC50_1.1nM",
+        "compound_id": "wehi539",
+        "iptm": 0.988812,
+        "label_source": "https://doi.org/10.1038/nchembio.1246 (Lessene et al. 2013 Nat Chem Biol 9:390; PMID 23603658)",
+        "pubchem_cid": 71297207,
+        "role": "active_control",
+        "structure_sha256": "dffa6ee5e2833c5894e3783502ba1729f227269d78dbc139c48f42e2b4239ed8"
+      },
+      {
+        "affinity_pred_value": -3.353886,
+        "affinity_probability_binary": 0.99237,
+        "assay_id": "BCL-xL_TR-FRET_Ki_lt_0.01nM",
+        "compound_id": "a1155463",
+        "iptm": 0.983723,
+        "label_source": "https://doi.org/10.1021/ml5001867 (Tao et al. 2014 ACS Med Chem Lett 5:1088; PMID 25313317)",
+        "pubchem_cid": 59447577,
+        "role": "active_control",
+        "structure_sha256": "d6b9f62524b0c344e89af356d9daff3490d98c07b9907588d0686c152abc7a56"
+      },
+      {
+        "affinity_pred_value": -3.105038,
+        "affinity_probability_binary": 0.98963,
+        "assay_id": "BCL-xL_TR-FRET_Ki_lt_0.01nM",
+        "compound_id": "a1331852",
+        "iptm": 0.989541,
+        "label_source": "https://doi.org/10.1126/scitranslmed.aaa4642 (Leverson et al. 2015 Sci Transl Med 7:279ra40; PMID 25787766)",
+        "pubchem_cid": 71565985,
+        "role": "active_control",
+        "structure_sha256": "3fc0c6daff330b1fb5734ae773a496eee0abfe55f4b4af80810ae29f4953ca7e"
+      },
+      {
+        "affinity_pred_value": -0.265522,
+        "affinity_probability_binary": 0.11833,
+        "assay_id": "BCL-xL_FP_Ki_gt_10uM_MCL1_selective",
+        "compound_id": "s63845",
+        "iptm": 0.836771,
+        "label_source": "https://doi.org/10.1038/nature19830 (Kotschy et al. 2016 Nature 538:477; PMID 27760111)",
+        "pubchem_cid": 122197581,
+        "role": "inactive_control",
+        "structure_sha256": "e0c7c2b79eec3d2be843c3d4a566bfe56fa54d45dfbb9d442da4c1243c7d95e8"
+      },
+      {
+        "affinity_pred_value": -0.21372,
+        "affinity_probability_binary": 0.568632,
+        "assay_id": "BCL-xL_FRET_Ki_gt_10uM_MCL1_selective",
+        "compound_id": "azd5991",
+        "iptm": 0.955696,
+        "label_source": "https://doi.org/10.1038/s41467-018-07551-w (Tron et al. 2018 Nat Commun 9:5341; PMID 30559369)",
+        "pubchem_cid": 131634760,
+        "role": "inactive_control",
+        "structure_sha256": "49ab7108f90bbf2e36ec1543207f1abbf8ad9469cd54913cd26557bf574ceb96"
+      },
+      {
+        "affinity_pred_value": -0.916384,
+        "affinity_probability_binary": 0.39193,
+        "assay_id": "BCL-xL_TR-FRET_Ki_gt_40uM_MCL1_selective",
+        "compound_id": "vu661013",
+        "iptm": 0.89511,
+        "label_source": "https://doi.org/10.1158/2159-8290.CD-18-0140 (Ramsey et al. 2018 Cancer Discov 8:1566; PMID 30185627)",
+        "pubchem_cid": 134828256,
+        "role": "inactive_control",
+        "structure_sha256": "f8b2998bd9336f6c885f36125a55562470ac9f512ae3c1332f573d56dd6e9d64"
+      },
+      {
+        "affinity_pred_value": 0.599775,
+        "affinity_probability_binary": 0.392801,
+        "assay_id": "BCL-xL_FP_IC50_gt_50uM_MCL1_selective",
+        "compound_id": "mim1",
+        "iptm": 0.861404,
+        "label_source": "https://doi.org/10.1016/j.chembiol.2012.07.018 (Cohen et al. 2012 Chem Biol 19:1175; PMID 22999885)",
+        "pubchem_cid": 135691163,
+        "role": "inactive_control",
+        "structure_sha256": "5e5d667fd9ca7c303c0dfa9a32dd287959f353298d4df24b5152b6b9c4381a6e"
+      },
+      {
+        "affinity_pred_value": 0.925909,
+        "affinity_probability_binary": 0.509638,
+        "assay_id": "BCL-xL_FP_Ki_32.99uM_MCL1_selective",
+        "compound_id": "umi77",
+        "iptm": 0.919196,
+        "label_source": "https://doi.org/10.1158/1535-7163.MCT-13-0733 (Abulwerdi et al. 2014 Mol Cancer Ther 13:565; PMID 24362467)",
+        "pubchem_cid": 992586,
+        "role": "inactive_control",
+        "structure_sha256": "8f6fd5347331329140c37da8d31fd4aeecb66c51d3af78c4955f4a4d9846939a"
+      },
+      {
+        "affinity_pred_value": -2.209579,
+        "affinity_probability_binary": 0.95123,
+        "assay_id": "BCL-2_selective_reference_weak_BCL-xL_Ki_48nM",
+        "compound_id": "venetoclax",
+        "iptm": 0.979669,
+        "label_source": "https://doi.org/10.1038/nm.3048 (Souers et al. 2013 Nat Med 19:202; PMID 23291630)",
+        "pubchem_cid": 49846579,
+        "role": "candidate",
+        "structure_sha256": "a2598021ea67b88b65e94687f101862c4faea350647ee61c4010dc633bf634a8"
+      },
+      {
+        "affinity_pred_value": 1.803677,
+        "affinity_probability_binary": 0.458217,
+        "assay_id": "flavonol_reference_from_senolytic_likeness_screen",
+        "compound_id": "fisetin",
+        "iptm": 0.935417,
+        "label_source": "projects/senolytic-likeness-screen/reference_compounds.tsv",
+        "pubchem_cid": 5281614,
+        "role": "candidate",
+        "structure_sha256": "e48242587aa535b8ce6aacc81f6a4983b94a9fc239322febcb32169a7f047bea"
+      }
+    ],
+    "docking_benchmark_reports": {
+      "boltz2_affinity_pred_value": {
+        "direction": "lower",
+        "input_csv_sha256": "b336541223169364ec714504a85c2dbeaf0f3e7c3a96bc2d7af143779cdd82bf",
+        "ranking": [
+          {
+            "compound_id": "a1155463",
+            "rank": 1,
+            "role": "active_control",
+            "score": -3.353886
+          },
+          {
+            "compound_id": "wehi539",
+            "rank": 2,
+            "role": "active_control",
+            "score": -3.111646
+          },
+          {
+            "compound_id": "a1331852",
+            "rank": 3,
+            "role": "active_control",
+            "score": -3.105038
+          },
+          {
+            "compound_id": "navitoclax",
+            "rank": 4,
+            "role": "active_control",
+            "score": -2.309151
+          },
+          {
+            "compound_id": "abt737",
+            "rank": 5,
+            "role": "active_control",
+            "score": -2.237394
+          },
+          {
+            "compound_id": "venetoclax",
+            "rank": 6,
+            "role": "candidate",
+            "score": -2.209579
+          },
+          {
+            "compound_id": "vu661013",
+            "rank": 7,
+            "role": "inactive_control",
+            "score": -0.916384
+          },
+          {
+            "compound_id": "s63845",
+            "rank": 8,
+            "role": "inactive_control",
+            "score": -0.265522
+          },
+          {
+            "compound_id": "azd5991",
+            "rank": 9,
+            "role": "inactive_control",
+            "score": -0.21372
+          },
+          {
+            "compound_id": "mim1",
+            "rank": 10,
+            "role": "inactive_control",
+            "score": 0.599775
+          },
+          {
+            "compound_id": "umi77",
+            "rank": 11,
+            "role": "inactive_control",
+            "score": 0.925909
+          },
+          {
+            "compound_id": "fisetin",
+            "rank": 12,
+            "role": "candidate",
+            "score": 1.803677
+          }
+        ],
+        "ranking_metrics": {
+          "candidates_excluded_from_control_metrics": 2,
+          "decoys_excluded_from_primary_metrics": 0,
+          "enrichment": {
+            "1%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            },
+            "10%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            },
+            "5%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            }
+          },
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit.",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 1.0,
+          "small_control_set_warning": true,
+          "status": "computed_descriptive_only"
+        },
+        "report_manifest_sha256": "12234be696ad6718d32fb9301c18a9a6861cec94373290af00bb857d33c6cf25"
+      },
+      "boltz2_affinity_probability_binary": {
+        "direction": "higher",
+        "input_csv_sha256": "aeaada691f026710813def779a70248080e5b107d32c28b27b99ccd9cb46dcf0",
+        "ranking": [
+          {
+            "compound_id": "a1155463",
+            "rank": 1,
+            "role": "active_control",
+            "score": 0.99237
+          },
+          {
+            "compound_id": "a1331852",
+            "rank": 2,
+            "role": "active_control",
+            "score": 0.98963
+          },
+          {
+            "compound_id": "wehi539",
+            "rank": 3,
+            "role": "active_control",
+            "score": 0.979588
+          },
+          {
+            "compound_id": "abt737",
+            "rank": 4,
+            "role": "active_control",
+            "score": 0.964172
+          },
+          {
+            "compound_id": "venetoclax",
+            "rank": 5,
+            "role": "candidate",
+            "score": 0.95123
+          },
+          {
+            "compound_id": "navitoclax",
+            "rank": 6,
+            "role": "active_control",
+            "score": 0.932895
+          },
+          {
+            "compound_id": "azd5991",
+            "rank": 7,
+            "role": "inactive_control",
+            "score": 0.568632
+          },
+          {
+            "compound_id": "umi77",
+            "rank": 8,
+            "role": "inactive_control",
+            "score": 0.509638
+          },
+          {
+            "compound_id": "fisetin",
+            "rank": 9,
+            "role": "candidate",
+            "score": 0.458217
+          },
+          {
+            "compound_id": "mim1",
+            "rank": 10,
+            "role": "inactive_control",
+            "score": 0.392801
+          },
+          {
+            "compound_id": "vu661013",
+            "rank": 11,
+            "role": "inactive_control",
+            "score": 0.39193
+          },
+          {
+            "compound_id": "s63845",
+            "rank": 12,
+            "role": "inactive_control",
+            "score": 0.11833
+          }
+        ],
+        "ranking_metrics": {
+          "candidates_excluded_from_control_metrics": 2,
+          "decoys_excluded_from_primary_metrics": 0,
+          "enrichment": {
+            "1%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            },
+            "10%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            },
+            "5%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            }
+          },
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit.",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 1.0,
+          "small_control_set_warning": true,
+          "status": "computed_descriptive_only"
+        },
+        "report_manifest_sha256": "a4126686c61a163efdb3f1facef36fa44080a5e528c33b155d698340afb2644d"
+      },
+      "boltz2_complex_iptm": {
+        "direction": "higher",
+        "input_csv_sha256": "d75e99469077506cdf489abc355b95b8d1d5f90de3f68254f6db1997b7fa73dd",
+        "ranking": [
+          {
+            "compound_id": "a1331852",
+            "rank": 1,
+            "role": "active_control",
+            "score": 0.989541
+          },
+          {
+            "compound_id": "wehi539",
+            "rank": 2,
+            "role": "active_control",
+            "score": 0.988812
+          },
+          {
+            "compound_id": "navitoclax",
+            "rank": 3,
+            "role": "active_control",
+            "score": 0.985299
+          },
+          {
+            "compound_id": "a1155463",
+            "rank": 4,
+            "role": "active_control",
+            "score": 0.983723
+          },
+          {
+            "compound_id": "abt737",
+            "rank": 5,
+            "role": "active_control",
+            "score": 0.982297
+          },
+          {
+            "compound_id": "venetoclax",
+            "rank": 6,
+            "role": "candidate",
+            "score": 0.979669
+          },
+          {
+            "compound_id": "azd5991",
+            "rank": 7,
+            "role": "inactive_control",
+            "score": 0.955696
+          },
+          {
+            "compound_id": "fisetin",
+            "rank": 8,
+            "role": "candidate",
+            "score": 0.935417
+          },
+          {
+            "compound_id": "umi77",
+            "rank": 9,
+            "role": "inactive_control",
+            "score": 0.919196
+          },
+          {
+            "compound_id": "vu661013",
+            "rank": 10,
+            "role": "inactive_control",
+            "score": 0.89511
+          },
+          {
+            "compound_id": "mim1",
+            "rank": 11,
+            "role": "inactive_control",
+            "score": 0.861404
+          },
+          {
+            "compound_id": "s63845",
+            "rank": 12,
+            "role": "inactive_control",
+            "score": 0.836771
+          }
+        ],
+        "ranking_metrics": {
+          "candidates_excluded_from_control_metrics": 2,
+          "decoys_excluded_from_primary_metrics": 0,
+          "enrichment": {
+            "1%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            },
+            "10%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            },
+            "5%": {
+              "active_hits": 1.0,
+              "cutoff_tie_count": 1,
+              "enrichment_factor": 2.0,
+              "fraction_of_actives_recovered": 0.2,
+              "selected_controls": 1
+            }
+          },
+          "interpretation": "Ranking performance on the supplied labels only; not binding affinity, target engagement, efficacy, safety, or anti-aging benefit.",
+          "n_active_controls": 5,
+          "n_inactive_controls": 5,
+          "roc_auc": 1.0,
+          "small_control_set_warning": true,
+          "status": "computed_descriptive_only"
+        },
+        "report_manifest_sha256": "ec0536ebaffe1f44ea9213489550ebfb4e0ceadb464c8dd6e92a18b16e4af3b9"
+      }
+    },
+    "shared_msa_reused": true,
+    "shared_msa_sha256": "63f464d4b4b373a4d494631055e3e940ee18d9e5f16103dbfd5ab7a2f9fd18bd",
+    "target_name": "Human BCL-xL (BCL2L1, UniProt Q07817 residues 1-209, soluble BH3-binding domain)"
+  },
+  "colab_cu_audit": {
+    "all_allocated_sessions_stopped_cleanly": true,
+    "end_pool_balance_cu": 2199.92,
+    "hard_wave1_cu_ceiling": 80.0,
+    "net_wave1_cu_spent": 4.14,
+    "sessions": [
+      {
+        "allocation_uncertain": null,
+        "cu_delta": 0.0,
+        "dispatch_status": "succeeded",
+        "elapsed_wall_seconds": 25.026,
+        "end_balance_cu": 2204.06,
+        "error_summary": null,
+        "finished_utc": "2026-12-28T03:20:22Z",
+        "high_mem_effective": true,
+        "receipt_sha256": "cf097e3b1aa1ae228ef5e477609b54ae68aae189805192b2a083ca975951d635",
+        "requested_gpu": "T4",
+        "run_dir": "colab-wave1-t4-smoke",
+        "session_allocated": true,
+        "session_created": null,
+        "session_name": "regen-w1-t4-smoke",
+        "session_stopped": true,
+        "sessions_clear_after": true,
+        "start_balance_cu": 2204.06,
+        "started_utc": "2026-12-28T03:19:57Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": null,
+        "dispatch_status": "failed",
+        "elapsed_wall_seconds": 196.184,
+        "end_balance_cu": null,
+        "error_summary": "colab new failed (exit 1): [colab] Backend returned HTTP 503 while allocating A100. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/",
+        "finished_utc": "2026-12-28T03:24:44Z",
+        "high_mem_effective": true,
+        "receipt_sha256": "1a23e79baa9bb2a6833fb53f462eba20a172ae8198687a396cd4d6738dddfb03",
+        "requested_gpu": "A100",
+        "run_dir": "colab-wave1-openfold3",
+        "session_allocated": false,
+        "session_created": null,
+        "session_name": "regen-w1-of3-a100",
+        "session_stopped": false,
+        "sessions_clear_after": null,
+        "start_balance_cu": 2204.06,
+        "started_utc": "2026-12-28T03:21:28Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": null,
+        "dispatch_status": "failed",
+        "elapsed_wall_seconds": 196.363,
+        "end_balance_cu": null,
+        "error_summary": "colab new failed (exit 1): [colab] Backend returned HTTP 503 while allocating A100. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/",
+        "finished_utc": "2026-12-28T03:28:24Z",
+        "high_mem_effective": false,
+        "receipt_sha256": "f06e41d39ff9debce8bcf6a538af019e8251a4fdacaa4f06752e9498c939a917",
+        "requested_gpu": "A100",
+        "run_dir": "colab-wave1-openfold3-a100",
+        "session_allocated": false,
+        "session_created": null,
+        "session_name": "regen-w1-of3-a100",
+        "session_stopped": false,
+        "sessions_clear_after": null,
+        "start_balance_cu": 2204.06,
+        "started_utc": "2026-12-28T03:25:07Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": null,
+        "dispatch_status": "failed",
+        "elapsed_wall_seconds": 193.715,
+        "end_balance_cu": null,
+        "error_summary": "colab new failed (exit 1): [colab] Backend returned HTTP 503 while allocating H100. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/",
+        "finished_utc": "2026-12-28T03:31:55Z",
+        "high_mem_effective": false,
+        "receipt_sha256": "1ecbc1288fbea6351e3e62bc89c32fed4558f347a324404e9e3ee6f77e54a0f5",
+        "requested_gpu": "H100",
+        "run_dir": "colab-wave1-openfold3-h100",
+        "session_allocated": false,
+        "session_created": null,
+        "session_name": "regen-w1-of3-h100",
+        "session_stopped": false,
+        "sessions_clear_after": null,
+        "start_balance_cu": 2204.06,
+        "started_utc": "2026-12-28T03:28:42Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": null,
+        "dispatch_status": "failed",
+        "elapsed_wall_seconds": 193.881,
+        "end_balance_cu": null,
+        "error_summary": "colab new failed (exit 1): [colab] Backend returned HTTP 503 while allocating G4. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/ o",
+        "finished_utc": "2026-12-28T03:35:19Z",
+        "high_mem_effective": false,
+        "receipt_sha256": "6009821af26202cd355cb7313f2100e175df1420247f78c9e3f1fe54b8e04c78",
+        "requested_gpu": "G4",
+        "run_dir": "colab-wave1-openfold3-g4",
+        "session_allocated": false,
+        "session_created": null,
+        "session_name": "regen-w1-of3-g4",
+        "session_stopped": false,
+        "sessions_clear_after": null,
+        "start_balance_cu": 2204.06,
+        "started_utc": "2026-12-28T03:32:05Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": null,
+        "dispatch_status": "failed",
+        "elapsed_wall_seconds": 193.745,
+        "end_balance_cu": null,
+        "error_summary": "colab new failed (exit 1): [colab] Backend returned HTTP 503 while allocating L4. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/ o",
+        "finished_utc": "2026-12-28T03:38:45Z",
+        "high_mem_effective": false,
+        "receipt_sha256": "6c52eeae39977817ddf1b2045fedf7287e8413927ae3e2c2ff7a1ab315a10c30",
+        "requested_gpu": "L4",
+        "run_dir": "colab-wave1-openfold3-l4",
+        "session_allocated": false,
+        "session_created": null,
+        "session_name": "regen-w1-of3-l4",
+        "session_stopped": false,
+        "sessions_clear_after": null,
+        "start_balance_cu": 2204.06,
+        "started_utc": "2026-12-28T03:35:31Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": 0.99,
+        "dispatch_status": "succeeded",
+        "elapsed_wall_seconds": 1798.165,
+        "end_balance_cu": 2203.07,
+        "error_summary": null,
+        "finished_utc": "2026-12-28T04:10:04Z",
+        "high_mem_effective": true,
+        "receipt_sha256": "03b0227131291a7ea3af72a93ebb1e72de70470e3b7cf76f923277580b6684a2",
+        "requested_gpu": "T4",
+        "run_dir": "colab-wave1-openfold3-t4",
+        "session_allocated": true,
+        "session_created": null,
+        "session_name": "regen-w1-of3-t4",
+        "session_stopped": true,
+        "sessions_clear_after": true,
+        "start_balance_cu": 2204.06,
+        "started_utc": "2026-12-28T03:40:06Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": 1.48,
+        "dispatch_status": "failed",
+        "elapsed_wall_seconds": 2721.001,
+        "end_balance_cu": 2201.59,
+        "error_summary": "remote script exceeded local wall-clock cap (45.0 min)",
+        "finished_utc": "2026-12-28T04:57:12Z",
+        "high_mem_effective": true,
+        "receipt_sha256": "54ee998810d36fc54b61623360a61f16666ab251f564370409f630f2e0cf79e6",
+        "requested_gpu": "T4",
+        "run_dir": "colab-wave1-boltz2-t4",
+        "session_allocated": true,
+        "session_created": null,
+        "session_name": "regen-w1-boltz2-t4",
+        "session_stopped": true,
+        "sessions_clear_after": true,
+        "start_balance_cu": 2203.07,
+        "started_utc": "2026-12-28T04:11:51Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": 0.51,
+        "dispatch_status": "succeeded",
+        "elapsed_wall_seconds": 992.913,
+        "end_balance_cu": 2200.9,
+        "error_summary": null,
+        "finished_utc": "2026-12-28T05:15:18Z",
+        "high_mem_effective": true,
+        "receipt_sha256": "e1a68a8b64dd3988a06366679f46c7714335ec35f180ada79cbb79509439cbf9",
+        "requested_gpu": "T4",
+        "run_dir": "colab-wave1-boltz2-struct",
+        "session_allocated": true,
+        "session_created": null,
+        "session_name": "regen-w1-boltz2-struct",
+        "session_stopped": true,
+        "sessions_clear_after": true,
+        "start_balance_cu": 2201.41,
+        "started_utc": "2026-12-28T04:58:45Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": 0.0,
+        "dispatch_status": "failed",
+        "elapsed_wall_seconds": 130.491,
+        "end_balance_cu": 2200.9,
+        "error_summary": "Command '['~/.local/bin/colab', '--auth', 'adc', 'exec', '-s', 'regen-w1-boltz2-aff', '--timeout', '0', '-f', '/tmp/tmp_mvisb92.py']' timed out after 120 seconds",
+        "finished_utc": "2026-12-28T05:17:41Z",
+        "high_mem_effective": true,
+        "receipt_sha256": "b5a2408c84eacf2c36f9fcaf5839064d3702afad5f72779fa47dc5e7c22c5a3e",
+        "requested_gpu": "T4",
+        "run_dir": "colab-wave1-boltz2-affinity",
+        "session_allocated": true,
+        "session_created": null,
+        "session_name": "regen-w1-boltz2-aff",
+        "session_stopped": true,
+        "sessions_clear_after": true,
+        "start_balance_cu": 2200.9,
+        "started_utc": "2026-12-28T05:15:30Z",
+        "stop_error": null
+      },
+      {
+        "allocation_uncertain": null,
+        "cu_delta": 0.9,
+        "dispatch_status": "succeeded",
+        "elapsed_wall_seconds": 1657.846,
+        "end_balance_cu": 2199.92,
+        "error_summary": null,
+        "finished_utc": "2026-12-28T05:45:43Z",
+        "high_mem_effective": true,
+        "receipt_sha256": "e2d3d0fdb6131865b63d3303693a0e7770f1c50204e47d47de6dfe609d38f487",
+        "requested_gpu": "T4",
+        "run_dir": "colab-wave1-boltz2-affinity-v2",
+        "session_allocated": true,
+        "session_created": null,
+        "session_name": "regen-w1-boltz2-aff2",
+        "session_stopped": true,
+        "sessions_clear_after": true,
+        "start_balance_cu": 2200.82,
+        "started_utc": "2026-12-28T05:18:05Z",
+        "stop_error": null
+      }
+    ],
+    "start_pool_balance_cu": 2204.06,
+    "within_ceiling": true
+  },
+  "epistemic_boundaries": {
+    "clinical_or_cosmetic_intervention_authorized": false,
+    "confirmatory_claim_allowed": false,
+    "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+    "framing": "Personal hobby and learning research workbench developed with AI assistance; all structural predictions and Boltz-2 affinity surrogates are exploratory in-silico hypotheses, never measured IC50/Ki/Kd or biological confirmation.",
+    "scientific_review": "not_established_by_this_tool"
+  },
+  "generated_utc": "2026-12-28T21:17:50Z",
+  "local_manifest_verification": {
+    "boltz2_affinity_bundle": {
+      "files_verified": 37,
+      "manifest_sha256": "05d3ca857b21f5bae15099bcdda5e5593b88e25010195f6bf9fc0b77de4c0e41",
+      "structure_compare_verified": true
+    },
+    "boltz2_affinity_dispatch": {
+      "files_verified": 2,
+      "manifest_sha256": "9bac69d3d0e0dfdd1723e20cf336e203f4b1134e58b9ed4933030962c2a112d1",
+      "structure_compare_verified": true
+    },
+    "boltz2_struct_bundle": {
+      "files_verified": 47,
+      "manifest_sha256": "c493f1bdec3c7fffbe2dd0a5ef5bc11bc1cdfd907e6ffc54f9fc4ef6d8e603c1",
+      "structure_compare_verified": true
+    },
+    "boltz2_struct_dispatch": {
+      "files_verified": 2,
+      "manifest_sha256": "bb767f6bec7b458d0b69d35ca430b9bdecd3a32dba55ca11af2b33a7fd50268b",
+      "structure_compare_verified": true
+    },
+    "openfold3_bundle": {
+      "files_verified": 25,
+      "manifest_sha256": "8658f10c06493dc6a664f3cd97b459f3cea50ba2803a4567744f6890f20c26d5",
+      "structure_compare_verified": true
+    },
+    "openfold3_dispatch": {
+      "files_verified": 2,
+      "manifest_sha256": "bb88655de32e5e6aa2f14122153a3c759a11f5aa91e7c9e269f9afd871692e5f",
+      "structure_compare_verified": true
+    },
+    "t4_smoke": {
+      "files_verified": 1,
+      "manifest_sha256": "28ff475ad45e4c324ff066455da8f1bd4390df0366c90780c8ee0d557252fc71",
+      "structure_compare_verified": true
+    }
+  },
+  "models": {
+    "boltz2": {
+      "batch_timings_affinity_seconds": {
+        "rest_11": 1292.3,
+        "seed": 263.26
+      },
+      "batch_timings_struct_seconds": {
+        "struct_msa": 683.7,
+        "struct_nomsa": 159.24
+      },
+      "license": "MIT",
+      "python": "3.12.3",
+      "runtime_observed_affinity": {
+        "boltz_version": "2.2.1",
+        "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+        "python_version": "3.13.18",
+        "torch_version": "2.16.0"
+      },
+      "runtime_observed_struct": {
+        "biopython_version": "1.89",
+        "boltz_venv_biopython_version": "1.84",
+        "boltz_version": "2.2.1",
+        "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+        "python_version": "3.13.18",
+        "structure_compare_biopython_version": "1.89",
+        "torch_version": "2.16.0"
+      },
+      "torch": "2.16.0",
+      "version": "2.2.1",
+      "weights_observed": [
+        {
+          "bytes": 2062139170,
+          "filename": "boltz2_aff.ckpt",
+          "sha256": "dcc5cd3722b1c9eaa34267e4ae32f55cbbf1963f4c19319381ccfa30fdd2ca9e"
+        },
+        {
+          "bytes": 2286561469,
+          "filename": "boltz2_conf.ckpt",
+          "sha256": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1"
+        }
+      ]
+    },
+    "openfold3": {
+      "batch_timings_seconds": {
+        "msa": 1164.9,
+        "nomsa": 98.58
+      },
+      "checkpoint": {
+        "bytes": 2287872989,
+        "filename": "of3-ob-2025-06-30-174k.pt",
+        "sha256": "bd43301c011d5f87580d3e8b548658869433e4488399feb03035ba248f8e29e4",
+        "verified_against_expected": true
+      },
+      "license": "Apache-2.0",
+      "python": "3.13.18",
+      "runtime_observed": {
+        "biopython_version": "1.89",
+        "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+        "openfold3_version": "0.5.1",
+        "python_version": "3.13.18",
+        "torch_version": "2.14.1+cu130"
+      },
+      "torch": "2.14.1+cu130",
+      "version": "0.5.1"
+    }
+  },
+  "schema_version": 1,
+  "structural_benchmarks": [
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 1.5461,
+        "complex_plddt": 0.9311,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.0,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 76,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.91,
+        "status": "ok",
+        "structure_sha256": "90a1adcb657bda176c5234f50469aaccd154e93a46921bd884bb33a3cd35d8ea"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "1ubq_nomsa",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 82.59,
+        "ca_rmsd_angstrom": 2.3535,
+        "chain_pair_iptm": {},
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.0,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 76,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.8195,
+        "status": "ok",
+        "structure_sha256": "a361c530603e5c5ae92cf8e1573b8c0ac8fcd0836e89553e23bf6edfe9f4f41f"
+      },
+      "pdb_id": "1UBQ",
+      "track": "control_replication",
+      "use_msa": false
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 1.3185,
+        "complex_plddt": 0.9352,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.0,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 76,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.9197,
+        "status": "ok",
+        "structure_sha256": "a8d10de429646946c571f7e7daf161f28a0ef80b16b630b41ccf4d453df64fe9"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "1ubq_msa",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 89.85,
+        "ca_rmsd_angstrom": 2.1436,
+        "chain_pair_iptm": {},
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.0,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 76,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.8849,
+        "status": "ok",
+        "structure_sha256": "234d2bed8f0d07b16c208ea3246608706bf1647b4a9a042814c4b749167ed5d7"
+      },
+      "pdb_id": "1UBQ",
+      "track": "control_replication",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 0.9807,
+        "complex_plddt": 0.9094,
+        "contacts_recovered": 16,
+        "contacts_reference": 28,
+        "iptm": 0.8938,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 85,
+        "partner_intrinsic_ca_rmsd_angstrom": 2.6305,
+        "partner_pose_ca_rmsd_angstrom": 3.6072,
+        "ptm": 0.8637,
+        "status": "ok",
+        "structure_sha256": "c5e7ef0f1cd91b033ab561deef61adc07e52243dd19f7eca98245ef25e54eb5e"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "1ycr_nomsa",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 59.6,
+        "ca_rmsd_angstrom": 6.6718,
+        "chain_pair_iptm": {
+          "(A, B)": 0.3672
+        },
+        "contacts_recovered": 0,
+        "contacts_reference": 28,
+        "iptm": 0.3672,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 85,
+        "partner_intrinsic_ca_rmsd_angstrom": 2.0324,
+        "partner_pose_ca_rmsd_angstrom": 21.0959,
+        "ptm": 0.5301,
+        "status": "ok",
+        "structure_sha256": "fc571df3dccce499f2454231b3f6e4a9529824a31cb3db87794e7e2c5354bcbe"
+      },
+      "pdb_id": "1YCR",
+      "track": "control_replication",
+      "use_msa": false
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 0.7355,
+        "complex_plddt": 0.9295,
+        "contacts_recovered": 17,
+        "contacts_reference": 28,
+        "iptm": 0.9616,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 85,
+        "partner_intrinsic_ca_rmsd_angstrom": 2.9537,
+        "partner_pose_ca_rmsd_angstrom": 3.9613,
+        "ptm": 0.9556,
+        "status": "ok",
+        "structure_sha256": "dcb6ac2fdced890dcc581f401cb2b86389440e2286c434766f7486c1196ffa7d"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "1ycr_msa",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 82.28,
+        "ca_rmsd_angstrom": 0.7956,
+        "chain_pair_iptm": {
+          "(A, B)": 0.7612
+        },
+        "contacts_recovered": 18,
+        "contacts_reference": 28,
+        "iptm": 0.7612,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 85,
+        "partner_intrinsic_ca_rmsd_angstrom": 1.6103,
+        "partner_pose_ca_rmsd_angstrom": 4.1511,
+        "ptm": 0.7934,
+        "status": "ok",
+        "structure_sha256": "b6ffeaf1773684f02a41a52270dcfaa4796669989299225ad6734a8fad23f2fd"
+      },
+      "pdb_id": "1YCR",
+      "track": "control_replication",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": {
+          "cand_partner_D": {
+            "contacts_recovered": 0,
+            "contacts_reference": 36,
+            "pose_ca_rmsd_angstrom": 50.1629
+          }
+        },
+        "ca_rmsd_angstrom": 0.3763,
+        "complex_plddt": 0.8505,
+        "contacts_recovered": 32,
+        "contacts_reference": 36,
+        "iptm": 0.9357,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 103,
+        "partner_intrinsic_ca_rmsd_angstrom": 0.4085,
+        "partner_pose_ca_rmsd_angstrom": 0.5255,
+        "ptm": 0.943,
+        "status": "ok",
+        "structure_sha256": "440a83692110e25407a1cca84fc1f23f85e087b77eba35c0918e0df1db3e5498"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "1rew_bmp2_bmpr1a",
+      "openfold3_v051": {
+        "alt_partner_comparisons": {
+          "cand_partner_D": {
+            "contacts_recovered": 33,
+            "contacts_reference": 36,
+            "pose_ca_rmsd_angstrom": 0.8354
+          }
+        },
+        "avg_plddt": 81.97,
+        "ca_rmsd_angstrom": 0.3573,
+        "chain_pair_iptm": {
+          "(A, B)": 0.8817,
+          "(A, C)": 0.8455,
+          "(A, D)": 0.8046,
+          "(B, C)": 0.8055,
+          "(B, D)": 0.8444,
+          "(C, D)": 0.5773
+        },
+        "contacts_recovered": 0,
+        "contacts_reference": 36,
+        "iptm": 0.7899,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": 103,
+        "partner_intrinsic_ca_rmsd_angstrom": 0.6752,
+        "partner_pose_ca_rmsd_angstrom": 49.9581,
+        "ptm": 0.8093,
+        "status": "ok",
+        "structure_sha256": "74689a43dad0ba5210a035e57beffb88e2ea545c28cbeda1ea62e49b6133ee58"
+      },
+      "pdb_id": "1REW",
+      "track": "dental_regeneration_complex",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": null,
+        "complex_plddt": 0.6601,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.4004,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": null,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.5182,
+        "status": "ok",
+        "structure_sha256": "1dfb6f7d16a62da944ee6227aa390a9e9de963db9b08d9dd5caad0fdd0912fec"
+      },
+      "cross_model_boltz2_vs_openfold3": {
+        "contacts_recovered": 0,
+        "contacts_reference": 24,
+        "partner_intrinsic_ca_rmsd_angstrom": 35.7421,
+        "partner_pose_ca_rmsd_angstrom": 55.574,
+        "receptor_ca_rmsd_angstrom": 7.85
+      },
+      "exploratory_no_pdb_reference": true,
+      "id": "usag1_bmp2_exploratory",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 64.1,
+        "ca_rmsd_angstrom": null,
+        "chain_pair_iptm": {
+          "(A, B)": 0.8325,
+          "(A, C)": 0.0941,
+          "(B, C)": 0.1114
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.3986,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": null,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.5311,
+        "status": "ok",
+        "structure_sha256": "7ca3731bdbb9588b7084c8994f6d403ceffe0e378325e91166cc8fe0ea106562"
+      },
+      "pdb_id": null,
+      "track": "dental_regeneration_complex",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": null,
+        "complex_plddt": 0.6308,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.4944,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": null,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.6824,
+        "status": "ok",
+        "structure_sha256": "d68809647ca7b4bb21ead541258a05932087276c463c60110ac1e29cdcd635c8"
+      },
+      "cross_model_boltz2_vs_openfold3": {
+        "contacts_recovered": 3,
+        "contacts_reference": 34,
+        "partner_intrinsic_ca_rmsd_angstrom": 8.0585,
+        "partner_pose_ca_rmsd_angstrom": 23.9518,
+        "receptor_ca_rmsd_angstrom": 11.9084
+      },
+      "exploratory_no_pdb_reference": true,
+      "id": "foxo4_p53_exploratory",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 64.33,
+        "ca_rmsd_angstrom": null,
+        "chain_pair_iptm": {
+          "(A, B)": 0.1675
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.1675,
+        "ligand_atom_name_rmsd_angstrom": null,
+        "ligand_centroid_distance_angstrom": null,
+        "ligand_symmetry_rmsd_angstrom": null,
+        "matched_ca_atoms": null,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.5814,
+        "status": "ok",
+        "structure_sha256": "e92faa943ec45a07484bf3377a28f463aa4aeafe8898400d7cac36782f2a35f6"
+      },
+      "pdb_id": null,
+      "track": "senolytic_complex",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 1.2036,
+        "complex_plddt": 0.9374,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9897,
+        "ligand_atom_name_rmsd_angstrom": 0.5797,
+        "ligand_centroid_distance_angstrom": 0.1713,
+        "ligand_symmetry_rmsd_angstrom": 0.5797,
+        "matched_ca_atoms": 213,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.9802,
+        "status": "ok",
+        "structure_sha256": "2b66469776f62154b5440dda430283ea12e488c3f2cd09cd6274925811f8cdf2"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "1yet_hsp90_gdm",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 89.24,
+        "ca_rmsd_angstrom": 2.2263,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9686
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9686,
+        "ligand_atom_name_rmsd_angstrom": 0.5893,
+        "ligand_centroid_distance_angstrom": 0.1983,
+        "ligand_symmetry_rmsd_angstrom": 0.5893,
+        "matched_ca_atoms": 213,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.9179,
+        "status": "ok",
+        "structure_sha256": "46dd02d4725a2426be3ff44222d2bde78c0aeb44a4f1325d4935ef1b5ff1cdf3"
+      },
+      "pdb_id": "1YET",
+      "track": "senolytic_complex",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 0.524,
+        "complex_plddt": 0.8883,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9858,
+        "ligand_atom_name_rmsd_angstrom": 1.1014,
+        "ligand_centroid_distance_angstrom": 0.2269,
+        "ligand_symmetry_rmsd_angstrom": 0.4282,
+        "matched_ca_atoms": 137,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.9118,
+        "status": "ok",
+        "structure_sha256": "0d5f017f0368ad72efbfc371df9e2cddd41253978e5a74882a34b5f8c3db15f0"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "2yxj_bclxl_abt737",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 82.34,
+        "ca_rmsd_angstrom": 0.377,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9261
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9261,
+        "ligand_atom_name_rmsd_angstrom": 1.7306,
+        "ligand_centroid_distance_angstrom": 0.6007,
+        "ligand_symmetry_rmsd_angstrom": 1.3471,
+        "matched_ca_atoms": 137,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.8686,
+        "status": "ok",
+        "structure_sha256": "8e9457a48ed22319d548ed8ae83f7cc6d18fb3fa7a5119bc2b25e701af651b2e"
+      },
+      "pdb_id": "2YXJ",
+      "track": "senolytic_complex",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 1.0486,
+        "complex_plddt": 0.9207,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9903,
+        "ligand_atom_name_rmsd_angstrom": 0.9252,
+        "ligand_centroid_distance_angstrom": 0.6243,
+        "ligand_symmetry_rmsd_angstrom": 0.8004,
+        "matched_ca_atoms": 146,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.9367,
+        "status": "ok",
+        "structure_sha256": "601eebccb1a28810194f8aa4f57f0dda342847eae566dce7a9adb6bb1662a7f5"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "3zlr_bclxl_wehi539",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 88.26,
+        "ca_rmsd_angstrom": 1.4741,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9485
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9485,
+        "ligand_atom_name_rmsd_angstrom": 1.4128,
+        "ligand_centroid_distance_angstrom": 0.8477,
+        "ligand_symmetry_rmsd_angstrom": 1.1233,
+        "matched_ca_atoms": 146,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.8975,
+        "status": "ok",
+        "structure_sha256": "4796d8d7477b8f9d2d9dc3e677f727cb03d5896fa3207c151d53201e1d58aec3"
+      },
+      "pdb_id": "3ZLR",
+      "track": "senolytic_complex",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 0.3489,
+        "complex_plddt": 0.923,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9832,
+        "ligand_atom_name_rmsd_angstrom": 0.6929,
+        "ligand_centroid_distance_angstrom": 0.271,
+        "ligand_symmetry_rmsd_angstrom": 0.4872,
+        "matched_ca_atoms": 136,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.8924,
+        "status": "ok",
+        "structure_sha256": "928b584865776a2713693ad4e1ac18e37320fa3bf792e40383aae63345398713"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "4qvx_bclxl_a1155463",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 88.49,
+        "ca_rmsd_angstrom": 0.5869,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9339
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9339,
+        "ligand_atom_name_rmsd_angstrom": 1.6903,
+        "ligand_centroid_distance_angstrom": 0.8293,
+        "ligand_symmetry_rmsd_angstrom": 1.6662,
+        "matched_ca_atoms": 136,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.9265,
+        "status": "ok",
+        "structure_sha256": "75de0fbd79e7c01b4dbbc2884589cf1b323dbed9359717ceac9ce518b34eb283"
+      },
+      "pdb_id": "4QVX",
+      "track": "senolytic_complex",
+      "use_msa": true
+    },
+    {
+      "boltz2_v221": {
+        "alt_partner_comparisons": null,
+        "ca_rmsd_angstrom": 1.5103,
+        "complex_plddt": 0.7755,
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9859,
+        "ligand_atom_name_rmsd_angstrom": 1.0248,
+        "ligand_centroid_distance_angstrom": 0.486,
+        "ligand_symmetry_rmsd_angstrom": 0.9552,
+        "matched_ca_atoms": 144,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.9173,
+        "status": "ok",
+        "structure_sha256": "f46030efda3b383d2db5173dbbd3fc1a6a2b5b06746f9dfdba7aea37b8128d8b"
+      },
+      "exploratory_no_pdb_reference": false,
+      "id": "4qnq_bclxl_navitoclax",
+      "openfold3_v051": {
+        "alt_partner_comparisons": null,
+        "avg_plddt": 74.25,
+        "ca_rmsd_angstrom": 1.1386,
+        "chain_pair_iptm": {
+          "(A, B)": 0.9141
+        },
+        "contacts_recovered": null,
+        "contacts_reference": null,
+        "iptm": 0.9141,
+        "ligand_atom_name_rmsd_angstrom": 2.7212,
+        "ligand_centroid_distance_angstrom": 0.55,
+        "ligand_symmetry_rmsd_angstrom": 2.4684,
+        "matched_ca_atoms": 144,
+        "partner_intrinsic_ca_rmsd_angstrom": null,
+        "partner_pose_ca_rmsd_angstrom": null,
+        "ptm": 0.7165,
+        "status": "ok",
+        "structure_sha256": "79bb84c79501c0fcefa9983cb5e69ef438cfea688e13b57a6a6caea0fff50a4c"
+      },
+      "pdb_id": "4QNQ",
+      "track": "senolytic_complex",
+      "use_msa": true
+    }
+  ],
+  "study_id": "colab-wave1-complex-folding-2026-12-27",
+  "targets_manifest_sha256": "8ed1a3a1204c2dd9e41bb63cdeba0a7dcfd5bbe7a9324a6d75b7c72f2a044d8d"
+}

@@ -24,7 +24,7 @@ proof that inference fits.
 | NVIDIA BioNeMo NIM OpenFold3 | NVIDIA hosted API Catalog | **Wired, opt-in CLI** (`regen fold-nvidia`) | `NVIDIA_API_KEY` (`nvapi-...`) | Developer-program trial access; no published per-job price, quota, or production rate | Public protein/RNA/DNA/ligand prototypes | Trial terms; trial inputs/outputs may be recorded; explicit MSA required; fixed endpoint, one POST, no auto-retry |
 | NVIDIA BioNeMo NIM Boltz-2 | NVIDIA hosted API Catalog | **Wired, opt-in CLI** (`regen boltz2`) | `NVIDIA_API_KEY` (`nvapi-...`) | Same trial uncertainty | One protein plus zero/one ligand; optional affinity surrogate | Strict subset; predicted affinity is not measured IC50/Ki/Kd; one POST, no auto-retry |
 | JapanFold / OMTX | Vendor hosted APIs | **Wired, opt-in CLI** (`regen fold-japanfold`; `regen omtx` for custom opt-in hub/virtual-cell wrapper) | `JAPANFOLD_API_KEY` (`jf_live_`/`jf_test_`) or `OMTX_API_KEY` (`omtx_...`) + `OMTX_ENDPOINT_URL` | JapanFold: $100 starter credit, $0.26/processor-hour. OMTX: dated $1.50/OpenFold3-job snapshot | JapanFold for protein/RNA/DNA (no ligands); OMTX as priced alternative/watch | JapanFold 1664-residue live limit and 30-day job retention; OMTX price is account-specific and must be rechecked; external MSA data flow |
-| Google Colab | Browser Colab VM, driven through Colab MCP or by hand | **Documented only**; omitted from `.mcp.json` by default (opt-in snippet in `notebooks/README.md`) | Google account, browser, `uv`; no repo secret | Reported 2,000 compute units/month on the owner's plan; premium GPU access is plan-dependent | Interactive A100-class notebook overflow and one showcase fold | Kernel-local storage; idle and VM lifetime limits; no Docker; kernel dies = files lost unless exported; MCP needs a client that supports `notifications/tools/list_changed` and runs locally |
+| Google Colab | Browser Colab VM or headless `colab --auth adc` (`COLAB_CLI_PUBLIC_API=0`) | **Opt-in CLI wrapper** (`tools/colab_dispatch.py`) + manual notebook (`notebooks/openfold3-colab.ipynb`); omitted from `.mcp.json`, `tools/regen_mcp.py`, and Research Desk | Google ADC (`colab --auth adc`) or browser Google account; no repo secret | Metered compute units (check `python3 tools/colab_dispatch.py preflight` or `COLAB_CLI_PUBLIC_API=0 colab --auth adc usage` before/after each run); single active GPU runtime across the shared workspace pool | Open-weight A100 80 GB complex folding (`OpenFold3 >=0.5.0`, `Boltz-2`) and interactive notebook overflow | Single-active-GPU pool contention; ephemeral VM disk; `<= 45 min` checkpointed batches; never call `stop --all`; kernel dies = files lost unless downloaded |
 | Modal | Serverless GPU/CPU containers | **Documented only** | Modal account and token ID/secret (`ak-...` / `as-...`); deploy an app | Starter includes $30/month free credits, then pay-per-second | Self-hosted NIM/OpenFold3, reproducible batch jobs, provider independence | You own image, startup time, model download, storage, and NIM licensing; billed application load and default 60 s retention; no repo integration |
 | Tamarind Bio | Vendor hosted web/API | **Documented only** | Account | Free tier advertises 10 jobs/month; API on non-public Premium plan | Manual large Boltz/AF3-class trials | Not a priced automated route in this checkout |
 
@@ -41,8 +41,10 @@ There is no MCP tool, Research Desk POST, daemon, or queue for remote folds.
    prefer JapanFold's posted rate or the NVIDIA trial, in that order. Both send
    protein sequences to an external MSA step by default.
 4. Use NVIDIA Boltz-2 only when a one-protein/one-ligand hypothesis justifies
-   the trial terms. Use Colab when interactive GPU work or a notebook artifact
-   is the actual goal, not as an unattended service.
+   the trial terms. Use Colab (`tools/colab_dispatch.py` or
+   `notebooks/openfold3-colab.ipynb`) for bounded, manual open-weight A100
+   80 GB complex folding (`OpenFold3 >=0.5.0`, `Boltz-2`) or interactive
+   notebook overflow — never as an unattended service or MCP tool.
 5. Use Modal only when you need control or reproducibility enough to own the
    container and its licensing. Budget alerts and a hard stop belong on every
    cloud route.
@@ -77,30 +79,99 @@ benchmark runs (`1UBQ` and `1YCR`) were executed via `regen fold-nvidia` (see
 has been run from this checkout** (`regen boltz2` tests are offline/mocked,
 with loopback-only redirect tests).
 
-## Colab (documented, not auto-invoked)
+## Colab (opt-in CLI wrapper & manual notebook, never auto-invoked)
 
-Colab is a browser product, not a server you can call headlessly from this
-container. Two supported ways to use it:
+Colab remains strictly **manual and opt-in** (never exposed in
+`tools/regen_mcp.py`, `.mcp.json`, or Research Desk). Three supported ways to
+use it:
 
-1. **By hand:** open `notebooks/openfold3-colab.ipynb` in Colab, choose a GPU
-   runtime, run the cells, and download the result archive. The pinned install
-   and parameter source are inside the notebook.
-2. **Through the Colab MCP server:** install `uv`, add the opt-in `colab` entry
-   from [notebooks/README.md](../notebooks/README.md) to your local `.mcp.json`,
-   start the client locally, and open a Colab notebook in the browser. The
-   server opens a scratch notebook with a one-time proxy token and lets the
-   agent add and execute cells in that live kernel.
+1. **Headless opt-in ADC CLI wrapper (`tools/colab_dispatch.py`):** Uses the
+   workspace's headless `colab --auth adc` CLI with `COLAB_CLI_PUBLIC_API=0`
+   (tunnel API). The wrapper is pure Python stdlib and enforces fail-closed
+   safety guardrails:
+   - **Single-active-GPU policy:** Runs `colab --auth adc sessions` and `usage`
+     preflight before creating any runtime; fails closed if another repository's
+     GPU session is active (`ActiveSessionError`).
+   - **Named session lifecycle, never `stop --all`:** Runs
+     `new -s <session>` -> `upload` -> `exec --timeout 0 -f <script>` ->
+     `download` -> `stop -s <session>` inside a `try/finally` block, verifying
+     `sessions` is empty afterward. `--all` is prohibited.
+   - **Strict upload allowlist & secret scan:** Allows only regular files under
+     `studies/`, `examples/`, `notebooks/`, `tools/`, or `data/` (blocking
+     `.env`, hidden files, credentials, `projects/`, symlink escapes, and any
+     file or archive member matching secret patterns), and strips vendor API
+     keys from the child process environment.
+   - **Bounded batches & receipts:** Caps execution at `<= 45 min` locally
+     while passing `--timeout 0` to `colab exec` (avoiding the CLI's default
+     30 s silent-output timeout), records `runtime_observed`, file SHA-256
+     digests, start/end CU balance and delta, and emits a
+     `structure_compare.py`-compatible list-shaped `manifest.json` under
+     gitignored `data/`.
+2. **By hand in the browser:** open `notebooks/openfold3-colab.ipynb` in Colab,
+   choose an A100 GPU runtime, run the cells (`openfold3==0.5.1` + SHA-256
+   verified `of3-ob-2025-06-30-174k.pt`), and download the result zip with its
+   list-shaped `manifest.json`.
+3. **Through the opt-in Colab MCP bridge:** install `uv`, add the pinned
+   opt-in `colab` entry from [notebooks/README.md](../notebooks/README.md) to
+   your local `.mcp.json`, start the client locally, and open a Colab notebook
+   in the browser.
 
-The Colab VM is **kernel-local**. It does not see `data/`, `.env`, this repo, or
-any host credential. Clone or upload inputs explicitly, and export structures,
-manifests, and hashes before the kernel dies. Never print a key into a cell or
-commit a notebook with an output containing one.
+```bash
+# Run from a host/workspace shell where `colab` (PATH, ~/.local/bin/colab, or --colab-bin)
+# and Google ADC credentials exist — NOT inside the unauthenticated workbench/mcp containers.
 
-Compute units are metered and accelerate availability is plan-dependent. The
-Google One plan table currently lists 200 units/month on AI Pro, 1,000 on Ultra
-5x, and 2,000 on Ultra 20x, so the owner's reported 2,000-unit allowance is the
-highest plan tier, not a promise of unlimited A100 time. Free Colab can stop on
-idle; paid tiers extend runtimes but do not make jobs durable.
+# 0 CU preflight check (exits 0 when clear, 3 when another GPU session/assignment is active)
+python3 tools/colab_dispatch.py preflight
+
+# 0 CU dry-run validation (checks upload allowlist, secret scan, writes dispatch_receipt.json to a fresh --out)
+python3 tools/colab_dispatch.py run -s regen-smoke --gpu T4 \
+  --script studies/colab-wave1-complex-folding-2026-12-27/smoke_t4.py \
+  --download /content/t4_smoke_result.json:t4_smoke_result.json \
+  --out data/structures/colab-smoke-dry --dry-run
+
+# Verify a downloaded list-shaped manifest.json (emitted on live runs with >=1 successful --download)
+python3 tools/colab_dispatch.py verify-manifest data/structures/colab-wave1-t4-smoke/manifest.json
+```
+
+Each invocation requires a fresh `--out` subdirectory under gitignored `data/`
+(or `$REGEN_DATA`); `dispatch_receipt.json` is always written there (and live
+runs also write a pointer receipt under `$REGEN_DATA/provenance/`), while
+`manifest.json` is emitted on live runs that successfully download at least one
+file (skipped on `--dry-run` or `--no-manifest`).
+
+The Colab VM is **ephemeral and kernel-local**. It does not see `data/`, `.env`,
+this repo, or any host credential. Upload only **public PDB/UniProt sequences,
+structures, and pinned scripts** — especially when using the public
+ColabFold/MMseqs2 MSA server — and never upload `.env`, vendor API keys
+(`NVIDIA_API_KEY`, `JAPANFOLD_API_KEY`, `OMTX_API_KEY`, Modal/HF tokens), or
+private biological data. Always download structures, manifests, and SHA-256
+receipts before stopping the session.
+
+**Burn-rate calibration and CU governance:** Compute units are metered and
+observed burn rates vary by accelerator shape (for example, T4 High-RAM around
+`~2.17 CU/hr` in workspace snapshots, while A100 80 GB and H100 burn faster;
+prefer A100 80 GB over H100 unless 80 GB A100 throughput is demonstrably
+insufficient). Always inspect `python3 tools/colab_dispatch.py preflight` (or
+`COLAB_CLI_PUBLIC_API=0 colab --auth adc usage`) before and after each
+batch, set an explicit per-wave CU ceiling, keep batches `<= 45 min`, and omit
+`--high-mem` on `L4` (single-shape runtime). Unparseable CU balances at run
+preflight or postflight fail closed, and a run whose observed postflight CU delta
+exceeds `--max-cu-budget` is marked failed (exit 2) even when the remote script
+exited zero; the budget check can only act after teardown because spend is
+measured from the surrounding usage balance. In the 2026-12-28 Wave 1 study
+([studies/colab-wave1-complex-folding-2026-12-27/README.md](../studies/colab-wave1-complex-folding-2026-12-27/README.md)),
+`A100`, `H100`, `G4`, and `L4` temporarily returned HTTP 503 capacity errors
+(`0 CU` charged), while `T4 --high-mem` (`15.36 GB VRAM`, `51.0 GiB RAM`,
+Python `3.13.18`) completed both open-weight `OpenFold3 0.5.1` (adaptive
+`low_mem`/`32-true` runner YAML) and open-weight `Boltz-2 2.2.1` (`--no_kernels`
+in an isolated `uv` Python `3.12` venv) for `4.14 CU` net (`<= 80 CU` ceiling).
+This open-weight Colab execution is separate from `regen boltz2` (NVIDIA hosted
+NIM), which remains offline/mocked only in this checkout. All Colab structural
+predictions and Boltz-2 affinity-surrogate scores remain strictly
+`in_silico_or_synthetic_only` (`confirmatory_claim_allowed: false`,
+`clinical_or_cosmetic_intervention_authorized: false`,
+`scientific_review: not_established_by_this_tool`) and are never measured IC50,
+Ki, or Kd values.
 
 ## Modal (documented, not auto-invoked)
 

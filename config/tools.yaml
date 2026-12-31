@@ -15,9 +15,11 @@ compute:
   auto_invoked: false
   notes: >
     Local image and optional OpenFold3 profile are the default. NVIDIA hosted
-    OpenFold3/Boltz-2, JapanFold, and OMTX are opt-in CLI only. Colab and Modal
-    are documented manual overflow; neither is wired into MCP or the desk.
-    Never store provider keys in requests, notebooks, or receipts.
+    OpenFold3/Boltz-2, JapanFold, and OMTX are opt-in CLI only. Colab has an
+    opt-in manual ADC CLI wrapper (tools/colab_dispatch.py) and manual notebook
+    (notebooks/openfold3-colab.ipynb), while Modal is documented-only overflow;
+    neither is wired into MCP or the desk. Never store provider keys in
+    requests, notebooks, or receipts.
 
 capabilities:
   literature:
@@ -29,9 +31,9 @@ capabilities:
     fetch: [regen afdb, regen pdb]
     predict_local: [esmfold via fair-esm, boltz if installed, colabfold sibling image, OpenFold3 preview optional profile]
     predict_remote_opt_in: [regen fold-japanfold for protein/RNA/DNA, regen fold-nvidia for protein/RNA/DNA/ligand, regen boltz2 for one protein plus zero/one ligand]
-    predict_overflow_manual: [Tamarind, Colab paid GPU, Modal; see docs/COMPUTE_PROVIDERS.md]
+    predict_overflow_manual: [Tamarind, Colab paid GPU via opt-in tools/colab_dispatch.py or notebooks/openfold3-colab.ipynb, Modal; see docs/COMPUTE_PROVIDERS.md]
     compare: [regen compare-structures for chain RMSD and complex contact recovery]
-    remote_execution: One-off remote-fold Compose profile only; no model inference through MCP or the research desk.
+    remote_execution: One-off remote-fold Compose profile or host-shell opt-in tools/colab_dispatch.py (never via MCP or the research desk).
     visualize: [pymol -cq, py3Dmol in Jupyter]
   sequences:
     align_local: [mafft, muscle, clustalo]
@@ -81,11 +83,14 @@ fold_routing:
   designed_or_orphan_monomer: esmfold
   natural_protein_with_homologs: colabfold_msa_server
   protein_ligand_complex_prediction: >-
-    Try NVIDIA OpenFold3 hosted preview or local Boltz if it fits. JapanFold
-    OpenFold3 currently rejects ligands.
+    Try regen boltz2 (one protein plus zero/one ligand on NVIDIA NIM),
+    NVIDIA OpenFold3 hosted preview, local Boltz if it fits, or manual
+    host-shell Colab overflow via tools/colab_dispatch.py for open-weight
+    OpenFold3 (>=0.5.0) / Boltz-2. JapanFold OpenFold3 currently rejects ligands.
   protein_nucleic_complex_prediction: >-
-    Try JapanFold OpenFold3 or the NVIDIA OpenFold3 trial after reviewing each
-    provider's input handling and limits.
+    Try JapanFold OpenFold3, the NVIDIA OpenFold3 trial, or manual host-shell
+    Colab overflow via tools/colab_dispatch.py (open-weight OpenFold3 >=0.5.0 /
+    Boltz-2) after reviewing each provider's input handling and limits.
   known_small_molecule_binding_site: vina_and_optional_gnina_on_prepared_inputs
   experimental_structure_exists: fetch_pdb_first
   already_in_afdb: fetch_afdb_first

@@ -1,6 +1,7 @@
 """Static repository hygiene checks for notebooks, MCP configs, and examples."""
 from __future__ import annotations
 
+import ast
 import json
 import re
 import shutil
@@ -38,11 +39,34 @@ class RepositoryHygieneTests(unittest.TestCase):
                     if cell.get("cell_type") == "code":
                         self.assertEqual(cell.get("outputs", []), [], f"{nb_path.name} cell {idx} has saved outputs")
                         self.assertIsNone(cell.get("execution_count"), f"{nb_path.name} cell {idx} has execution_count")
+                        src_lines = cell.get("source") or []
+                        py_lines = [
+                            line for line in src_lines
+                            if not line.lstrip().startswith(("%", "!"))
+                        ]
+                        ast.parse("".join(py_lines), filename=f"{nb_path.name}#cell{idx}")
 
         openfold_nb = (ROOT / "notebooks" / "openfold3-colab.ipynb").read_text(encoding="utf-8")
         self.assertNotIn("aws s3 cp", openfold_nb)
+        self.assertIn("openfold3==0.5.1", openfold_nb)
+        self.assertNotIn("openfold3==0.4.2", openfold_nb)
+        self.assertIn("of3-ob-2025-06-30-174k.pt", openfold_nb)
+        self.assertIn("2_287_872_989", openfold_nb)
+        self.assertIn("bd43301c011d5f87580d3e8b548658869433e4488399feb03035ba248f8e29e4", openfold_nb)
         self.assertIn("EXPECTED_SHA256", openfold_nb)
-        self.assertIn("curl -fSL", openfold_nb)
+        self.assertIn("'-o', PARAMS, '--', PARAMS_URL", openfold_nb)
+        self.assertIn("manifest.json", openfold_nb)
+        self.assertIn("in_silico_or_synthetic_only", openfold_nb)
+        self.assertIn("not_established_by_this_tool", openfold_nb)
+        fold_cells = [
+            cell for cell in json.loads(openfold_nb)["cells"]
+            if cell.get("cell_type") == "code" and "subprocess.Popen(cmd" in "".join(cell.get("source") or [])
+        ]
+        self.assertEqual(len(fold_cells), 1)
+        fold_src = "".join(fold_cells[0]["source"])
+        self.assertIn("hashlib.sha256()", fold_src)
+        self.assertIn("actual_sha256 == EXPECTED_SHA256", fold_src)
+        self.assertLess(fold_src.index("hashlib.sha256()"), fold_src.index("subprocess.Popen(cmd"))
 
     def test_mcp_and_opencode_configs_parse_cleanly(self) -> None:
         for rel in (".mcp.json", "opencode.json"):

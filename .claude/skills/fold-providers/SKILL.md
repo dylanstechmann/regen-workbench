@@ -1,6 +1,6 @@
 ---
 name: fold-providers
-description: Decide how to get protein/complex structures in regen and bioprinting repos - experimental PDB/AlphaFold DB first, local folding second, remote providers (OMTX, JapanFold, NVIDIA NIM OpenFold3) only through the regen-workbench remote-fold CLI with keys from the private store. Use whenever a task needs a structure that is not already in the repo, docking input, a fold of a designed sequence, or provider routing for large complexes. Provider keys are never passed to MCP or committed files.
+description: Decide how to get protein/complex structures in regen and bioprinting repos - experimental PDB/AlphaFold DB first, local folding second, remote providers (OMTX, JapanFold, NVIDIA NIM OpenFold3/Boltz-2, or opt-in manual Google Colab ADC via tools/colab_dispatch.py) only through opt-in CLIs with private credentials. Use whenever a task needs a structure that is not already in the repo, docking input, a fold of a designed sequence, or provider routing for large complexes. Provider keys are never passed to MCP or committed files.
 ---
 
 # Structure prediction provider routing
@@ -22,9 +22,14 @@ any repo that needs a structure.
    commands (see `DOCKING.md` and `docs/COMPUTE_PROVIDERS.md`). Supported CLI
    routes: JapanFold (`regen fold-japanfold`, `JAPANFOLD_API_KEY`), NVIDIA NIM
    OpenFold3 (`regen fold-nvidia`, `NVIDIA_API_KEY`), NVIDIA hosted Boltz-2
-   (`regen boltz2`, `NVIDIA_API_KEY` from process environment only), and OMTX
+   (`regen boltz2`, `NVIDIA_API_KEY` from process environment only), OMTX
    (`regen omtx` / `regen vc --adapter omtx`, `OMTX_API_KEY` and
-   `OMTX_ENDPOINT_URL` from process environment only).
+   `OMTX_ENDPOINT_URL` from process environment only), and Google Colab
+   open-weight GPU overflow via the host-shell opt-in CLI wrapper
+   `tools/colab_dispatch.py` (`colab --auth adc`, `COLAB_CLI_PUBLIC_API=0`) or
+   manual notebook `notebooks/openfold3-colab.ipynb` (single-active-GPU
+   preflight required, public PDB/UniProt sequences only, never `stop --all`,
+   never exposed through MCP or ResearchDesk).
 
 ## Rules
 
