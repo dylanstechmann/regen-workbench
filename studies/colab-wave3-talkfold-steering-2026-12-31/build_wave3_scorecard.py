@@ -659,7 +659,7 @@ def parse_mmcif_ca_cb(
                     prev = target_map.get(res_num)
                     if prev is None or rank > prev[0]:
                         target_map[res_num] = (rank, comp, (x, y, z))
-                continue
+            continue
         idx += 1
 
     if not ca_best:

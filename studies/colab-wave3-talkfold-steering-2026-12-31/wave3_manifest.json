@@ -80,11 +80,11 @@
         }
       ],
       "primary_pdb": {
-        "bytes": null,
+        "bytes": 2017831,
         "chain": "E",
         "pdb_id": "6VPC",
         "role": "cryo_em_reference",
-        "sha256": null
+        "sha256": "1253fd82b53bd92d410216d3ed027835041b6c6a2f796945e72269f341d254ba"
       },
       "reverse_clamp_min_cb": 5.0,
       "reverse_delta_cb": -2.5,
@@ -162,20 +162,20 @@
         }
       ],
       "primary_pdb": {
-        "bytes": null,
+        "bytes": 1608486,
         "chain": "A",
         "pdb_id": "4QNQ",
         "role": "holo_open_bh3_groove",
-        "sha256": null
+        "sha256": "feed601e9d9b1c831c6f4d3af2058062ee14e29466c923da3fb5a7a3dd470072"
       },
       "reverse_clamp_min_cb": null,
       "reverse_delta_cb": null,
       "secondary_pdb": {
-        "bytes": null,
+        "bytes": 190434,
         "chain": "A",
         "pdb_id": "1R2D",
         "role": "apo_closed_bh3_groove",
-        "sha256": null
+        "sha256": "66a7997c68dcbf4f51c150dc9ce478599b581c0e6f5b20fbc82aef300c79b83c"
       },
       "spec_relpath": "examples/talkfold/bclxl-bh3-pocket-steering.json",
       "thresholds": {
@@ -255,20 +255,20 @@
         }
       ],
       "primary_pdb": {
-        "bytes": null,
+        "bytes": 1189654,
         "chain": "C",
         "pdb_id": "7O7F",
         "role": "active_gpcr_cryo_em",
-        "sha256": null
+        "sha256": "648d93f01882dd9f5cc90a526da830e4dbb128362a70e4f46a520998049b9412"
       },
       "reverse_clamp_min_cb": null,
       "reverse_delta_cb": null,
       "secondary_pdb": {
-        "bytes": null,
+        "bytes": 1131885,
         "chain": "A",
         "pdb_id": "4MBS",
         "role": "inactive_gpcr_crystal",
-        "sha256": null
+        "sha256": "aa2a1b8d5183fca885592262a29298984550492a6a19dffaa23d1ac9d7fb4f9b"
       },
       "spec_relpath": "examples/talkfold/ccr5-active-gpcr-steering.json",
       "thresholds": {

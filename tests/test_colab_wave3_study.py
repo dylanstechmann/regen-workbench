@@ -182,13 +182,15 @@ class Wave3ClauseGeneratorTests(unittest.TestCase):
         clauses_dir = STUDY_DIR / "clauses"
 
         expected_static = [
+            ("tada8e", "forward"),
+            ("tada8e", "noop"),
+            ("tada8e", "reverse"),
             ("bclxl", "forward"),
             ("bclxl", "noop"),
             ("bclxl", "reverse"),
             ("ccr5", "forward"),
             ("ccr5", "noop"),
             ("ccr5", "reverse"),
-            ("tada8e", "noop"),
         ]
         for tid, cond in expected_static:
             cpath = clauses_dir / f"{tid}_{cond}.json"
@@ -512,6 +514,32 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
                     auth_to_spec_offset=offset,
                 )
 
+            # Regression: non-_atom_site loop whose first data line starts with ';' (as in RCSB 1R2D.cif)
+            semi_cif = td / "semi_loop.cif"
+            semi_cif.write_text(
+                "data_semi\n"
+                "loop_\n"
+                "_audit_author.name\n"
+                "_audit_author.pdbx_ordinal\n"
+                ";O'Neill, J.W.\n"
+                ";\n"
+                "1\n"
+                "#\n"
+                "loop_\n"
+                "_atom_site.group_PDB\n"
+                "_atom_site.label_atom_id\n"
+                "_atom_site.label_comp_id\n"
+                "_atom_site.auth_seq_id\n"
+                "_atom_site.auth_asym_id\n"
+                "_atom_site.Cartn_x\n"
+                "_atom_site.Cartn_y\n"
+                "_atom_site.Cartn_z\n"
+                "ATOM CA ALA 1 A 1.0 2.0 3.0\n",
+                encoding="utf-8",
+            )
+            s_ca, _ = mod.parse_mmcif_ca_cb(semi_cif, "A")
+            self.assertIn(1, s_ca)
+
     def _build_synthetic_workspace(
         self,
         td: Path,
@@ -520,9 +548,11 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
         oom_ccr5: bool = False,
         cu_delta: float = 2.5,
         sessions_clear_after: bool = True,
-    ) -> tuple[Path, Path, Path, Path]:
+    ) -> tuple[Path, Path, Path, Path, Path]:
+        import hashlib
+
         mod = _load_wave3_module()
-        manifest = mod.load_and_validate_manifest(MANIFEST_PATH, repo_root=REPO_ROOT)
+        manifest = copy.deepcopy(mod.load_and_validate_manifest(MANIFEST_PATH, repo_root=REPO_ROOT))
         data_root = td / "data"
         bundles_root = data_root / "structures" / "talkfold"
         pdb_refs_dir = data_root / "structures" / "pdb-refs"
@@ -557,17 +587,23 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
             offset = tcfg["auth_to_spec_offset"]
             local_tokens = set(mod.auth_ranges_to_token_indices(tcfg["local_auth_ranges"], offset))
 
-            # Build experimental primary & secondary PDB CIFs
+            # Build experimental primary & secondary PDB CIFs and pin their synthetic digests
             prim_pairs = {(p["token_i"], p["token_j"]): float(p["primary_cb_angstrom"]) for p in tcfg["pairs"]}
             prim_coords = _build_synthetic_target_coords(seq_len, pair_overrides=prim_pairs, local_tokens=local_tokens, local_z_shift=2.0)
             prim_res = [(tok_1 - offset, comp, ca, cb) for (tok_1, comp, ca, cb) in prim_coords]
-            _write_synthetic_cif(pdb_refs_dir / f"{tcfg['primary_pdb']['pdb_id']}.cif", chain=tcfg["primary_pdb"]["chain"], residues=prim_res)
+            prim_path = pdb_refs_dir / f"{tcfg['primary_pdb']['pdb_id']}.cif"
+            _write_synthetic_cif(prim_path, chain=tcfg["primary_pdb"]["chain"], residues=prim_res)
+            tcfg["primary_pdb"]["sha256"] = hashlib.sha256(prim_path.read_bytes()).hexdigest()
+            tcfg["primary_pdb"]["bytes"] = prim_path.stat().st_size
 
             if tcfg["secondary_pdb"] is not None:
                 sec_pairs = {(p["token_i"], p["token_j"]): float(p["secondary_cb_angstrom"]) for p in tcfg["pairs"]}
                 sec_coords = _build_synthetic_target_coords(seq_len, pair_overrides=sec_pairs, local_tokens=local_tokens, local_z_shift=-2.0)
                 sec_res = [(tok_1 - offset, comp, ca, cb) for (tok_1, comp, ca, cb) in sec_coords]
-                _write_synthetic_cif(pdb_refs_dir / f"{tcfg['secondary_pdb']['pdb_id']}.cif", chain=tcfg["secondary_pdb"]["chain"], residues=sec_res)
+                sec_path = pdb_refs_dir / f"{tcfg['secondary_pdb']['pdb_id']}.cif"
+                _write_synthetic_cif(sec_path, chain=tcfg["secondary_pdb"]["chain"], residues=sec_res)
+                tcfg["secondary_pdb"]["sha256"] = hashlib.sha256(sec_path.read_bytes()).hexdigest()
+                tcfg["secondary_pdb"]["bytes"] = sec_path.stat().st_size
 
             if oom_ccr5 and tid == "ccr5":
                 continue
@@ -642,7 +678,9 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
                     best_loss=0.0 if cond == "noop" else 1.1,
                     data_root=data_root,
                 )
-        return data_root, bundles_root, pdb_refs_dir, cu_audit_path
+        syn_manifest_path = td / "wave3_manifest_syn.json"
+        syn_manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        return syn_manifest_path, data_root, bundles_root, pdb_refs_dir, cu_audit_path
 
     def test_synthetic_scorecard_build_verify_and_review_focus_4_5(self) -> None:
         mod = _load_wave3_module()
@@ -650,9 +688,9 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
         # 1. Clean 3-target build + verify round-trip
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
-            _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(td)
+            syn_manifest, _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(td)
             sc = mod.build_scorecard(
-                MANIFEST_PATH,
+                syn_manifest,
                 bundles_root=bundles_root,
                 pdb_refs_dir=pdb_refs_dir,
                 cu_audit_path=cu_audit_path,
@@ -670,7 +708,7 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
 
             sc_path = td / "wave3_scorecard.json"
             sc_path.write_text(json.dumps(sc, indent=2) + "\n", encoding="utf-8")
-            ver = mod.verify_scorecard(sc_path, manifest_path=MANIFEST_PATH, bundles_root=bundles_root)
+            ver = mod.verify_scorecard(sc_path, manifest_path=syn_manifest, bundles_root=bundles_root)
             self.assertTrue(ver["verified"])
 
             # Review Focus #5a: Tamper one .cif in a bundle -> build & verify both fail closed
@@ -678,24 +716,24 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
             tamper_cif.write_text(tamper_cif.read_text(encoding="utf-8") + "\n# tamper\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 mod.build_scorecard(
-                    MANIFEST_PATH,
+                    syn_manifest,
                     bundles_root=bundles_root,
                     pdb_refs_dir=pdb_refs_dir,
                     cu_audit_path=cu_audit_path,
                 )
             with self.assertRaises(ValueError):
-                mod.verify_scorecard(sc_path, manifest_path=MANIFEST_PATH, bundles_root=bundles_root)
+                mod.verify_scorecard(sc_path, manifest_path=syn_manifest, bundles_root=bundles_root)
 
         # 2. Review Focus #4: partial oom_on_t4 & baseline_already_near_target ceiling effect
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
-            _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(
+            syn_manifest, _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(
                 td,
                 bclxl_near_holo=True,
                 oom_ccr5=True,
             )
             sc = mod.build_scorecard(
-                MANIFEST_PATH,
+                syn_manifest,
                 bundles_root=bundles_root,
                 pdb_refs_dir=pdb_refs_dir,
                 cu_audit_path=cu_audit_path,
@@ -708,15 +746,15 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
             self.assertIsNone(by_id["ccr5"].get("conditions"))
             sc_path = td / "wave3_scorecard_oom.json"
             sc_path.write_text(json.dumps(sc, indent=2) + "\n", encoding="utf-8")
-            self.assertTrue(mod.verify_scorecard(sc_path, manifest_path=MANIFEST_PATH)["verified"])
+            self.assertTrue(mod.verify_scorecard(sc_path, manifest_path=syn_manifest)["verified"])
 
         # 3. Review Focus #5b: CU > 15.0, sessions_clear_after == False, symlink, host path
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
-            _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(td, cu_delta=15.01)
+            syn_manifest, _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(td, cu_delta=15.01)
             with self.assertRaisesRegex(ValueError, "cu_delta|ceiling"):
                 mod.build_scorecard(
-                    MANIFEST_PATH,
+                    syn_manifest,
                     bundles_root=bundles_root,
                     pdb_refs_dir=pdb_refs_dir,
                     cu_audit_path=cu_audit_path,
@@ -724,14 +762,14 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
-            _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(
+            syn_manifest, _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(
                 td,
                 cu_delta=1.0,
                 sessions_clear_after=False,
             )
             with self.assertRaisesRegex(ValueError, "sessions_clear_after"):
                 mod.build_scorecard(
-                    MANIFEST_PATH,
+                    syn_manifest,
                     bundles_root=bundles_root,
                     pdb_refs_dir=pdb_refs_dir,
                     cu_audit_path=cu_audit_path,
@@ -739,7 +777,7 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
-            _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(td)
+            syn_manifest, _, bundles_root, pdb_refs_dir, cu_audit_path = self._build_synthetic_workspace(td)
             real_pdb = pdb_refs_dir / "6VPC.cif"
             alt_pdb = td / "real_6VPC.cif"
             alt_pdb.write_bytes(real_pdb.read_bytes())
@@ -747,7 +785,7 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
             real_pdb.symlink_to(alt_pdb)
             with self.assertRaisesRegex(ValueError, "symlink"):
                 mod.build_scorecard(
-                    MANIFEST_PATH,
+                    syn_manifest,
                     bundles_root=bundles_root,
                     pdb_refs_dir=pdb_refs_dir,
                     cu_audit_path=cu_audit_path,
