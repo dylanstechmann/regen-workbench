@@ -1,0 +1,72 @@
+{
+  "agent_backend": {
+    "api_provider": null,
+    "backend": "codex",
+    "effort": "medium",
+    "model": null
+  },
+  "backbone": "boltz2",
+  "chains": [
+    {
+      "chain_id": "A",
+      "count": 1,
+      "entity_type": "protein",
+      "msa_relpath": null,
+      "sequence": "GSPEFPGMSQSNRELVVDFLSYKLSQKGYSWSQFSDVEENRTEAPEETEPERETPSAINGNPSWHLADSPAVNGATGHSSSLDAREVIPMAAVKQALREAGDEFELRYRRAFSDLTSQLHITPGTAYQSFEQVVNELFRDGVNWGRIVAFFSFGGALCVESVDKEMQVLVSRIASWMATYLNDHLEPWIQENGGWDTFVDLYGNNAAAESRKGQERFNRWFLTGMTVAGVVLLGSLFSRK",
+      "source": "RCSB 4QNQ chain A (Human BCL-xL)"
+    }
+  ],
+  "epistemic_boundaries": {
+    "clinical_or_cosmetic_intervention_authorized": false,
+    "confirmatory_claim_allowed": false,
+    "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+    "license_review_required": true,
+    "scientific_review": "not_established_by_this_tool"
+  },
+  "evaluation": {
+    "min_coverage": 0.75,
+    "min_identity": 0.9,
+    "receptor_chain": "A",
+    "reference_chain": "A",
+    "reference_pdb_id": "4QNQ"
+  },
+  "execution_mode": "colab_mcp_split",
+  "instruction": "Explore an open hydrophobic BH3-binding groove conformation in human BCL-xL by gently widening the alpha-3 / alpha-4 helix rim around the P2/P4 pocket without disrupting the core helical bundle.",
+  "negative_controls": [
+    {
+      "description": "Unsteered Boltz-2 v2.2.1 baseline prediction (b0_sample_0.cif) generated with the identical BCL-xL sequence and seed.",
+      "kind": "unsteered_baseline",
+      "pdb_id": null
+    },
+    {
+      "description": "Experimental navitoclax-bound BCL-xL crystal structure (4QNQ) fetched via regen pdb for pocket geometry comparison.",
+      "kind": "experimental_pdb_reference",
+      "pdb_id": "4QNQ"
+    },
+    {
+      "description": "No-op (empty clause) and groove-closing reverse prompt verifying pocket widening reflects requested distance clauses rather than backbone noise.",
+      "kind": "reversed_or_noop_prompt",
+      "pdb_id": null
+    }
+  ],
+  "portfolio_repo": "geroscience-compound-atlas",
+  "research_area": "senescence",
+  "schema_version": "talkfold-steering-request/1",
+  "steering": {
+    "adapter_rank": 8,
+    "base_seed": 42,
+    "final_recycle_only": true,
+    "keep_weight": 0.0,
+    "num_recycles": 0,
+    "num_samples": 3,
+    "num_sampling_steps": 200,
+    "num_seeds": 1,
+    "se3_randomize": true,
+    "tto_lr": 0.03,
+    "tto_steps": 40,
+    "zreg_weight": 0.0
+  },
+  "target_id": "bclxl_4qnq_bh3_pocket_steering",
+  "title": "Human BCL-xL BH3-groove conformational steering (senescence / drug-pocket hypothesis)",
+  "use_msa_server": false
+}

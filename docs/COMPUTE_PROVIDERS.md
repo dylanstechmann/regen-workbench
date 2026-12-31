@@ -24,7 +24,7 @@ proof that inference fits.
 | NVIDIA BioNeMo NIM OpenFold3 | NVIDIA hosted API Catalog | **Wired, opt-in CLI** (`regen fold-nvidia`) | `NVIDIA_API_KEY` (`nvapi-...`) | Developer-program trial access; no published per-job price, quota, or production rate | Public protein/RNA/DNA/ligand prototypes | Trial terms; trial inputs/outputs may be recorded; explicit MSA required; fixed endpoint, one POST, no auto-retry |
 | NVIDIA BioNeMo NIM Boltz-2 | NVIDIA hosted API Catalog | **Wired, opt-in CLI** (`regen boltz2`) | `NVIDIA_API_KEY` (`nvapi-...`) | Same trial uncertainty | One protein plus zero/one ligand; optional affinity surrogate | Strict subset; predicted affinity is not measured IC50/Ki/Kd; one POST, no auto-retry |
 | JapanFold / OMTX | Vendor hosted APIs | **Wired, opt-in CLI** (`regen fold-japanfold`; `regen omtx` for custom opt-in hub/virtual-cell wrapper) | `JAPANFOLD_API_KEY` (`jf_live_`/`jf_test_`) or `OMTX_API_KEY` (`omtx_...`) + `OMTX_ENDPOINT_URL` | JapanFold: $100 starter credit, $0.26/processor-hour. OMTX: dated $1.50/OpenFold3-job snapshot | JapanFold for protein/RNA/DNA (no ligands); OMTX as priced alternative/watch | JapanFold 1664-residue live limit and 30-day job retention; OMTX price is account-specific and must be rechecked; external MSA data flow |
-| Google Colab | Browser Colab VM or headless `colab --auth adc` (`COLAB_CLI_PUBLIC_API=0`) | **Opt-in CLI wrapper** (`tools/colab_dispatch.py`) + manual notebook (`notebooks/openfold3-colab.ipynb`); omitted from `.mcp.json`, `tools/regen_mcp.py`, and Research Desk | Google ADC (`colab --auth adc`) or browser Google account; no repo secret | Metered compute units (check `python3 tools/colab_dispatch.py preflight` or `COLAB_CLI_PUBLIC_API=0 colab --auth adc usage` before/after each run); single active GPU runtime across the shared workspace pool | Open-weight A100 80 GB complex folding (`OpenFold3 >=0.5.0`, `Boltz-2`) and interactive notebook overflow | Single-active-GPU pool contention; ephemeral VM disk; `<= 45 min` checkpointed batches; never call `stop --all`; kernel dies = files lost unless downloaded |
+| Google Colab | Browser Colab VM or headless `colab --auth adc` (`COLAB_CLI_PUBLIC_API=0`) | **Opt-in CLI wrapper** (`tools/colab_dispatch.py`), standalone TalkFold GPU runner (`tools/talkfold_colab_runner.py`), and manual notebook (`notebooks/openfold3-colab.ipynb`); omitted from `.mcp.json`, `tools/regen_mcp.py`, and Research Desk | Google ADC (`colab --auth adc`) or browser Google account; no repo secret | Metered compute units (check `python3 tools/colab_dispatch.py preflight` or `COLAB_CLI_PUBLIC_API=0 colab --auth adc usage` before/after each run); single active GPU runtime across the shared workspace pool | Open-weight A100 80 GB complex folding (`OpenFold3 >=0.5.0`, `Boltz-2`), TalkFold Boltz-2 cache/steer splits (`L4`/`T4`), and interactive notebook overflow | Single-active-GPU pool contention; ephemeral VM disk; `<= 45 min` checkpointed batches; never call `stop --all`; kernel dies = files lost unless downloaded |
 | Modal | Serverless GPU/CPU containers | **Documented only** | Modal account and token ID/secret (`ak-...` / `as-...`); deploy an app | Starter includes $30/month free credits, then pay-per-second | Self-hosted NIM/OpenFold3, reproducible batch jobs, provider independence | You own image, startup time, model download, storage, and NIM licensing; billed application load and default 60 s retention; no repo integration |
 | Tamarind Bio | Vendor hosted web/API | **Documented only** | Account | Free tier advertises 10 jobs/month; API on non-public Premium plan | Manual large Boltz/AF3-class trials | Not a priced automated route in this checkout |
 
@@ -111,7 +111,31 @@ use it:
    choose an A100 GPU runtime, run the cells (`openfold3==0.5.1` + SHA-256
    verified `of3-ob-2025-06-30-174k.pt`), and download the result zip with its
    list-shaped `manifest.json`.
-3. **Through the opt-in Colab MCP bridge:** install `uv`, add the pinned
+3. **Through the headless ADC Colab MCP server (for split-stage TalkFold GPU runs):**
+   The workspace's headless ADC Colab MCP server (`colab_sessions`, `colab_usage`,
+   `colab_new`, `colab_upload`, `colab_exec`, `colab_job_status`,
+   `colab_download`, `colab_stop`) powers the **TalkFold** natural-language
+   distogram steering workflow (`holymollyhao/talkfold`, `arXiv:2612.45825`,
+   `LicenseRef-MITNC-1.0`, non-Anthropic backends only). Run
+   `regen talkfold validate SPEC.json` and
+   `regen talkfold plan SPEC.json --gpu L4 [--json]` alongside standalone
+   `tools/talkfold_colab_runner.py`: Colab GPU (24 GB `L4` recommended for
+   Boltz-2 `bfloat16` TTO backprop; `T4` fallback for compact targets) runs
+   `--stage cache` (`Boltz2Runner.dump_baseline()`) and `--stage steer`
+   (`verify_edit_json()` + `Boltz2Runner.steer_and_rollout()`) with SHA-256
+   verification of both `mols.tar` and `boltz2_conf.ckpt` and zero LLM API keys
+   uploaded to Colab. Constraint generation (`edit.json` matching upstream
+   `holymollyhao/talkfold`'s `verify_edit_json` schema against `token_map.json`
+   and `di0_lite.npz` from `talkfold_cache_bundle.tar.gz` — or an empty
+   `{"clauses": [], "free_residues": []}` no-op control) stays strictly on the
+   host. Package completed outputs with
+   `regen talkfold package RAW_DIR_OR_TAR --spec SPEC.json --out data/structures/talkfold/RUN_ID [--reference-pdb REF.cif] [--colab-cu-json CU_AUDIT.json]`
+   (where optional `CU_AUDIT.json` uses flat keys `session_name`, `gpu`,
+   `start_balance_cu`, `end_balance_cu`, `cu_delta`, `sessions_clear_after`,
+   `elapsed_wall_seconds`), then inspect the verified bundle read-only inside
+   ResearchDesk **Models & tools**.
+4. **Browser-attached `googlecolab/colab-mcp` bridge:** For interactive browser
+   notebooks rather than headless ADC sessions, install `uv`, add the pinned
    opt-in `colab` entry from [notebooks/README.md](../notebooks/README.md) to
    your local `.mcp.json`, start the client locally, and open a Colab notebook
    in the browser.
@@ -143,9 +167,9 @@ The Colab VM is **ephemeral and kernel-local**. It does not see `data/`, `.env`,
 this repo, or any host credential. Upload only **public PDB/UniProt sequences,
 structures, and pinned scripts** — especially when using the public
 ColabFold/MMseqs2 MSA server — and never upload `.env`, vendor API keys
-(`NVIDIA_API_KEY`, `JAPANFOLD_API_KEY`, `OMTX_API_KEY`, Modal/HF tokens), or
-private biological data. Always download structures, manifests, and SHA-256
-receipts before stopping the session.
+(`NVIDIA_API_KEY`, `JAPANFOLD_API_KEY`, `OMTX_API_KEY`, `OPENAI_API_KEY`,
+`GEMINI_API_KEY`, Modal/HF tokens), or private biological data. Always download
+structures, manifests, and SHA-256 receipts before stopping the session.
 
 **Burn-rate calibration and CU governance:** Compute units are metered and
 observed burn rates vary by accelerator shape (for example, T4 High-RAM around
@@ -246,6 +270,7 @@ requires HTTPS, refuses redirects, polls only the same origin, and reads
 | JapanFold key | `regen fold-japanfold` | `jf_live_` / `jf_test_` | host `.env` |
 | OMTX key & endpoint | `regen omtx`, OMTX virtual-cell adapter | `omtx_` (`OMTX_API_KEY`) | process env (`OMTX_API_KEY`, `OMTX_ENDPOINT_URL`) |
 | Opt-in virtual-cell / NIM endpoints | `regen cellgemma`, `regen vc` | — | process env (`*_ENDPOINT_URL`) |
+| TalkFold Boltz-2 cache & host LLM keys | `regen talkfold` (`status`, `run-local` on host only) | `sk-` / `AIza` (optional API keys) | process env (`TALKFOLD_BOLTZ2_CACHE`, `OPENAI_API_KEY`, `GEMINI_API_KEY`); never read `.env`, never upload keys to Colab; `ANTHROPIC_API_KEY` forbidden & stripped per `LicenseRef-MITNC-1.0` |
 | Modal token ID/secret | Modal CLI/SDK | `ak-` / `as-` | Modal profile or secret |
 | NGC container key | Local NIM image pulls only | — | host `.env` or `docker login nvcr.io` |
 

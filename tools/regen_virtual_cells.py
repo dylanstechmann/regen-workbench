@@ -1171,20 +1171,26 @@ STATUS_ADAPTER_SPECS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
     ("luna", "luna-epfl", ("LUNA_ENDPOINT_URL",), "regen vc predict --adapter luna"),
     ("c2s-scale", "c2s-scale", ("C2S_SCALE_ENDPOINT_URL",), "regen vc predict --adapter c2s-scale"),
     ("bionemo-nim", "nvidia-bionemo-nim", ("BIONEMO_NIM_ENDPOINT_URL", "NVIDIA_API_KEY"), "regen vc predict --adapter bionemo-nim"),
+    ("talkfold", "talkfold", ("TALKFOLD_BOLTZ2_CACHE", "OPENAI_API_KEY", "GEMINI_API_KEY"), "regen talkfold"),
 )
 
+# Explicit static tuple literal so scripts/validate_env.py (ast.literal_eval) discovers every var.
+# Parity with tuple(sorted(fmodels.ALLOWED_ENV_VARS)) is enforced in unit tests.
 ALL_ENV_VARS_TRACKED: tuple[str, ...] = (
-    "CELLGEMMA_ENDPOINT_URL",
-    "ARC_STATE_ENDPOINT_URL",
     "ARC_STACK_ENDPOINT_URL",
-    "TAHOE_X1_ENDPOINT_URL",
-    "LUNA_ENDPOINT_URL",
-    "C2S_SCALE_ENDPOINT_URL",
-    "OMTX_ENDPOINT_URL",
-    "OMTX_API_KEY",
+    "ARC_STATE_ENDPOINT_URL",
     "BIONEMO_NIM_ENDPOINT_URL",
-    "NVIDIA_API_KEY",
+    "C2S_SCALE_ENDPOINT_URL",
+    "CELLGEMMA_ENDPOINT_URL",
+    "GEMINI_API_KEY",
     "JAPANFOLD_API_KEY",
+    "LUNA_ENDPOINT_URL",
+    "NVIDIA_API_KEY",
+    "OMTX_API_KEY",
+    "OMTX_ENDPOINT_URL",
+    "OPENAI_API_KEY",
+    "TAHOE_X1_ENDPOINT_URL",
+    "TALKFOLD_BOLTZ2_CACHE",
 )
 
 
@@ -1212,16 +1218,21 @@ def env_readiness_report(
         if adapter_filter and adapter_id != adapter_filter:
             continue
         var_flags = {var: env_vars_status[var]["configured"] for var in req_vars}
-        # Presence summary: endpoint present if any *_ENDPOINT_URL is set or no endpoint env required
+        # Presence summary: TalkFold uses local Boltz-2 cache / host CLI (not an HTTP *_ENDPOINT_URL)
         endpoint_vars = [v for v in req_vars if v.endswith("_ENDPOINT_URL")]
         key_vars = [v for v in req_vars if v.endswith("_API_KEY")]
-        endpoint_set = True if not endpoint_vars else all(var_flags[v] for v in endpoint_vars)
-        any_key_set = True if not key_vars else any(var_flags[v] for v in key_vars)
-        all_required_set = endpoint_set and (
-            all(var_flags[v] for v in key_vars)
-            if adapter_id in {"fold-nvidia", "boltz2", "fold-japanfold", "omtx", "bionemo-nim"}
-            else True
-        )
+        if adapter_id == "talkfold":
+            endpoint_set: bool | None = None
+            any_key_set = any(var_flags[v] for v in key_vars)
+            all_required_set = bool(var_flags.get("TALKFOLD_BOLTZ2_CACHE", False))
+        else:
+            endpoint_set = True if not endpoint_vars else all(var_flags[v] for v in endpoint_vars)
+            any_key_set = True if not key_vars else any(var_flags[v] for v in key_vars)
+            all_required_set = bool(endpoint_set) and (
+                all(var_flags[v] for v in key_vars)
+                if adapter_id in {"fold-nvidia", "boltz2", "fold-japanfold", "omtx", "bionemo-nim"}
+                else True
+            )
         adapters[adapter_id] = {
             "adapter_id": adapter_id,
             "model_id": model_id,

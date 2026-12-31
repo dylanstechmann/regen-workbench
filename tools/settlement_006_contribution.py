@@ -36,6 +36,8 @@ inflating empirical hallmark counts.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -823,20 +825,55 @@ def summarize_desk_catalog(
     }
 
 
+PINNED_VC_SNAPSHOT_PARTS = ("studies", "virtual-cell-tool-ecosystem-2026-12-02", "catalog_snapshot.json")
+PINNED_VC_SNAPSHOT_BYTES = 60037
+PINNED_VC_SNAPSHOT_SHA256 = "d6df35f3765105a73415dd88e1820a975c5e63faf8feb8e0d90bcde957d0f7f7"
+
+
 def summarize_foundation_models(repo_root: Path = ROOT) -> dict[str, int]:
-    """Read and validate config/foundation-models.json offline."""
+    """Read and validate config/foundation-models.json offline.
+
+    Retains the frozen settlement-006 (2026-12-02) baseline counts from the
+    SHA-256-pinned ``studies/virtual-cell-tool-ecosystem-2026-12-02/catalog_snapshot.json``
+    when present (while asserting every baseline model ID remains present in
+    the live catalog) so additive post-settlement-006 models do not mutate the
+    historical settlement-006 contribution JSON.
+    """
     doc = fmodels.load_catalog(
         repo_root / "config" / "foundation-models.json",
         blueprints_path=repo_root / "config" / "research-blueprints.json",
     )
-    models = doc["models"]
+    live_models = doc["models"]
+    live_ids = {m["id"] for m in live_models}
+    snap_path = repo_root.joinpath(*PINNED_VC_SNAPSHOT_PARTS)
+    count_models = live_models
+    if snap_path.is_file():
+        snap_raw = snap_path.read_bytes()
+        snap_sha = hashlib.sha256(snap_raw).hexdigest()
+        if len(snap_raw) != PINNED_VC_SNAPSHOT_BYTES or snap_sha != PINNED_VC_SNAPSHOT_SHA256:
+            raise ops.ContractError(
+                f"{'/'.join(PINNED_VC_SNAPSHOT_PARTS)} digest mismatch "
+                f"(got {len(snap_raw)} B / {snap_sha}, expected {PINNED_VC_SNAPSHOT_BYTES} B / {PINNED_VC_SNAPSHOT_SHA256})"
+            )
+        snap = json.loads(snap_raw.decode("utf-8"))
+        snap_models = (snap.get("catalog") or {}).get("models")
+        if not isinstance(snap_models, list) or not snap_models:
+            raise ops.ContractError(f"{PINNED_VC_SNAPSHOT_REL} missing embedded catalog.models")
+        snap_ids = {m["id"] for m in snap_models if isinstance(m, dict) and "id" in m}
+        missing = sorted(snap_ids - live_ids)
+        if missing:
+            raise ops.ContractError(
+                "config/foundation-models.json missing settlement-006 baseline model(s): "
+                + ", ".join(missing)
+            )
+        count_models = snap_models
     return {
-        "total_models": len(models),
+        "total_models": len(count_models),
         "virtual_cell_models": sum(
-            1 for m in models if m["category"] == "virtual_cell_foundation_model"
+            1 for m in count_models if m["category"] == "virtual_cell_foundation_model"
         ),
         "provider_models": sum(
-            1 for m in models if m["category"] == "structural_or_hosted_provider"
+            1 for m in count_models if m["category"] == "structural_or_hosted_provider"
         ),
     }
 

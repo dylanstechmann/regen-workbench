@@ -559,9 +559,64 @@
       "urls": [
         "https://omtx.ai/"
       ]
+    },
+    {
+      "architecture": "Training-free, test-time natural-language distogram steering wrapper (arXiv:2612.45825) updating frozen co-folding pair representations (Boltz-2 v2.2.1 default; optional OpenFold3/Mol-1/Protenix/ESMFold2) in the final recycle from LLM-generated distance constraints",
+      "category": "structural_or_hosted_provider",
+      "cli_entrypoint": "regen talkfold",
+      "clinical_or_cosmetic_intervention_authorized": false,
+      "confirmatory_claim_allowed": false,
+      "domain_notes": "Natural-language conformational steering for drug-target state switching, cryptic/active pocket exploration, anti-aging/senolytic complexes, and preventative somatic genome-repair / base-editing protein conformations. Integrates by external reference/CLI only (never vendored); supports secret-safe split Colab MCP GPU execution (cache/steer on Colab, constraint generation on host) or manual local GPU execution. Non-Anthropic agent backends only per upstream MITNC-1.0.",
+      "env_vars": [
+        "TALKFOLD_BOLTZ2_CACHE",
+        "OPENAI_API_KEY",
+        "GEMINI_API_KEY"
+      ],
+      "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+      "id": "talkfold",
+      "integration_status": "live_cli_adapter",
+      "license": "MIT + NO CLAUDE License (LicenseRef-MITNC-1.0) — external install only, non-Anthropic backends only (review required)",
+      "license_review_required": true,
+      "local_16gb_vram_fit": "colab_l4_24gb_recommended_or_t4_small_targets_plus_host_agent",
+      "modality": "natural_language_conformational_steering",
+      "name": "TalkFold (holymollyhao/talkfold — Distogram Steering for Co-folding)",
+      "organization": "KAIST (Kim, Jang & Ahn)",
+      "provider_routes": [
+        "colab_mcp_split",
+        "local_gpu_manual"
+      ],
+      "required_negative_controls": [
+        "Unsteered baseline prediction (b0_sample_0.cif) from the identical frozen backbone and seed, compared quantitatively via regen compare-structures",
+        "Experimental PDB reference structure (regen pdb) whenever an active/inactive or bound crystal conformation exists",
+        "Reversed-prompt or empty/no-op steering control confirming conformational shift reflects constraints rather than diffusion sampling noise",
+        "Explicit boundary: steered conformations are exploratory computational hypotheses only — never measured binding free energy (dG), IC50/Ki/Kd, receptor activation, or biological efficacy"
+      ],
+      "research_desk_areas": [
+        "appearance",
+        "dental",
+        "exploratory",
+        "nanomedicine",
+        "organoids",
+        "reprogramming",
+        "senescence",
+        "tissues"
+      ],
+      "scientific_review": "not_established_by_this_tool",
+      "target_portfolio_repos": [
+        "anagen",
+        "base-editing-evidence",
+        "geroscience-compound-atlas",
+        "iris-color-without-contacts",
+        "regen-workbench"
+      ],
+      "upstream_id": "holymollyhao/talkfold (arXiv:2612.45825)",
+      "urls": [
+        "https://arxiv.org/abs/2612.45825",
+        "https://github.com/holymollyhao/talkfold"
+      ]
     }
   ],
   "schema_version": "regen-foundation-models/1",
   "scientific_review": "not_established_by_this_tool",
-  "updated_on": "2026-12-02"
+  "updated_on": "2026-12-31"
 }

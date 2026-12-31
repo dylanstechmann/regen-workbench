@@ -1,0 +1,72 @@
+{
+  "agent_backend": {
+    "api_provider": null,
+    "backend": "codex",
+    "effort": "medium",
+    "model": null
+  },
+  "backbone": "boltz2",
+  "chains": [
+    {
+      "chain_id": "A",
+      "count": 1,
+      "entity_type": "protein",
+      "msa_relpath": null,
+      "sequence": "SEVEFSHEYWMRHALTLAKRARDEREVPVGAVLVLNNRVIGEGWNRAIGLHDPTAHAEIMALRQGGLVMQNYRLIDATLYVTFEPCVMCAGAMIHSRIGRVVFGVRNSKRGAAGSLMNVLNYPGMNHRVEITEGILADECAALLCDFYRMPRQVFNAQKKAQSSIN",
+      "source": "RCSB 6VPC chain E (TadA-8e adenine deaminase catalytic domain)"
+    }
+  ],
+  "epistemic_boundaries": {
+    "clinical_or_cosmetic_intervention_authorized": false,
+    "confirmatory_claim_allowed": false,
+    "evidence_tier_ceiling": "in_silico_or_synthetic_only",
+    "license_review_required": true,
+    "scientific_review": "not_established_by_this_tool"
+  },
+  "evaluation": {
+    "min_coverage": 0.75,
+    "min_identity": 0.9,
+    "receptor_chain": "A",
+    "reference_chain": "E",
+    "reference_pdb_id": "6VPC"
+  },
+  "execution_mode": "colab_mcp_split",
+  "instruction": "Explore a slightly widened DNA-entry loop conformation near the C-terminal substrate-binding cleft of TadA-8e while preserving the zinc-coordinating active-site core.",
+  "negative_controls": [
+    {
+      "description": "Unsteered Boltz-2 v2.2.1 baseline prediction (b0_sample_0.cif) for the identical TadA-8e catalytic sequence and seed.",
+      "kind": "unsteered_baseline",
+      "pdb_id": null
+    },
+    {
+      "description": "Experimental ABE8e cryo-EM structure (6VPC chain E) fetched via regen pdb for catalytic-core preservation check.",
+      "kind": "experimental_pdb_reference",
+      "pdb_id": "6VPC"
+    },
+    {
+      "description": "No-op (empty clause) and cleft-narrowing reverse prompt verifying loop motion is constraint-driven and does not perturb active-site residues nonspecifically.",
+      "kind": "reversed_or_noop_prompt",
+      "pdb_id": null
+    }
+  ],
+  "portfolio_repo": "base-editing-evidence",
+  "research_area": "reprogramming",
+  "schema_version": "talkfold-steering-request/1",
+  "steering": {
+    "adapter_rank": 8,
+    "base_seed": 42,
+    "final_recycle_only": true,
+    "keep_weight": 0.0,
+    "num_recycles": 0,
+    "num_samples": 3,
+    "num_sampling_steps": 200,
+    "num_seeds": 1,
+    "se3_randomize": true,
+    "tto_lr": 0.03,
+    "tto_steps": 40,
+    "zreg_weight": 0.0
+  },
+  "target_id": "tada8e_6vpc_loop_steering",
+  "title": "TadA-8e base-editor deaminase substrate-entry loop steering (preventative genome-repair hypothesis)",
+  "use_msa_server": false
+}

@@ -181,27 +181,50 @@ def _scan_no_workspace_obj(obj: Any, prefix: str, errors: list[str]) -> None:
             _scan_no_workspace_obj(item, f"{prefix}[{idx}]", errors)
 
 
-def _validate_catalog_invariants(catalog: dict[str, Any], errors: list[str]) -> None:
+def _validate_catalog_invariants(
+    catalog: dict[str, Any],
+    errors: list[str],
+    *,
+    exact_baseline: bool = True,
+) -> None:
     models = catalog["models"]
     vc_models = [m for m in models if m["category"] == "virtual_cell_foundation_model"]
     prov_models = [m for m in models if m["category"] == "structural_or_hosted_provider"]
 
-    if len(models) != EXPECTED_TOTAL_MODELS:
-        errors.append(f"expected {EXPECTED_TOTAL_MODELS} total models, got {len(models)}")
-    if len(vc_models) != EXPECTED_VIRTUAL_CELL_COUNT:
-        errors.append(
-            f"expected {EXPECTED_VIRTUAL_CELL_COUNT} virtual_cell_foundation_model entries, got {len(vc_models)}"
-        )
-    if len(prov_models) != EXPECTED_PROVIDER_COUNT:
-        errors.append(
-            f"expected {EXPECTED_PROVIDER_COUNT} structural_or_hosted_provider entries, got {len(prov_models)}"
-        )
-
     actual_ids = tuple(m["id"] for m in models)
-    if actual_ids != EXPECTED_MODEL_IDS:
-        errors.append(
-            f"model id sequence mismatch: expected {list(EXPECTED_MODEL_IDS)}, got {list(actual_ids)}"
-        )
+    if exact_baseline:
+        if len(models) != EXPECTED_TOTAL_MODELS:
+            errors.append(f"expected {EXPECTED_TOTAL_MODELS} total models, got {len(models)}")
+        if len(vc_models) != EXPECTED_VIRTUAL_CELL_COUNT:
+            errors.append(
+                f"expected {EXPECTED_VIRTUAL_CELL_COUNT} virtual_cell_foundation_model entries, got {len(vc_models)}"
+            )
+        if len(prov_models) != EXPECTED_PROVIDER_COUNT:
+            errors.append(
+                f"expected {EXPECTED_PROVIDER_COUNT} structural_or_hosted_provider entries, got {len(prov_models)}"
+            )
+        if actual_ids != EXPECTED_MODEL_IDS:
+            errors.append(
+                f"model id sequence mismatch: expected {list(EXPECTED_MODEL_IDS)}, got {list(actual_ids)}"
+            )
+    else:
+        if len(models) < EXPECTED_TOTAL_MODELS:
+            errors.append(
+                f"expected at least {EXPECTED_TOTAL_MODELS} total models, got {len(models)}"
+            )
+        if len(vc_models) < EXPECTED_VIRTUAL_CELL_COUNT:
+            errors.append(
+                f"expected at least {EXPECTED_VIRTUAL_CELL_COUNT} virtual_cell_foundation_model entries, got {len(vc_models)}"
+            )
+        if len(prov_models) < EXPECTED_PROVIDER_COUNT:
+            errors.append(
+                f"expected at least {EXPECTED_PROVIDER_COUNT} structural_or_hosted_provider entries, got {len(prov_models)}"
+            )
+        missing_baseline = [mid for mid in EXPECTED_MODEL_IDS if mid not in set(actual_ids)]
+        if missing_baseline:
+            errors.append(
+                f"live catalog missing settlement-006 baseline model(s): {missing_baseline}"
+            )
 
     # Verify strict epistemic guardrails across catalog & every model
     if catalog["evidence_tier_ceiling"] != "in_silico_or_synthetic_only":
@@ -245,7 +268,7 @@ def build_study(
         errors.append("config/foundation-models.json contains CR (\\r) line endings")
     catalog_sha = _sha256_bytes(catalog_raw)
 
-    _validate_catalog_invariants(catalog, errors)
+    _validate_catalog_invariants(catalog, errors, exact_baseline=False)
 
     # Verify supporting local files exist cleanly (decoupled from mutable live SHA-256 pins)
     supporting_paths = (
@@ -436,7 +459,7 @@ def _render_matrix_md(snap: dict[str, Any]) -> str:
         "  - `regen cellgemma validate | predict` (explicit opt-in CLI for `google/cellgemma-e4b`, schema `cellgemma-perturbation-request/1`, routes `local_sglang` / `nvidia_nim` / `omtx`)",
         "  - `regen fold-nvidia` (`NVIDIA_API_KEY`), `regen boltz2` (`NVIDIA_API_KEY`), `regen fold-japanfold` (`JAPANFOLD_API_KEY`)",
         "",
-        "### Complete 11-Entry Model & Provider Inventory",
+        f"### Complete {len(models)}-Entry Model & Provider Inventory",
         "",
         "| ID | Model / Provider | Category | Status | CLI | 16 GB VRAM Fit | Env Vars | License (Review Required) |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -610,7 +633,7 @@ def _render_provenance_md(snap: dict[str, Any]) -> str:
         "",
         "| Repo-Relative Path | Role | Bytes | SHA-256 (UTF-8, LF) |",
         "| --- | --- | ---: | --- |",
-        f"| `config/foundation-models.json` | Canonical `regen-foundation-models/1` catalog (`11` entries: `7` virtual-cell + `4` provider) | {snap['source_catalog_bytes']:,} | `{snap['source_catalog_sha256']}` |",
+        f"| `config/foundation-models.json` | Canonical `regen-foundation-models/1` catalog (`{len(models)}` entries: `{snap['counts']['virtual_cell_foundation_model_count']}` virtual-cell + `{snap['counts']['structural_or_hosted_provider_count']}` provider) | {snap['source_catalog_bytes']:,} | `{snap['source_catalog_sha256']}` |",
     ]
     for path_rel, meta in sorted(snap["pinned_supporting_files"].items()):
         lines.append(
@@ -620,7 +643,7 @@ def _render_provenance_md(snap: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 2. Explicit License-Review Matrix (`license_review_required: true` for all 11/11 entries)",
+            f"## 2. Explicit License-Review Matrix (`license_review_required: true` for all {len(models)}/{len(models)} entries)",
             "",
             "No model weights are vendored in git. Before downloading any checkpoint or calling any",
             "hosted endpoint, the owner must review and accept the upstream code, weight, and API terms:",
@@ -652,7 +675,7 @@ def _render_provenance_md(snap: dict[str, Any]) -> str:
             "",
             "## 4. Strict Epistemic & Governance Guardrails",
             "",
-            f"- `evidence_tier_ceiling`: **`{snap['evidence_tier_ceiling']}`** (on catalog root and all `11/11` model entries)",
+            f"- `evidence_tier_ceiling`: **`{snap['evidence_tier_ceiling']}`** (on catalog root and all `{len(models)}/{len(models)}` model entries)",
             f"- `confirmatory_claim_allowed`: **`{str(snap['confirmatory_claim_allowed']).lower()}`**",
             f"- `clinical_or_cosmetic_intervention_authorized`: **`{str(snap['clinical_or_cosmetic_intervention_authorized']).lower()}`**",
             f"- `scientific_review`: **`{snap['scientific_review']}`**",
@@ -675,10 +698,12 @@ def _render_provenance_md(snap: dict[str, Any]) -> str:
 
 def _cmd_emit(args: argparse.Namespace) -> int:
     out_dir = Path(args.out_dir)
+    catalog_path = Path(args.catalog)
+    blueprints_path = Path(args.blueprints)
     try:
         snap, matrix_md, prov_md = build_study(
-            catalog_path=Path(args.catalog),
-            blueprints_path=Path(args.blueprints),
+            catalog_path=catalog_path,
+            blueprints_path=blueprints_path,
             enforce_pins=not args.allow_unpinned,
         )
     except StudyVerificationError as exc:
@@ -686,6 +711,50 @@ def _cmd_emit(args: argparse.Namespace) -> int:
         for err in exc.errors:
             print(f"  - {err}", file=sys.stderr)
         return 2
+
+    # Protect the frozen 2026-12-02 11-entry study snapshot from being overwritten by additive live models
+    if not args.allow_unpinned and snap.get("source_catalog_sha256") != PINNED_CATALOG_SHA256:
+        snap_file = out_dir / "catalog_snapshot.json"
+        if not snap_file.is_file():
+            print(
+                "ERROR: live config/foundation-models.json differs from the frozen 2026-12-02 baseline pin "
+                "and no committed catalog_snapshot.json exists; pass --allow-unpinned to emit an unpinned study.",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            committed_snap = json.loads(snap_file.read_bytes().decode("utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            print(f"ERROR: unreadable committed catalog_snapshot.json: {exc}", file=sys.stderr)
+            return 2
+        expected_support = {
+            "config/research-blueprints.json": {"bytes": PINNED_BLUEPRINTS_BYTES, "sha256": PINNED_BLUEPRINTS_SHA256},
+            "tools/regen_foundation_models.py": {"bytes": PINNED_FMODELS_MODULE_BYTES, "sha256": PINNED_FMODELS_MODULE_SHA256},
+            "tools/regen_cellgemma.py": {"bytes": PINNED_CELLGEMMA_MODULE_BYTES, "sha256": PINNED_CELLGEMMA_MODULE_SHA256},
+        }
+        embedded_cat = committed_snap.get("catalog") if isinstance(committed_snap, dict) else None
+        embedded_bytes = _canonical_json_bytes(embedded_cat) if isinstance(embedded_cat, dict) else b""
+        if (
+            not isinstance(committed_snap, dict)
+            or not isinstance(embedded_cat, dict)
+            or committed_snap.get("source_catalog_bytes") != PINNED_CATALOG_BYTES
+            or committed_snap.get("source_catalog_sha256") != PINNED_CATALOG_SHA256
+            or len(embedded_bytes) != PINNED_CATALOG_BYTES
+            or _sha256_bytes(embedded_bytes) != PINNED_CATALOG_SHA256
+            or committed_snap.get("pinned_supporting_files") != expected_support
+        ):
+            print(
+                "ERROR: committed catalog_snapshot.json does not match frozen 2026-12-02 pins; "
+                "pass --allow-unpinned to emit an unpinned study.",
+                file=sys.stderr,
+            )
+            return 2
+        snap, matrix_md, prov_md = _render_study_from_loaded_catalog(
+            catalog=embedded_cat,
+            catalog_bytes=committed_snap["source_catalog_bytes"],
+            catalog_sha=committed_snap["source_catalog_sha256"],
+            pinned_supporting_files=committed_snap["pinned_supporting_files"],
+        )
 
     out_dir.mkdir(parents=True, exist_ok=True)
     outputs = {
@@ -739,6 +808,11 @@ def _cmd_check(args: argparse.Namespace) -> int:
             pin_errs.append("committed catalog_snapshot.json source_catalog_bytes mismatch")
         if committed_snap.get("source_catalog_sha256") != PINNED_CATALOG_SHA256:
             pin_errs.append("committed catalog_snapshot.json source_catalog_sha256 mismatch")
+        embedded_bytes = _canonical_json_bytes(committed_snap["catalog"])
+        if len(embedded_bytes) != PINNED_CATALOG_BYTES:
+            pin_errs.append("committed catalog_snapshot.json embedded catalog byte count mismatch")
+        if _sha256_bytes(embedded_bytes) != PINNED_CATALOG_SHA256:
+            pin_errs.append("committed catalog_snapshot.json embedded catalog SHA-256 mismatch")
         expected_support = {
             "config/research-blueprints.json": {"bytes": PINNED_BLUEPRINTS_BYTES, "sha256": PINNED_BLUEPRINTS_SHA256},
             "tools/regen_foundation_models.py": {"bytes": PINNED_FMODELS_MODULE_BYTES, "sha256": PINNED_FMODELS_MODULE_SHA256},
@@ -756,7 +830,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
         print(f"INVALID: blueprint validation failed: {exc}", file=sys.stderr)
         return 2
     snap_errs = fmodels.validate_catalog(committed_snap["catalog"], valid_areas=valid_areas)
-    _validate_catalog_invariants(committed_snap["catalog"], snap_errs)
+    _validate_catalog_invariants(committed_snap["catalog"], snap_errs, exact_baseline=not args.allow_unpinned)
     if snap_errs:
         print("INVALID:\n" + "\n".join(f"  - {e}" for e in snap_errs), file=sys.stderr)
         return 2

@@ -203,14 +203,14 @@ class VirtualCellFixturesAndRegistryTests(unittest.TestCase):
 
             self.assertFalse((data_root / "provenance").exists())
 
-    def test_adapter_registry_validates_all_eleven_foundation_models_and_fixtures(self) -> None:
+    def test_adapter_registry_validates_all_twelve_foundation_models_and_fixtures(self) -> None:
         raw = ADAPTER_REGISTRY_PATH.read_bytes()
         self.assertNotIn(b"\r", raw)
         doc = rvc.load_adapter_registry(
             ADAPTER_REGISTRY_PATH, catalog_path=FOUNDATION_CATALOG_PATH
         )
         self.assertEqual(doc["schema_version"], "regen-virtual-cell-adapters/1")
-        self.assertEqual(doc["updated_on"], "2026-12-02")
+        self.assertEqual(doc["updated_on"], "2026-12-31")
         self.assertEqual(doc["evidence_tier_ceiling"], "in_silico_or_synthetic_only")
         self.assertFalse(doc["confirmatory_claim_allowed"])
         self.assertFalse(doc["clinical_or_cosmetic_intervention_authorized"])
@@ -221,8 +221,9 @@ class VirtualCellFixturesAndRegistryTests(unittest.TestCase):
         cat = fmodels.load_catalog(FOUNDATION_CATALOG_PATH, blueprints_path=None)
         cat_ids = {m["id"] for m in cat["models"]}
         reg_ids = {a["foundation_model_id"] for a in doc["adapters"]}
-        self.assertEqual(len(cat_ids), 11)
+        self.assertEqual(len(cat_ids), 12)
         self.assertEqual(reg_ids, cat_ids)
+        self.assertIn("talkfold", reg_ids)
 
         for entry in doc["adapters"]:
             for rel_fixture in entry["dry_run_fixtures"]:
@@ -1110,7 +1111,7 @@ class VirtualCellCliDeskMcpAndPreservationTests(unittest.TestCase):
                     self.assertFalse(payload["remote_execution_via_desk_allowed"])
                     self.assertFalse(payload["remote_execution_via_mcp_allowed"])
                     self.assertTrue(payload["configured_not_verified"])
-                    self.assertEqual(payload["adapter_count"], 11)
+                    self.assertEqual(payload["adapter_count"], 12)
                     self.assertTrue(payload["env_readiness"]["OMTX_API_KEY"]["configured"])
                     self.assertTrue(payload["env_readiness"]["NVIDIA_API_KEY"]["configured"])
 
@@ -1172,7 +1173,7 @@ class VirtualCellCliDeskMcpAndPreservationTests(unittest.TestCase):
             self.assertEqual(content["mimeType"], "application/json")
             parsed = json.loads(content["text"])
             self.assertEqual(parsed["schema_version"], "regen-virtual-cell-adapters/1")
-            self.assertEqual(len(parsed["adapters"]), 11)
+            self.assertEqual(len(parsed["adapters"]), 12)
             self.assertFalse(parsed["remote_execution_via_mcp_allowed"])
 
     def test_desk_app_js_preserves_progress_ordering_and_wires_adapters(self) -> None:
@@ -1199,7 +1200,7 @@ class VirtualCellCliDeskMcpAndPreservationTests(unittest.TestCase):
             ADAPTER_REGISTRY_PATH, catalog_path=FOUNDATION_CATALOG_PATH
         )
         self.assertEqual(registry["schema_version"], "regen-virtual-cell-adapters/1")
-        self.assertEqual(len(registry["adapters"]), 11)
+        self.assertEqual(len(registry["adapters"]), 12)
 
         rows = progress._document(REPO_ROOT)
         self.assertGreaterEqual(len(rows), 29)

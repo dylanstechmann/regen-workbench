@@ -28,6 +28,10 @@ Examples:
   regen vc validate --adapter arc-state-st examples/virtual_cells/arc-state-st-dental-pdl.json
   regen omtx status
   regen omtx validate examples/virtual_cells/omtx-mtor-lula-screen.json
+  regen talkfold status
+  regen talkfold validate examples/talkfold/bclxl-bh3-pocket-steering.json
+  regen talkfold plan examples/talkfold/bclxl-bh3-pocket-steering.json --gpu L4
+  regen talkfold package RAW_DIR_OR_TAR --spec examples/talkfold/bclxl-bh3-pocket-steering.json --out data/structures/talkfold/NEW_DIR
   regen biohub resources --out data/provenance/biohub/resources
   regen biohub collection COLLECTION_UUID --out data/provenance/biohub/collection
   regen compare-structures data/structures/reference.cif data/structures/prediction.cif
@@ -1544,6 +1548,14 @@ def cmd_omtx(argv: list[str]) -> None:
         raise SystemExit(status)
 
 
+def cmd_talkfold(argv: list[str]) -> None:
+    from regen_talkfold import main as talkfold_main
+
+    status = talkfold_main(argv)
+    if status:
+        raise SystemExit(status)
+
+
 def cmd_biohub(argv: list[str]) -> None:
     from regen_cellxgene import main as biohub_main
 
@@ -1603,6 +1615,7 @@ COMMANDS = {
     "cellgemma": cmd_cellgemma,
     "vc": cmd_vc,
     "omtx": cmd_omtx,
+    "talkfold": cmd_talkfold,
     "compare-structures": cmd_compare_structures,
     "dock-vina": cmd_dock_vina,
     "install-gnina": cmd_install_gnina,

@@ -40,6 +40,7 @@ EXPECTED_PROVIDER_IDS = {
     "nvidia-boltz2",
     "japanfold-openfold3",
     "omtx-hosted-bio",
+    "talkfold",
 }
 EXPECTED_REQUIRED_AREAS = {
     "senescence",
@@ -63,17 +64,17 @@ EXPECTED_PORTFOLIO_REPOS = {
 
 
 class FoundationModelCatalogTests(unittest.TestCase):
-    def test_catalog_validates_with_exact_11_entries_and_boundaries(self) -> None:
+    def test_catalog_validates_with_exact_12_entries_and_boundaries(self) -> None:
         doc = fmodels.load_catalog(CATALOG_PATH, blueprints_path=BLUEPRINTS_PATH)
         self.assertEqual(doc["schema_version"], "regen-foundation-models/1")
-        self.assertEqual(doc["updated_on"], "2026-12-02")
+        self.assertEqual(doc["updated_on"], "2026-12-31")
         self.assertEqual(doc["evidence_tier_ceiling"], "in_silico_or_synthetic_only")
         self.assertFalse(doc["confirmatory_claim_allowed"])
         self.assertFalse(doc["clinical_or_cosmetic_intervention_authorized"])
         self.assertEqual(doc["scientific_review"], "not_established_by_this_tool")
 
         models = doc["models"]
-        self.assertEqual(len(models), 11)
+        self.assertEqual(len(models), 12)
         by_id = {m["id"]: m for m in models}
         vc_ids = {m["id"] for m in models if m["category"] == "virtual_cell_foundation_model"}
         prov_ids = {m["id"] for m in models if m["category"] == "structural_or_hosted_provider"}
@@ -96,8 +97,13 @@ class FoundationModelCatalogTests(unittest.TestCase):
             self.assertEqual(by_id[mid]["integration_status"], "request_schema_ready_opt_in_endpoint")
             self.assertTrue(by_id[mid]["cli_entrypoint"].startswith("regen vc predict --adapter "))
             self.assertTrue(by_id[mid]["env_vars"])
-        for mid in ("nvidia-openfold3", "nvidia-boltz2", "japanfold-openfold3"):
+        for mid in ("nvidia-openfold3", "nvidia-boltz2", "japanfold-openfold3", "talkfold"):
             self.assertEqual(by_id[mid]["integration_status"], "live_cli_adapter")
+        self.assertEqual(by_id["talkfold"]["cli_entrypoint"], "regen talkfold")
+        self.assertEqual(
+            by_id["talkfold"]["env_vars"],
+            ["TALKFOLD_BOLTZ2_CACHE", "OPENAI_API_KEY", "GEMINI_API_KEY"],
+        )
         self.assertEqual(by_id["japanfold-openfold3"]["urls"], ["https://japanfold.aiand.com/"])
         self.assertEqual(
             by_id["omtx-hosted-bio"]["integration_status"],
@@ -230,6 +236,15 @@ class FoundationModelCatalogTests(unittest.TestCase):
         self.assertIn(fold["recommendations"][0]["id"], {"nvidia-boltz2", "nvidia-openfold3"})
         self.assertTrue(any("PDB" in note for note in fold["preflight_notes"]))
 
+        steer = fmodels.recommend_route(
+            "steer GPCR active-state conformation with natural language distogram constraints",
+            repo="regen-workbench",
+            catalog_path=CATALOG_PATH,
+            environ={},
+        )
+        self.assertEqual(steer["recommendations"][0]["id"], "talkfold")
+        self.assertTrue(any("MITNC-1.0" in note for note in steer["preflight_notes"]))
+
     def test_regen_cli_models_subcommands_dispatch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -240,14 +255,14 @@ class FoundationModelCatalogTests(unittest.TestCase):
                 with redirect_stdout(out):
                     regen.main(["models", "check"])
                 self.assertIn("OK: foundation-models.json", out.getvalue())
-                self.assertIn("models=11", out.getvalue())
+                self.assertIn("models=12", out.getvalue())
 
                 out_json = io.StringIO()
                 with redirect_stdout(out_json):
                     regen.main(["models", "catalog", "--area", "nanomedicine", "--json"])
                 parsed = json.loads(out_json.getvalue())
                 self.assertEqual(parsed["evidence_tier_ceiling"], "in_silico_or_synthetic_only")
-                self.assertEqual(parsed["count"], 5)
+                self.assertEqual(parsed["count"], 6)
 
                 out_alias = io.StringIO()
                 with redirect_stdout(out_alias):
@@ -302,7 +317,7 @@ class FoundationModelCatalogTests(unittest.TestCase):
 
     def test_mcp_exposes_read_only_catalog_resource_and_no_remote_model_tools(self) -> None:
         tool_names = {t["name"] for t in regen_mcp.TOOLS}
-        for forbidden in ("regen_cellgemma", "regen_fold_nvidia", "regen_boltz2", "regen_fold_japanfold"):
+        for forbidden in ("regen_cellgemma", "regen_fold_nvidia", "regen_boltz2", "regen_fold_japanfold", "regen_talkfold"):
             self.assertNotIn(forbidden, tool_names)
 
         resources = regen_mcp._list_resources()
@@ -325,7 +340,7 @@ class FoundationModelCatalogTests(unittest.TestCase):
             self.assertEqual(content["mimeType"], "application/json")
             parsed = json.loads(content["text"])
             self.assertEqual(parsed["schema_version"], "regen-foundation-models/1")
-            self.assertEqual(len(parsed["models"]), 11)
+            self.assertEqual(len(parsed["models"]), 12)
 
     def test_desk_ui_models_tab_preserves_progress_slice(self) -> None:
         html = (REPO_ROOT / "tools" / "desk" / "index.html").read_text(encoding="utf-8")
