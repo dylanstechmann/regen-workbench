@@ -9,6 +9,7 @@ All structural, distance, and scorecard evaluations remain strictly bounded at
 from __future__ import annotations
 
 import argparse
+import json
 import math
 from pathlib import Path
 import sys
@@ -18,6 +19,7 @@ STUDY_DIR = Path(__file__).resolve().parent
 REPO_ROOT = STUDY_DIR.parents[1]
 TOOLS_DIR = REPO_ROOT / "tools"
 DEFAULT_MANIFEST_PATH = STUDY_DIR / "wave3_manifest.json"
+DEFAULT_CLAUSES_DIR = STUDY_DIR / "clauses"
 
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
@@ -29,6 +31,17 @@ MANIFEST_SCHEMA = "colab-wave3-talkfold-manifest/1"
 MAX_CU_CEILING = 15.0
 EXPECTED_TARGET_IDS: tuple[str, ...] = ("tada8e", "bclxl", "ccr5")
 ALLOWED_CLAUSE_MODES: frozenset[str] = frozenset({"baseline_relative_cb", "dual_state_cb"})
+ALLOWED_CONDITIONS: tuple[str, ...] = ("forward", "noop", "reverse")
+
+CB_MIN_ANGSTROM = 2.5
+CB_MAX_ANGSTROM = 21.5
+DEFAULT_SIGMA_ANGSTROM = 1.2
+LOG_W_FLOOR = -50.0
+
+_BOLTZ2_EDGES: tuple[float, ...] = tuple(2.0 + i * (20.0 / 63.0) for i in range(64))
+BOLTZ2_BIN_CENTERS: tuple[float, ...] = tuple(
+    0.5 * (_BOLTZ2_EDGES[i] + _BOLTZ2_EDGES[i + 1]) for i in range(63)
+) + (22.0,)
 
 AA3_TO_AA1: dict[str, str] = {
     "ALA": "A",
@@ -326,6 +339,288 @@ def load_and_validate_manifest(
     return data
 
 
+def generate_gaussian_log_w(
+    target_cb: float,
+    *,
+    sigma: float = DEFAULT_SIGMA_ANGSTROM,
+) -> list[float]:
+    """Generate a 64-bin Boltz-2 C-beta Gaussian log_w vector strictly inside [2.5, 21.5] Å."""
+    if isinstance(target_cb, bool) or not isinstance(target_cb, (int, float)) or not math.isfinite(float(target_cb)):
+        raise ValueError("target_cb must be a finite number")
+    t_cb = float(target_cb)
+    if not (CB_MIN_ANGSTROM <= t_cb <= CB_MAX_ANGSTROM):
+        raise ValueError(
+            f"target_cb ({t_cb}) must stay strictly inside [{CB_MIN_ANGSTROM}, {CB_MAX_ANGSTROM}] Å "
+            "to avoid Boltz-2 distogram bin-0/bin-63 overflow"
+        )
+    if isinstance(sigma, bool) or not isinstance(sigma, (int, float)) or not math.isfinite(float(sigma)) or float(sigma) <= 0.0:
+        raise ValueError("sigma must be a positive finite number")
+    s = float(sigma)
+    raw = [-0.5 * ((center - t_cb) / s) ** 2 for center in BOLTZ2_BIN_CENTERS]
+    peak = max(raw)
+    out: list[float] = []
+    for val in raw:
+        shifted = round(max(LOG_W_FLOOR, val - peak), 6)
+        out.append(0.0 if shifted == 0.0 else float(shifted))
+    return out
+
+
+def _clamp_target_cb(
+    target_cfg: dict[str, Any],
+    condition: str,
+    raw_cb: float,
+) -> float:
+    lo = CB_MIN_ANGSTROM
+    hi = CB_MAX_ANGSTROM
+    if condition == "forward" and target_cfg.get("forward_clamp_max_cb") is not None:
+        hi = min(hi, float(target_cfg["forward_clamp_max_cb"]))
+    if condition == "reverse" and target_cfg.get("reverse_clamp_min_cb") is not None:
+        lo = max(lo, float(target_cfg["reverse_clamp_min_cb"]))
+    return max(lo, min(hi, raw_cb))
+
+
+def build_clause_document(
+    target_cfg: dict[str, Any],
+    condition: str,
+    *,
+    baseline_cb_by_pair: dict[tuple[int, int], float] | None = None,
+    sigma: float = DEFAULT_SIGMA_ANGSTROM,
+) -> dict[str, Any]:
+    """Deterministically build a TalkFold clause_v1 edit.json document for a target & condition."""
+    if condition not in ALLOWED_CONDITIONS:
+        raise ValueError(f"condition must be one of {ALLOWED_CONDITIONS}, got {condition!r}")
+    if condition == "noop":
+        return {"clauses": [], "free_residues": []}
+
+    free_residues = expand_ranges(target_cfg["free_residues_ranges"])
+    core_tokens = set(auth_ranges_to_token_indices(target_cfg["core_auth_ranges"], target_cfg["auth_to_spec_offset"]))
+    if set(free_residues) & core_tokens:
+        raise ValueError(f"target {target_cfg['id']!r} free_residues overlaps conserved core tokens")
+
+    mode = target_cfg["clause_mode"]
+    clauses: list[dict[str, Any]] = []
+    for pair in target_cfg["pairs"]:
+        ti = int(pair["token_i"])
+        tj = int(pair["token_j"])
+        if mode == "dual_state_cb":
+            raw_cb = float(pair["primary_cb_angstrom"] if condition == "forward" else pair["secondary_cb_angstrom"])
+        elif mode == "baseline_relative_cb":
+            if baseline_cb_by_pair is None or (ti, tj) not in baseline_cb_by_pair:
+                raise ValueError(
+                    f"baseline_cb_by_pair missing pair ({ti}, {tj}) required for baseline_relative_cb target {target_cfg['id']!r}"
+                )
+            base_cb = _require_finite_number(baseline_cb_by_pair[(ti, tj)], f"baseline_cb[({ti},{tj})]")
+            delta = float(target_cfg["forward_delta_cb"] if condition == "forward" else target_cfg["reverse_delta_cb"])
+            raw_cb = base_cb + delta
+        else:
+            raise ValueError(f"unsupported clause_mode: {mode!r}")
+
+        target_cb = _clamp_target_cb(target_cfg, condition, raw_cb)
+        clauses.append(
+            {
+                "anchor": ti,
+                "log_w": generate_gaussian_log_w(target_cb, sigma=sigma),
+                "op": "pair",
+                "partners": [tj],
+            }
+        )
+
+    doc = {"clauses": clauses, "free_residues": free_residues}
+    validate_clause_document(doc, target_cfg, condition)
+    return doc
+
+
+def validate_clause_document(
+    doc: dict[str, Any],
+    target_cfg: dict[str, Any],
+    condition: str,
+) -> None:
+    """Fail-closed validation of a TalkFold clause_v1 edit.json document."""
+    if condition not in ALLOWED_CONDITIONS:
+        raise ValueError(f"unsupported condition {condition!r}")
+    if not isinstance(doc, dict):
+        raise ValueError("clause document must be a JSON object")
+    if set(doc.keys()) != {"clauses", "free_residues"}:
+        raise ValueError(f"clause document keys must be exactly {{'clauses', 'free_residues'}}, got {sorted(doc.keys())}")
+    vc.check_no_host_paths_recursive(doc, prefix="clause_doc")
+    _check_no_forbidden_mitnc_terms(doc, prefix="clause_doc")
+
+    clauses = doc["clauses"]
+    free_res = doc["free_residues"]
+    if not isinstance(clauses, list) or not isinstance(free_res, list):
+        raise ValueError("clauses and free_residues must be lists")
+
+    if condition == "noop":
+        if clauses != [] or free_res != []:
+            raise ValueError("noop clause document must have empty clauses and free_residues")
+        return
+
+    expected_free = expand_ranges(target_cfg["free_residues_ranges"])
+    if free_res != expected_free:
+        raise ValueError(f"free_residues mismatch for {target_cfg['id']} ({condition})")
+    core_tokens = set(auth_ranges_to_token_indices(target_cfg["core_auth_ranges"], target_cfg["auth_to_spec_offset"]))
+    if set(free_res) & core_tokens:
+        raise ValueError(f"free_residues overlaps conserved core for {target_cfg['id']}")
+
+    expected_pairs = [(int(p["token_i"]), int(p["token_j"])) for p in target_cfg["pairs"]]
+    if len(clauses) != len(expected_pairs):
+        raise ValueError(f"expected {len(expected_pairs)} clauses for {target_cfg['id']}, got {len(clauses)}")
+
+    for idx, (clause, (exp_i, exp_j)) in enumerate(zip(clauses, expected_pairs)):
+        if not isinstance(clause, dict) or set(clause.keys()) != {"op", "anchor", "partners", "log_w"}:
+            raise ValueError(f"clauses[{idx}] must have keys op, anchor, partners, log_w")
+        if clause["op"] != "pair":
+            raise ValueError(f"clauses[{idx}].op must be 'pair'")
+        if isinstance(clause["anchor"], bool) or clause["anchor"] != exp_i:
+            raise ValueError(f"clauses[{idx}].anchor expected {exp_i}, got {clause['anchor']!r}")
+        if clause["partners"] != [exp_j]:
+            raise ValueError(f"clauses[{idx}].partners expected [{exp_j}], got {clause['partners']!r}")
+        log_w = clause["log_w"]
+        if not isinstance(log_w, list) or len(log_w) != 64:
+            raise ValueError(f"clauses[{idx}].log_w must be a list of 64 numbers")
+        vals: list[float] = []
+        for b_idx, v in enumerate(log_w):
+            fv = _require_finite_number(v, f"clauses[{idx}].log_w[{b_idx}]")
+            if not (LOG_W_FLOOR <= fv <= 0.0):
+                raise ValueError(f"clauses[{idx}].log_w[{b_idx}]={fv} outside [{LOG_W_FLOOR}, 0.0]")
+            vals.append(fv)
+        if max(vals) != 0.0:
+            raise ValueError(f"clauses[{idx}].log_w max must be 0.0, got {max(vals)}")
+        peak_idx = vals.index(0.0)
+        if not (CB_MIN_ANGSTROM <= BOLTZ2_BIN_CENTERS[peak_idx] <= CB_MAX_ANGSTROM):
+            raise ValueError(
+                f"clauses[{idx}] peak bin {peak_idx} ({BOLTZ2_BIN_CENTERS[peak_idx]:.2f} Å) "
+                f"outside [{CB_MIN_ANGSTROM}, {CB_MAX_ANGSTROM}] Å"
+            )
+
+
+def _extract_simple_cif_cb(cif_path: Path, chain: str = "A") -> dict[int, tuple[float, float, float]]:
+    """Minimal pure-stdlib reader for 1-based Boltz-2 C-beta (or C-alpha for GLY) coords."""
+    if cif_path.is_symlink() or not cif_path.is_file():
+        raise ValueError(f"baseline CIF must be a regular non-symlink file: {cif_path.name}")
+    ca_map: dict[int, tuple[float, float, float]] = {}
+    cb_map: dict[int, tuple[float, float, float]] = {}
+    lines = cif_path.read_text(encoding="utf-8").splitlines()
+    idx = 0
+    n = len(lines)
+    while idx < n:
+        line = lines[idx].strip()
+        if line == "loop_":
+            idx += 1
+            headers: list[str] = []
+            while idx < n and lines[idx].strip().startswith("_"):
+                headers.append(lines[idx].strip())
+                idx += 1
+            if headers and headers[0].startswith("_atom_site."):
+                col = {h: i for i, h in enumerate(headers)}
+                i_grp = col.get("_atom_site.group_PDB")
+                i_atm = col.get("_atom_site.label_atom_id")
+                i_alt = col.get("_atom_site.label_alt_id")
+                i_ins = col.get("_atom_site.pdbx_PDB_ins_code")
+                i_seq = col.get("_atom_site.auth_seq_id", col.get("_atom_site.label_seq_id"))
+                i_chn = col.get("_atom_site.auth_asym_id", col.get("_atom_site.label_asym_id"))
+                i_mdl = col.get("_atom_site.pdbx_PDB_model_num")
+                i_x, i_y, i_z = col.get("_atom_site.Cartn_x"), col.get("_atom_site.Cartn_y"), col.get("_atom_site.Cartn_z")
+                if None in (i_atm, i_seq, i_chn, i_x, i_y, i_z):
+                    raise ValueError("baseline CIF _atom_site missing required columns")
+                first_model: str | None = None
+                while idx < n:
+                    raw = lines[idx].strip()
+                    if not raw or raw.startswith("#") or raw == "loop_" or raw.startswith("_") or raw.startswith("data_"):
+                        break
+                    parts = raw.split()
+                    idx += 1
+                    if len(parts) < len(headers):
+                        continue
+                    if i_grp is not None and parts[i_grp] != "ATOM":
+                        continue
+                    if i_mdl is not None:
+                        if first_model is None:
+                            first_model = parts[i_mdl]
+                        elif parts[i_mdl] != first_model:
+                            continue
+                    if parts[i_chn] != chain:
+                        continue
+                    if i_alt is not None and parts[i_alt] not in (".", "?", "A"):
+                        continue
+                    if i_ins is not None and parts[i_ins] not in (".", "?"):
+                        continue
+                    atom_name = parts[i_atm].strip("'\"")
+                    if atom_name not in ("CA", "CB"):
+                        continue
+                    try:
+                        res_num = int(parts[i_seq])
+                        xyz = (float(parts[i_x]), float(parts[i_y]), float(parts[i_z]))
+                    except ValueError:
+                        continue
+                    if not all(math.isfinite(c) for c in xyz):
+                        continue
+                    if atom_name == "CA" and res_num not in ca_map:
+                        ca_map[res_num] = xyz
+                    elif atom_name == "CB" and res_num not in cb_map:
+                        cb_map[res_num] = xyz
+                continue
+        idx += 1
+    out: dict[int, tuple[float, float, float]] = {}
+    for res_num, ca in ca_map.items():
+        out[res_num] = cb_map.get(res_num, ca)
+    return out
+
+
+def _write_canonical_json(path: Path, payload: Any) -> None:
+    if path.is_symlink():
+        raise ValueError(f"refusing to write through symlink: {path.name}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def _cmd_generate_clauses(args: argparse.Namespace) -> int:
+    manifest = load_and_validate_manifest(args.manifest, repo_root=REPO_ROOT)
+    sigma = float(manifest.get("steering_params", {}).get("sigma_angstrom", DEFAULT_SIGMA_ANGSTROM))
+    out_dir = Path(args.out_dir)
+    if out_dir.is_symlink():
+        raise ValueError(f"out_dir must not be a symlink: {out_dir}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    written: list[Path] = []
+    if args.static_only:
+        for tcfg in manifest["targets"]:
+            tid = tcfg["id"]
+            conds = ("noop",) if tcfg["clause_mode"] == "baseline_relative_cb" else ALLOWED_CONDITIONS
+            for cond in conds:
+                doc = build_clause_document(tcfg, cond, sigma=sigma)
+                dst = out_dir / f"{tid}_{cond}.json"
+                _write_canonical_json(dst, doc)
+                written.append(dst)
+    else:
+        if not args.target or not args.baseline_cif:
+            raise ValueError("must specify either --static-only OR both --target and --baseline-cif")
+        by_id = {t["id"]: t for t in manifest["targets"]}
+        if args.target not in by_id:
+            raise ValueError(f"unknown target {args.target!r}; expected one of {list(by_id.keys())}")
+        tcfg = by_id[args.target]
+        cb_coords = _extract_simple_cif_cb(Path(args.baseline_cif), chain="A")
+        baseline_map: dict[tuple[int, int], float] = {}
+        for pair in tcfg["pairs"]:
+            ti, tj = int(pair["token_i"]), int(pair["token_j"])
+            # Boltz-2 1-based seq_id = 0-based token_index + 1
+            if (ti + 1) not in cb_coords or (tj + 1) not in cb_coords:
+                raise ValueError(
+                    f"baseline CIF missing C-beta/C-alpha coordinates for 1-based residues ({ti + 1}, {tj + 1})"
+                )
+            p1, p2 = cb_coords[ti + 1], cb_coords[tj + 1]
+            baseline_map[(ti, tj)] = math.dist(p1, p2)
+        for cond in ALLOWED_CONDITIONS:
+            doc = build_clause_document(tcfg, cond, baseline_cb_by_pair=baseline_map, sigma=sigma)
+            dst = out_dir / f"{tcfg['id']}_{cond}.json"
+            _write_canonical_json(dst, doc)
+            written.append(dst)
+
+    print(f"OK: generated {len(written)} clause file(s) in {out_dir.name}: " + ", ".join(p.name for p in written))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Colab Wave 3 TalkFold conformational steering manifest validator & scorecard CLI."
@@ -341,6 +636,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="Validate wave3_manifest.json and exit 0 (valid) or 2 (invalid).",
     )
+    subparsers = parser.add_subparsers(dest="command")
+
+    gen_p = subparsers.add_parser("generate-clauses", help="Emit deterministic C-beta clause_v1 JSON files.")
+    gen_p.add_argument("--static-only", action="store_true", help="Emit static dual-state & noop clauses only.")
+    gen_p.add_argument("--target", type=str, default=None, help="Target id for baseline-relative generation.")
+    gen_p.add_argument("--baseline-cif", type=Path, default=None, help="Baseline b0_sample_0.cif path.")
+    gen_p.add_argument("--out-dir", type=Path, default=DEFAULT_CLAUSES_DIR, help="Output directory for clause JSONs.")
+
     args = parser.parse_args(argv)
     if args.check_manifest:
         try:
@@ -351,6 +654,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         ids = ",".join(t["id"] for t in manifest["targets"])
         print(f"OK: {manifest['schema_version']} targets=[{ids}] cu_ceiling={manifest['cu_ceiling']}")
         return 0
+    if args.command == "generate-clauses":
+        try:
+            return _cmd_generate_clauses(args)
+        except Exception as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
     parser.print_help()
     return 2
 
