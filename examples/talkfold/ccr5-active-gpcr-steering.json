@@ -27,7 +27,7 @@
     "min_coverage": 0.75,
     "min_identity": 0.9,
     "receptor_chain": "A",
-    "reference_chain": "A",
+    "reference_chain": "C",
     "reference_pdb_id": "7O7F"
   },
   "execution_mode": "colab_mcp_split",
