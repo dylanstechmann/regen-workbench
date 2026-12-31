@@ -1204,6 +1204,9 @@ def build_scorecard(
             sample_triad_base_deltas: list[float] = []
             sample_triad_ref_deltas: list[float] = []
             noop_s0_rmsd: float | None = None
+            noop_matched_idx: int | None = None
+            noop_matched_sha_eq: bool = False
+            noop_min_rmsd: float | None = None
 
             for s_meta in samples_meta:
                 scif = bdir / s_meta["cif_filename"]
@@ -1229,11 +1232,19 @@ def build_scorecard(
                     sample_triad_base_deltas.append(max(abs(s_triad[k] - base_triad[k]) for k in base_triad))
                     sample_triad_ref_deltas.append(max(abs(s_triad[k] - ref_triad[k]) for k in ref_triad))
 
-                if cond == "noop" and s_meta["sample_idx"] == 0:
+                if cond == "noop":
                     common_ids = sorted(set(base_ca.keys()) & set(sca.keys()))
-                    _, _, _, noop_s0_rmsd = kabsch_superpose(
+                    _, _, _, s_rmsd = kabsch_superpose(
                         [sca[k][1] for k in common_ids], [base_ca[k][1] for k in common_ids]
                     )
+                    if s_meta["sample_idx"] == 0:
+                        noop_s0_rmsd = s_rmsd
+                    if noop_min_rmsd is None or s_rmsd < noop_min_rmsd:
+                        noop_min_rmsd = s_rmsd
+                    s_sha, _ = _sha256_file(scif)
+                    if s_sha == baseline_cif_sha and s_rmsd <= 1e-4 and noop_matched_idx is None:
+                        noop_matched_idx = int(s_meta["sample_idx"])
+                        noop_matched_sha_eq = True
 
             n_pairs = len(tcfg["pairs"])
             pair_means_cb = [
@@ -1288,6 +1299,9 @@ def build_scorecard(
                 "negative_controls_summary": {
                     nc["kind"]: nc["status"] for nc in (v_receipt.get("negative_controls") or [])
                 },
+                "noop_matched_sample_idx": noop_matched_idx if cond == "noop" else None,
+                "noop_matched_sha256_equal": noop_matched_sha_eq if cond == "noop" else None,
+                "noop_min_rmsd_vs_baseline_ca": round(noop_min_rmsd, 6) if noop_min_rmsd is not None else None,
                 "noop_sample0_rmsd_vs_baseline_ca": round(noop_s0_rmsd, 6) if noop_s0_rmsd is not None else None,
                 "pair_means_ca": pair_means_ca,
                 "pair_means_cb": pair_means_cb,
@@ -1329,8 +1343,9 @@ def build_scorecard(
         noop_ok = (
             noop_c["is_noop"] is True
             and noop_c["samples_count"] == 3
-            and noop_c["noop_sample0_rmsd_vs_baseline_ca"] is not None
-            and noop_c["noop_sample0_rmsd_vs_baseline_ca"] <= 1e-4
+            and noop_c["noop_matched_sha256_equal"] is True
+            and noop_c["noop_min_rmsd_vs_baseline_ca"] is not None
+            and noop_c["noop_min_rmsd_vs_baseline_ca"] <= 1e-4
         )
         noop_check = "pass" if noop_ok else "fail"
 
@@ -1710,7 +1725,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     build_p.add_argument("--out", type=Path, default=DEFAULT_SCORECARD_PATH, help="Output scorecard JSON path.")
 
     ver_p = subparsers.add_parser("verify", help="Verify wave3_scorecard.json fail-closed.")
-    ver_p.add_argument("--scorecard", type=Path, default=DEFAULT_SCORECARD_PATH, help="Path to wave3_scorecard.json.")
+    ver_p.add_argument(
+        "scorecard",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_SCORECARD_PATH,
+        help="Path to wave3_scorecard.json.",
+    )
     ver_p.add_argument("--bundles-root", type=Path, default=None, help="Optional live bundles root to re-verify receipts.")
 
     args = parser.parse_args(argv)

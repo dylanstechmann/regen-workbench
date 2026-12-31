@@ -646,7 +646,20 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
                 for s_idx in range(3):
                     scif = raw_root / f"{tid}_{cond}_s{s_idx}.cif"
                     if cond == "noop":
-                        scif.write_bytes(base_cif.read_bytes())
+                        # Mirror real TalkFold where b0_sample_0.cif matches best_sample_idx (e.g. idx=1 on tada8e)
+                        if tid == "tada8e" and s_idx == 0:
+                            _write_synthetic_cif(
+                                scif,
+                                chain="A",
+                                residues=_build_synthetic_target_coords(
+                                    seq_len,
+                                    pair_overrides=base_pairs,
+                                    local_tokens=local_tokens,
+                                    local_z_shift=1.2,
+                                ),
+                            )
+                        else:
+                            scif.write_bytes(base_cif.read_bytes())
                     else:
                         jitter = (s_idx - 1) * 0.1
                         adj_pairs = {k: v + jitter for k, v in pairs_map.items()}
@@ -710,6 +723,21 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
             sc_path.write_text(json.dumps(sc, indent=2) + "\n", encoding="utf-8")
             ver = mod.verify_scorecard(sc_path, manifest_path=syn_manifest, bundles_root=bundles_root)
             self.assertTrue(ver["verified"])
+
+            # CLI verify accepts positional scorecard path
+            cp_ver = subprocess.run(
+                [
+                    sys.executable, "-B", str(SCORECARD_SCRIPT),
+                    "--manifest", str(syn_manifest),
+                    "verify", str(sc_path),
+                    "--bundles-root", str(bundles_root),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(cp_ver.returncode, 0, cp_ver.stderr)
 
             # Review Focus #5a: Tamper one .cif in a bundle -> build & verify both fail closed
             tamper_cif = bundles_root / "2026-12-31-w3-tada8e-forward" / "sample_0.cif"
@@ -790,6 +818,44 @@ class Wave3KabschAndScorecardTests(unittest.TestCase):
                     pdb_refs_dir=pdb_refs_dir,
                     cu_audit_path=cu_audit_path,
                 )
+
+    def test_committed_wave3_scorecard_verifies_offline_without_gitignored_data(self) -> None:
+        mod = _load_wave3_module()
+        scorecard_path = STUDY_DIR / "wave3_scorecard.json"
+        self.assertTrue(scorecard_path.is_file(), "committed wave3_scorecard.json missing")
+        res = mod.verify_scorecard(
+            scorecard_path,
+            manifest_path=MANIFEST_PATH,
+            bundles_root=None,
+            repo_root=REPO_ROOT,
+        )
+        self.assertTrue(res["verified"])
+        self.assertEqual(res["targets_verified"], 3)
+        self.assertLessEqual(res["cu_delta"], 15.0)
+
+        sc = json.loads(scorecard_path.read_text(encoding="utf-8"))
+        self.assertEqual(sc["cu_budget"]["sessions_clear_after"], True)
+        self.assertEqual(sc["evidence_tier"], "in_silico_or_synthetic_only")
+        self.assertIs(sc["confirmatory_claim_allowed"], False)
+        self.assertIs(sc["clinical_or_cosmetic_intervention_authorized"], False)
+        self.assertEqual(sc["scientific_review"], "not_established_by_this_tool")
+        by_id = {t["id"]: t for t in sc["targets"]}
+        for tid in ("tada8e", "bclxl", "ccr5"):
+            self.assertEqual(by_id[tid]["status"], "completed")
+            self.assertEqual(by_id[tid]["checks"]["noop_invariance"], "pass")
+            self.assertEqual(by_id[tid]["checks"]["core_preservation"], "pass")
+            for cond in ("forward", "noop", "reverse"):
+                self.assertEqual(by_id[tid]["conditions"][cond]["structure_compare_status"], "computed")
+
+        cp = subprocess.run(
+            [sys.executable, "-B", str(SCORECARD_SCRIPT), "verify", str(scorecard_path)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(cp.returncode, 0, cp.stderr)
+        self.assertIn("OK:", cp.stdout)
 
 
 if __name__ == "__main__":
