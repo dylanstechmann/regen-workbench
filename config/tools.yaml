@@ -32,7 +32,7 @@ capabilities:
     predict_local: [esmfold via fair-esm, boltz if installed, colabfold sibling image, OpenFold3 preview optional profile]
     predict_remote_opt_in: [regen fold-japanfold for protein/RNA/DNA, regen fold-nvidia for protein/RNA/DNA/ligand, regen boltz2 for one protein plus zero/one ligand]
     predict_overflow_manual: [Tamarind, Colab paid GPU via opt-in tools/colab_dispatch.py or Colab MCP via tools/talkfold_colab_runner.py or notebooks/openfold3-colab.ipynb, Modal; see docs/COMPUTE_PROVIDERS.md]
-    conformational_steering_opt_in: [regen talkfold status|validate|plan|run-local|package|verify (external holymollyhao/talkfold install only, LicenseRef-MITNC-1.0 non-Anthropic backends only, never via MCP or browser POST)]
+    conformational_steering_opt_in: ["regen talkfold status|validate|plan|run-local|package|verify (external holymollyhao/talkfold install only; LicenseRef-MITNC-1.0 non-Anthropic backends only; never via MCP or browser POST)"]
     compare: [regen compare-structures for chain RMSD and complex contact recovery]
     remote_execution: One-off remote-fold Compose profile or host-shell opt-in tools/colab_dispatch.py (never via MCP or the research desk).
     visualize: [pymol -cq, py3Dmol in Jupyter]
@@ -73,7 +73,7 @@ capabilities:
     registry: config/foundation-models.json
     adapter_registry: config/virtual-cell-adapters.json
     cli_catalog_and_routing: [regen models catalog, regen models route, regen models check]
-    opt_in_endpoint_cli: [regen cellgemma validate, regen cellgemma predict, regen vc list, regen vc status, regen vc validate, regen vc predict, regen omtx status, regen omtx validate, regen omtx predict, regen talkfold status, regen talkfold validate, regen talkfold plan, regen talkfold package, regen talkfold verify]
+    opt_in_endpoint_cli: [regen cellgemma validate, regen cellgemma predict, regen vc list, regen vc status, regen vc validate, regen vc predict, regen omtx status, regen omtx validate, regen omtx predict, regen talkfold status, regen talkfold validate, regen talkfold plan, regen talkfold run-local, regen talkfold package, regen talkfold verify]
     dry_run_fixtures_dir: examples/virtual_cells/
     talkfold_fixtures_dir: examples/talkfold/
     cataloged_models: [google/cellgemma-e4b, ArcInstitute/state ST-Tahoe, ArcInstitute/state SE-600M, ArcInstitute/stack Stack-Large-Aligned, tahoebio/Tahoe-x1, mlbio-epfl/LUNA, vandijklab/cell2sentence C2S-Scale]

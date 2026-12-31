@@ -583,8 +583,7 @@
       "organization": "KAIST (Kim, Jang & Ahn)",
       "provider_routes": [
         "colab_mcp_split",
-        "local_gpu_manual",
-        "colab_dispatch_split"
+        "local_gpu_manual"
       ],
       "required_negative_controls": [
         "Unsteered baseline prediction (b0_sample_0.cif) from the identical frozen backbone and seed, compared quantitatively via regen compare-structures",

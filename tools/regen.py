@@ -28,6 +28,10 @@ Examples:
   regen vc validate --adapter arc-state-st examples/virtual_cells/arc-state-st-dental-pdl.json
   regen omtx status
   regen omtx validate examples/virtual_cells/omtx-mtor-lula-screen.json
+  regen talkfold status
+  regen talkfold validate examples/talkfold/bclxl-bh3-pocket-steering.json
+  regen talkfold plan examples/talkfold/bclxl-bh3-pocket-steering.json --gpu L4
+  regen talkfold package RAW_DIR_OR_TAR --spec examples/talkfold/bclxl-bh3-pocket-steering.json --out data/structures/talkfold/NEW_DIR
   regen biohub resources --out data/provenance/biohub/resources
   regen biohub collection COLLECTION_UUID --out data/provenance/biohub/collection
   regen compare-structures data/structures/reference.cif data/structures/prediction.cif

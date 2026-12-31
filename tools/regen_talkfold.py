@@ -27,22 +27,26 @@ Security, licensing & epistemic guarantees:
 from __future__ import annotations
 
 import argparse
+from collections import deque
 from datetime import datetime, timezone
 import hashlib
 import json
+import lzma
 import math
-import mimetypes
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 from typing import Any, Mapping, Sequence
+import zlib
 
 _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
@@ -106,16 +110,35 @@ ALLOWED_COLAB_GPUS: tuple[str, ...] = ("L4", "T4", "A100", "G4", "H100")
 MAX_SPEC_BYTES = 1 * 1024 * 1024
 MAX_RECEIPT_BYTES = 2 * 1024 * 1024
 MAX_BUNDLE_ARTIFACT_BYTES = 12 * 1024 * 1024
+MAX_MSA_BYTES = 12 * 1024 * 1024
+MAX_FILES_PER_BUNDLE = 48
+MAX_BUNDLE_TOTAL_BYTES = 96 * 1024 * 1024
+MAX_SCAN_TOTAL_BYTES = 512 * 1024 * 1024
 MAX_BUNDLES_SCANNED = 50
 MAX_INSTRUCTION_CHARS = 4000
 MAX_CHAINS = 8
 MAX_POLYMER_LEN = 4096
 MAX_TAR_MEMBERS = 256
 MAX_TAR_TOTAL_BYTES = 128 * 1024 * 1024
+MAX_LOCAL_LOG_TAIL_CHARS = 32_768
 
-TARGET_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-SAFE_BUNDLE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
-SAFE_FLAT_FILENAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+ALLOWED_BUNDLE_EXTENSIONS: frozenset[str] = frozenset({
+    ".json",
+    ".cif",
+    ".mmcif",
+    ".pdb",
+    ".txt",
+    ".log",
+    ".md",
+})
+ALLOWED_MSA_EXTENSIONS: frozenset[str] = frozenset({".a3m", ".csv"})
+FORBIDDEN_MODEL_SUBSTRINGS: tuple[str, ...] = ("claude", "anthropic")
+
+TARGET_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+SAFE_BUNDLE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+SAFE_FLAT_FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+SAFE_MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+SAFE_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$")
 CHAIN_ID_RE = re.compile(r"^[A-Za-z0-9]{1,4}$")
 PDB_ID_RE = re.compile(r"^[0-9A-Za-z]{4}$")
 CCD_RE = re.compile(r"^[A-Za-z0-9]{1,5}$")
@@ -125,6 +148,9 @@ RNA_SEQ_RE = re.compile(r"^[ACGUNacgun]{2,4096}$")
 SECRET_LIKE_RE = re.compile(
     r"(?:sk-[A-Za-z0-9_-]{12,}|nvapi-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|"
     r"gh[pousr]_[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY|Bearer\s+[A-Za-z0-9._-]{16,})"
+)
+HOST_PATH_SCRUB_RE = re.compile(
+    r"(?:[A-Za-z]:[\\/][^\s'\",;:)}\]]+|/(?:home|Users|workspace|tmp|var|opt|root|etc|mnt|private)/[^\s'\",;:)}\]]+)"
 )
 
 ALLOWED_SPEC_TOP_KEYS: frozenset[str] = frozenset({
@@ -181,6 +207,13 @@ SUBPROCESS_ALLOWLIST_ENV_KEYS: tuple[str, ...] = (
     "PATH",
     "HOME",
     "USERPROFILE",
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "SYSTEMDRIVE",
     "TMPDIR",
     "TEMP",
     "TMP",
@@ -248,7 +281,10 @@ def _check_no_secrets_recursive(obj: Any, prefix: str) -> None:
             raise TalkFoldError(f"{prefix} appears to contain a credential or secret token")
     elif isinstance(obj, dict):
         for k, v in obj.items():
-            _check_no_secrets_recursive(v, f"{prefix}.{k}")
+            if isinstance(k, str) and SECRET_LIKE_RE.search(k):
+                raise TalkFoldError(f"{prefix} contains a key matching a credential or secret pattern")
+            safe_k = k if isinstance(k, str) and len(k) <= 64 else "[key]"
+            _check_no_secrets_recursive(v, f"{prefix}.{safe_k}")
     elif isinstance(obj, list):
         for i, item in enumerate(obj):
             _check_no_secrets_recursive(item, f"{prefix}[{i}]")
@@ -264,11 +300,56 @@ def _is_safe_relative_path(raw: str) -> bool:
     return ".." not in p_posix.parts
 
 
+def _is_safe_msa_relpath(raw: str) -> bool:
+    if not _is_safe_relative_path(raw):
+        return False
+    parts = PurePosixPath(raw).parts
+    if not parts or any(part.startswith(".") for part in parts):
+        return False
+    return Path(raw).suffix.lower() in ALLOWED_MSA_EXTENSIONS
+
+
+def _has_allowed_bundle_extension(filename: str) -> bool:
+    return Path(filename).suffix.lower() in ALLOWED_BUNDLE_EXTENSIONS
+
+
+def _validate_model_name(model: Any, *, field: str = "agent_backend.model") -> str | None:
+    if model is None:
+        return None
+    if not isinstance(model, str) or not SAFE_MODEL_RE.fullmatch(model):
+        return f"{field} must match {SAFE_MODEL_RE.pattern} (no leading '-' or control characters)"
+    low = model.lower()
+    if any(tok in low for tok in FORBIDDEN_MODEL_SUBSTRINGS):
+        return f"{field}={model!r} is forbidden by upstream {UPSTREAM_LICENSE} (MIT + NO CLAUDE)"
+    return None
+
+
+def _basename_cross_platform(raw: str) -> str:
+    if "\\" in raw or (len(raw) >= 2 and raw[1] == ":"):
+        return PureWindowsPath(raw).name or "[path]"
+    return PurePosixPath(raw).name or "[path]"
+
+
+def _sanitize_error_paths(text: str, known_paths: Sequence[Path | None] = ()) -> str:
+    cleaned = _redact(text)
+    for kp in known_paths:
+        if kp is None:
+            continue
+        for candidate in (str(kp), str(kp.resolve(strict=False))):
+            if candidate and candidate != kp.name:
+                cleaned = cleaned.replace(candidate, kp.name)
+    cleaned = HOST_PATH_SCRUB_RE.sub(lambda m: _basename_cross_platform(m.group(0)), cleaned)
+    if vc.contains_host_path(cleaned):
+        cleaned = re.sub(r"/(?:home|Users|workspace)\b", "[path]", cleaned)
+        cleaned = re.sub(r"[A-Za-z]:[\\/]", "[path]", cleaned)
+    return cleaned
+
+
 def _read_regular_file_limited(path: Path, *, max_bytes: int, label: str = "file") -> bytes:
-    """Read a regular non-symlink, non-hardlinked file with strict size cap."""
+    """Read a regular non-symlink, non-hardlinked file with strict size cap and non-blocking FIFO guard."""
     if path.is_symlink():
         raise TalkFoldError(f"{label} must not be a symlink: {path.name}")
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     if hasattr(os, "O_BINARY"):
         flags |= os.O_BINARY
     try:
@@ -276,7 +357,10 @@ def _read_regular_file_limited(path: Path, *, max_bytes: int, label: str = "file
     except OSError as exc:
         raise TalkFoldError(f"cannot open {label} {path.name}: {exc.strerror or exc}") from exc
     try:
-        st = os.fstat(fd)
+        try:
+            st = os.fstat(fd)
+        except OSError as exc:
+            raise TalkFoldError(f"cannot stat {label} {path.name}: {exc.strerror or exc}") from exc
         if not stat.S_ISREG(st.st_mode):
             raise TalkFoldError(f"{label} is not a regular file: {path.name}")
         if os.name == "posix" and st.st_nlink > 1:
@@ -288,7 +372,10 @@ def _read_regular_file_limited(path: Path, *, max_bytes: int, label: str = "file
         chunks: list[bytes] = []
         total = 0
         while True:
-            chunk = os.read(fd, min(65536, max_bytes - total + 1))
+            try:
+                chunk = os.read(fd, min(65536, max_bytes - total + 1))
+            except OSError as exc:
+                raise TalkFoldError(f"cannot read {label} {path.name}: {exc.strerror or exc}") from exc
             if not chunk:
                 break
             total += len(chunk)
@@ -296,6 +383,57 @@ def _read_regular_file_limited(path: Path, *, max_bytes: int, label: str = "file
                 raise TalkFoldError(f"{label} {path.name} exceeded byte cap ({max_bytes})")
             chunks.append(chunk)
         return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
+def _hash_regular_file_limited(
+    path: Path,
+    *,
+    max_bytes: int,
+    label: str = "file",
+    capture_bytes: bool = False,
+) -> tuple[int, str, bytes | None]:
+    """Stream-hash a regular non-symlink, non-hardlinked file in O(1) RAM (or capture bytes once)."""
+    if path.is_symlink():
+        raise TalkFoldError(f"{label} must not be a symlink: {path.name}")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    try:
+        fd = os.open(str(path), flags)
+    except OSError as exc:
+        raise TalkFoldError(f"cannot open {label} {path.name}: {exc.strerror or exc}") from exc
+    try:
+        try:
+            st = os.fstat(fd)
+        except OSError as exc:
+            raise TalkFoldError(f"cannot stat {label} {path.name}: {exc.strerror or exc}") from exc
+        if not stat.S_ISREG(st.st_mode):
+            raise TalkFoldError(f"{label} is not a regular file: {path.name}")
+        if os.name == "posix" and st.st_nlink > 1:
+            raise TalkFoldError(f"{label} must not be hardlinked (nlink={st.st_nlink}): {path.name}")
+        if st.st_size > max_bytes:
+            raise TalkFoldError(
+                f"{label} {path.name} exceeds byte cap ({st.st_size} > {max_bytes})"
+            )
+        hasher = hashlib.sha256()
+        captured: list[bytes] | None = [] if capture_bytes else None
+        total = 0
+        while True:
+            try:
+                chunk = os.read(fd, min(65536, max_bytes - total + 1))
+            except OSError as exc:
+                raise TalkFoldError(f"cannot read {label} {path.name}: {exc.strerror or exc}") from exc
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                raise TalkFoldError(f"{label} {path.name} exceeded byte cap ({max_bytes})")
+            hasher.update(chunk)
+            if captured is not None:
+                captured.append(chunk)
+        return total, hasher.hexdigest(), (b"".join(captured) if captured is not None else None)
     finally:
         os.close(fd)
 
@@ -314,13 +452,22 @@ def _check_no_symlink_components(path: Path, *, stop_at: Path) -> None:
         cur = parent
 
 
-def _resolve_confined_out_dir(out_dir: Path, *, data_root: Path | None = None) -> Path:
+def _resolve_confined_out_dir(
+    out_dir: Path,
+    *,
+    data_root: Path | None = None,
+    subdir: str = "talkfold",
+    allow_existing: bool = False,
+    require_existing: bool = False,
+) -> Path:
+    if ".." in out_dir.parts:
+        raise TalkFoldError("output directory must not contain '..' path segments")
     base_data = Path(data_root) if data_root is not None else Path(
         os.environ.get("REGEN_DATA", str(ROOT / "data"))
     )
-    allowed_root = base_data / "structures" / "talkfold"
+    allowed_root = base_data / "structures" / subdir
     if base_data.is_symlink() or (base_data / "structures").is_symlink() or allowed_root.is_symlink():
-        raise TalkFoldError("talkfold output root must not be a symlink")
+        raise TalkFoldError(f"talkfold output root ({subdir}) must not be a symlink")
     candidate = out_dir if out_dir.is_absolute() else (Path.cwd() / out_dir)
     if candidate.is_symlink():
         raise TalkFoldError("output directory must not be a symlink")
@@ -330,17 +477,23 @@ def _resolve_confined_out_dir(out_dir: Path, *, data_root: Path | None = None) -
         rel = resolved_cand.relative_to(resolved_root)
     except ValueError as exc:
         raise TalkFoldError(
-            "output directory must stay strictly inside $REGEN_DATA/structures/talkfold/<run-id>"
+            f"output directory must stay strictly inside $REGEN_DATA/structures/{subdir}/<run-id>"
         ) from exc
     if not rel.parts or len(rel.parts) != 1:
         raise TalkFoldError(
-            "output directory must be a direct child <run-id> under $REGEN_DATA/structures/talkfold/"
+            f"output directory must be a direct child <run-id> under $REGEN_DATA/structures/{subdir}/"
         )
     run_id = rel.parts[0]
     if run_id in {".", ".."} or not SAFE_BUNDLE_ID_RE.fullmatch(run_id):
         raise TalkFoldError(f"invalid run directory name: {run_id!r}")
     _check_no_symlink_components(candidate, stop_at=base_data)
-    if candidate.exists():
+    if resolved_cand.is_symlink():
+        raise TalkFoldError("output directory must not be a symlink")
+    exists = candidate.exists() or resolved_cand.exists()
+    if require_existing:
+        if not exists or not resolved_cand.is_dir():
+            raise TalkFoldError(f"expected existing working directory for stage resumption: {run_id}")
+    elif not allow_existing and exists:
         raise TalkFoldError(f"refusing to overwrite existing output directory: {run_id}")
     return resolved_cand
 
@@ -357,17 +510,22 @@ def _safe_extract_tar(
     dest_resolved = dest_dir.resolve(strict=False)
     dest_dir.mkdir(parents=True, exist_ok=True)
     extracted: list[Path] = []
+    created_dirs: set[Path] = {dest_resolved}
     total_bytes = 0
+    member_count = 0
     try:
         with tarfile.open(tar_path, "r:*") as tf:
-            members = tf.getmembers()
-            if len(members) > max_members:
-                raise TalkFoldError(f"tar archive exceeds member cap ({len(members)} > {max_members})")
-            for m in members:
+            for m in tf:
+                member_count += 1
+                if member_count > max_members:
+                    raise TalkFoldError(f"tar archive exceeds member cap ({max_members})")
                 if m.issym() or m.islnk() or m.isdev() or m.isfifo():
                     raise TalkFoldError(f"tar archive contains forbidden link/special member: {m.name!r}")
-                norm_name = m.name.lstrip("./") if m.name.startswith("./") else m.name
+                norm_name = m.name
+                while norm_name.startswith("./"):
+                    norm_name = norm_name[2:]
                 if not norm_name or norm_name == ".":
+                    tf.members.clear()
                     continue
                 if not _is_safe_relative_path(norm_name):
                     raise TalkFoldError(f"tar archive contains unsafe path: {m.name!r}")
@@ -377,7 +535,10 @@ def _safe_extract_tar(
                 except ValueError as exc:
                     raise TalkFoldError(f"tar member escapes destination: {m.name!r}") from exc
                 if m.isdir():
-                    target.mkdir(parents=True, exist_ok=True)
+                    if target not in created_dirs:
+                        target.mkdir(parents=True, exist_ok=True)
+                        created_dirs.add(target)
+                    tf.members.clear()
                     continue
                 if not m.isfile():
                     raise TalkFoldError(f"unsupported tar member type: {m.name!r}")
@@ -385,12 +546,9 @@ def _safe_extract_tar(
                     raise TalkFoldError(
                         f"tar member {m.name!r} exceeds artifact byte limit ({m.size})"
                     )
-                total_bytes += m.size
-                if total_bytes > max_total_bytes:
-                    raise TalkFoldError(
-                        f"tar archive exceeds total extracted byte limit ({max_total_bytes})"
-                    )
-                target.parent.mkdir(parents=True, exist_ok=True)
+                if target.parent not in created_dirs:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    created_dirs.add(target.parent)
                 src = tf.extractfile(m)
                 if src is None:
                     raise TalkFoldError(f"unable to read tar member: {m.name!r}")
@@ -401,11 +559,17 @@ def _safe_extract_tar(
                         if not buf:
                             break
                         written += len(buf)
+                        total_bytes += len(buf)
                         if written > MAX_BUNDLE_ARTIFACT_BYTES:
                             raise TalkFoldError(f"tar member {m.name!r} exceeded declared size")
+                        if total_bytes > max_total_bytes:
+                            raise TalkFoldError(
+                                f"tar archive exceeds total extracted byte limit ({max_total_bytes})"
+                            )
                         dst.write(buf)
                 extracted.append(target)
-    except tarfile.TarError as exc:
+                tf.members.clear()
+    except (tarfile.TarError, EOFError, zlib.error, lzma.LZMAError, OSError) as exc:
         raise TalkFoldError(f"invalid tar archive {tar_path.name}: {exc}") from exc
     return extracted
 
@@ -494,11 +658,17 @@ def validate_steering_spec(
                 )
             if not _is_nonempty_str(ab.get("model")):
                 errors.append("agent_backend.model is required when backend='api'")
+            else:
+                model_err = _validate_model_name(ab.get("model"))
+                if model_err:
+                    errors.append(model_err)
         else:
             if api_provider is not None:
                 errors.append("agent_backend.api_provider must be null unless backend='api'")
-            if ab.get("model") is not None and not _is_nonempty_str(ab.get("model")):
-                errors.append("agent_backend.model must be null or a non-empty string")
+            if ab.get("model") is not None:
+                model_err = _validate_model_name(ab.get("model"))
+                if model_err:
+                    errors.append(model_err)
         effort = ab.get("effort", "medium")
         if effort not in ALLOWED_EFFORT_LEVELS:
             errors.append(f"agent_backend.effort must be one of {list(ALLOWED_EFFORT_LEVELS)}")
@@ -566,8 +736,11 @@ def validate_steering_spec(
                     errors.append(f"{pfx}.ccd must match {CCD_RE.pattern}")
             msa_rel = ch.get("msa_relpath")
             if msa_rel is not None:
-                if not isinstance(msa_rel, str) or not _is_safe_relative_path(msa_rel):
-                    errors.append(f"{pfx}.msa_relpath must be a safe relative path")
+                if not isinstance(msa_rel, str) or not _is_safe_msa_relpath(msa_rel):
+                    errors.append(
+                        f"{pfx}.msa_relpath must be a safe non-hidden relative path ending in "
+                        f"{sorted(ALLOWED_MSA_EXTENSIONS)}"
+                    )
 
     # Steering config (locked TalkFold invariants)
     st_cfg = payload.get("steering")
@@ -881,13 +1054,15 @@ def build_colab_mcp_plan(
     slug = re.sub(r"[^a-z0-9-]+", "-", spec["target_id"].lower()).strip("-")[:24] or "target"
     eff_session = session or f"regen-tf-{slug}"
     eff_out = out_dir or f"data/structures/talkfold/{slug}-seed0"
+    eff_work = f"data/structures/talkfold_work/{slug}-seed0"
     eff_msa = spec.get("use_msa_server", False) if use_msa_server is None else bool(use_msa_server)
-    msa_flag = " --use-msa-server" if eff_msa else ""
     msa_py_arg = ", '--use-msa-server'" if eff_msa else ""
     try:
         spec_rel = spec_path.resolve().relative_to(ROOT.resolve()).as_posix()
     except ValueError:
         spec_rel = spec_path.name
+    ref_pdb_id = (spec.get("evaluation") or {}).get("reference_pdb_id")
+    ref_pdb_hint = f" [--reference-pdb data/structures/{str(ref_pdb_id).lower()}.cif]" if ref_pdb_id else ""
 
     steps = [
         {
@@ -915,15 +1090,15 @@ def build_colab_mcp_plan(
             "phase": "upload_inputs",
             "tool": "colab_upload",
             "uploads": [
-                {"local_path": "regen-workbench/tools/talkfold_colab_runner.py", "remote_path": "talkfold_colab_runner.py"},
-                {"local_path": f"regen-workbench/{spec_rel}", "remote_path": "steering_spec.json"},
+                {"local_path": "tools/talkfold_colab_runner.py", "remote_path": "talkfold_colab_runner.py"},
+                {"local_path": spec_rel, "remote_path": "steering_spec.json"},
             ],
             "description": "Upload single-file Colab runner and validated steering spec (NEVER upload .env or LLM API keys).",
         },
         {
             "step": 4,
             "phase": "stage_cache_gpu",
-            "tool": "colab_exec",
+            "tool": "colab_exec + colab_job_status",
             "arguments": {
                 "session": eff_session,
                 "background": True,
@@ -935,8 +1110,8 @@ def build_colab_mcp_plan(
                 ),
             },
             "description": (
-                "Run Boltz2Runner.dump_baseline() with SHA-256-verified boltz2_conf.ckpt -> "
-                f"tf_work/talkfold_cache_bundle.tar.gz (msa_server={eff_msa})."
+                "Run Boltz2Runner.dump_baseline() with SHA-256-verified boltz2_conf.ckpt & mols.tar -> "
+                f"tf_work/talkfold_cache_bundle.tar.gz (msa_server={eff_msa}); poll colab_job_status until exit 0."
             ),
         },
         {
@@ -946,41 +1121,45 @@ def build_colab_mcp_plan(
             "arguments": {
                 "session": eff_session,
                 "remote_path": "tf_work/talkfold_cache_bundle.tar.gz",
-                "local_path": f"regen-workbench/{eff_out}_cache.tar.gz",
+                "local_path": f"{eff_work}_cache.tar.gz",
             },
-            "description": "Download unsteered baseline CIF, x0_extra.npz, di0_lite.npz, token_map.json, and cache_manifest.json.",
+            "description": "Download unsteered baseline CIF(s), x0_extra.npz, di0_lite.npz, token_map.json, and cache_manifest.json.",
         },
         {
             "step": 6,
             "phase": "host_constraints_no_colab_llm_keys",
             "tool": "host_cli_or_reviewed_edit_json",
             "command": (
-                f"Generate & review edit.json locally from {eff_out}_cache.tar.gz using a "
-                f"non-Anthropic backend ({spec['agent_backend']['backend']}) — zero LLM keys uploaded to Colab."
+                f"Generate & review {eff_work}_edit.json locally from {eff_work}_cache.tar.gz using a "
+                f"non-Anthropic backend ({spec['agent_backend']['backend']}) — zero LLM keys uploaded to Colab. "
+                "For a no-op negative control, supply {\"clauses\": [], \"free_residues\": []} per upstream verify_edit_json."
             ),
             "description": (
                 "Run TalkFold --stage agent on a bwrap-capable Linux host or draft/verify edit.json "
-                "locally against token_map.json and di0_lite.npz."
+                "locally against token_map.json and di0_lite.npz (never upload LLM API keys to Colab)."
             ),
         },
         {
             "step": 7,
             "phase": "upload_edit_json_and_steer_gpu",
-            "tool": "colab_upload + colab_exec",
+            "tool": "colab_upload + colab_exec + colab_job_status",
             "arguments": {
                 "session": eff_session,
-                "upload_edit_local": f"regen-workbench/{eff_out}_edit.json",
+                "upload_edit_local": f"{eff_work}_edit.json",
                 "upload_edit_remote": "edit.json",
                 "background": True,
-                "command": (
-                    f"python talkfold_colab_runner.py --stage steer --spec steering_spec.json "
-                    f"--cache-tar tf_work/talkfold_cache_bundle.tar.gz --edit-json edit.json "
-                    f"--out-dir tf_work{msa_flag}"
+                "code": (
+                    "import subprocess, sys\n"
+                    "cmd = [sys.executable, 'talkfold_colab_runner.py', '--stage', 'steer', "
+                    "'--spec', 'steering_spec.json', '--cache-tar', 'tf_work/talkfold_cache_bundle.tar.gz', "
+                    "'--edit-json', 'edit.json', '--out-dir', 'tf_work']\n"
+                    "subprocess.run(cmd, check=True)\n"
                 ),
             },
             "description": (
                 "Verify edit.json with TalkFold's verify_edit_json() and run Boltz2Runner.steer_and_rollout() -> "
-                "tf_work/talkfold_steer_bundle.tar.gz (can reuse session or start a fresh Colab VM)."
+                "tf_work/talkfold_steer_bundle.tar.gz; poll colab_job_status until exit 0. "
+                "(If starting a fresh VM, also re-upload talkfold_colab_runner.py, steering_spec.json, and talkfold_cache_bundle.tar.gz.)"
             ),
         },
         {
@@ -990,7 +1169,7 @@ def build_colab_mcp_plan(
             "arguments": {
                 "session": eff_session,
                 "remote_path": "tf_work/talkfold_steer_bundle.tar.gz",
-                "local_path": f"regen-workbench/{eff_out}_steer.tar.gz",
+                "local_path": f"{eff_work}_steer.tar.gz",
             },
             "description": "Download steered CIF bundle, immediately call colab_stop(session=...), and record postflight CU delta.",
         },
@@ -999,8 +1178,9 @@ def build_colab_mcp_plan(
             "phase": "package_and_verify_for_desk",
             "tool": "regen talkfold package",
             "command": (
-                f"python3 tools/regen.py talkfold package {eff_out}_steer.tar.gz "
-                f"--spec {spec_rel} --out {eff_out}"
+                f"python3 tools/regen.py talkfold package {eff_work}_steer.tar.gz "
+                f"--spec {spec_rel} --out {eff_out}{ref_pdb_hint} "
+                f"[--colab-cu-json {eff_work}_cu_audit.json]"
             ),
             "description": "Run structure_compare.py, emit SHA-256-verified talkfold-run-bundle/1 receipt, and refresh ResearchDesk Models & tools.",
         },
@@ -1058,30 +1238,196 @@ def _write_provenance_receipt(
     action: str,
     payload: dict[str, Any],
     *,
+    output_files: Sequence[Path] = (),
     data_root: Path | None = None,
 ) -> Path:
     base_data = Path(data_root) if data_root is not None else Path(
         os.environ.get("REGEN_DATA", str(ROOT / "data"))
     )
+    if base_data.is_symlink() or (base_data / "provenance").is_symlink():
+        raise TalkFoldError("provenance directory must not be a symlink")
     prov_dir = base_data / "provenance"
     prov_dir.mkdir(parents=True, exist_ok=True)
-    record = {
+    base_res = base_data.resolve(strict=False)
+    outputs: list[dict[str, Any]] = []
+    for fpath in output_files:
+        if fpath.is_file() and not fpath.is_symlink():
+            size_b, digest, _ = _hash_regular_file_limited(
+                fpath, max_bytes=MAX_BUNDLE_ARTIFACT_BYTES, label=fpath.name
+            )
+            try:
+                rel_p = fpath.resolve(strict=True).relative_to(base_res).as_posix()
+            except (ValueError, OSError):
+                rel_p = fpath.name
+            outputs.append({"path": rel_p, "bytes": size_b, "sha256": digest})
+    full_payload = {
         "schema_version": 1,
-        "action": action,
-        "recorded_utc": _utc_now(),
         **payload,
         **vc.epistemic_stamp(),
     }
+    vc.check_no_host_paths_recursive(full_payload, "provenance.payload")
+    record = {
+        "action": action,
+        "when": _utc_now(),
+        "payload": full_payload,
+        "outputs": outputs,
+    }
     vc.check_no_host_paths_recursive(record, "provenance_receipt")
-    filename = f"{time.time_ns()}_{action}.json"
+    ts_ns = time.time_ns()
+    while (prov_dir / f"{ts_ns}_{action}.json").exists():
+        ts_ns += 1
+    filename = f"{ts_ns}_{action}.json"
     out_path = prov_dir / filename
     tmp = prov_dir / f".{filename}.tmp.{os.getpid()}"
-    tmp.write_text(
-        json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(tmp, out_path)
+    try:
+        tmp.write_bytes(
+            (json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+        )
+        os.replace(tmp, out_path)
+    except Exception:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
     return out_path
+
+
+def _resolve_local_msa_relpath(spec_dir: Path, rel: str) -> str:
+    if not _is_safe_msa_relpath(rel):
+        raise TalkFoldError(
+            f"unsafe or unsupported msa_relpath {rel!r} (must be non-hidden and end in {sorted(ALLOWED_MSA_EXTENSIONS)})"
+        )
+    base_res = spec_dir.resolve(strict=True)
+    cur = spec_dir
+    for part in PurePosixPath(rel).parts:
+        cur = cur / part
+        if cur.is_symlink():
+            raise TalkFoldError(f"msa_relpath must not traverse symlinks: {rel!r}")
+    if not cur.is_file():
+        raise TalkFoldError(f"declared msa_relpath not found: {rel!r}")
+    resolved = cur.resolve(strict=True)
+    try:
+        resolved.relative_to(base_res)
+    except ValueError as exc:
+        raise TalkFoldError(f"msa_relpath escapes spec directory: {rel!r}") from exc
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    try:
+        fd = os.open(str(resolved), flags)
+    except OSError as exc:
+        raise TalkFoldError(f"cannot open msa_relpath {rel!r}: {exc.strerror or exc}") from exc
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise TalkFoldError(f"msa_relpath is not a regular file: {rel!r}")
+        if os.name == "posix" and st.st_nlink > 1:
+            raise TalkFoldError(f"msa_relpath must not be hardlinked: {rel!r}")
+        if st.st_size > MAX_MSA_BYTES:
+            raise TalkFoldError(f"msa_relpath exceeds byte cap ({st.st_size} > {MAX_MSA_BYTES}): {rel!r}")
+    except OSError as exc:
+        raise TalkFoldError(f"cannot stat msa_relpath {rel!r}: {exc.strerror or exc}") from exc
+    finally:
+        os.close(fd)
+    return str(resolved)
+
+
+def _run_subprocess_bounded(
+    cmd: Sequence[str],
+    *,
+    env: Mapping[str, str],
+    timeout_s: int,
+) -> tuple[int, str]:
+    """Run subprocess in its own process group with bounded rolling log tail and group kill on timeout."""
+    popen_kwargs: dict[str, Any] = {
+        "env": dict(env),
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.STDOUT,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+    }
+    if os.name == "posix":
+        popen_kwargs["start_new_session"] = True
+    tail_buf: deque[str] = deque()
+    tail_lock = threading.Lock()
+    tail_len = 0
+
+    with subprocess.Popen(list(cmd), **popen_kwargs) as proc:
+        def _drain() -> None:
+            nonlocal tail_len
+            stream = proc.stdout
+            if stream is None:
+                return
+            try:
+                for chunk in iter(lambda: stream.read(4096), ""):
+                    with tail_lock:
+                        tail_buf.append(chunk)
+                        tail_len += len(chunk)
+                        while tail_len > MAX_LOCAL_LOG_TAIL_CHARS and len(tail_buf) > 1:
+                            removed = tail_buf.popleft()
+                            tail_len -= len(removed)
+            except (OSError, ValueError):
+                pass
+
+        reader = threading.Thread(target=_drain, daemon=True)
+        reader.start()
+
+        def _kill_group() -> None:
+            if os.name == "posix":
+                try:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                except OSError:
+                    pass
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+                # Always escalate SIGKILL to any surviving child processes in the group
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                except OSError:
+                    pass
+            else:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=5)
+                except (OSError, subprocess.TimeoutExpired):
+                    try:
+                        proc.kill()
+                    except OSError:
+                        pass
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+
+        try:
+            try:
+                rc = proc.wait(timeout=timeout_s)
+            except BaseException:
+                _kill_group()
+                reader.join(timeout=2)
+                raise
+            reader.join(timeout=5)
+            if reader.is_alive() and os.name == "posix":
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except OSError:
+                    pass
+                reader.join(timeout=1)
+        finally:
+            if proc.stdout is not None:
+                try:
+                    proc.stdout.close()
+                except OSError:
+                    pass
+        with tail_lock:
+            tail_text = "".join(tail_buf)[-MAX_LOCAL_LOG_TAIL_CHARS:]
+        return rc, tail_text
 
 
 def run_local(
@@ -1094,13 +1440,25 @@ def run_local(
     timeout_s: int = 1800,
     data_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Opt-in local subprocess wrapper invoking externally installed talkfold CLI."""
+    """Opt-in local subprocess wrapper invoking externally installed talkfold CLI.
+
+    Writes mutable raw TalkFold outputs under ``$REGEN_DATA/structures/talkfold_work/<run-id>``
+    (separate from ResearchDesk's immutable verified bundle root ``data/structures/talkfold/``).
+    Stages ``agent`` and ``steer`` resume an existing working directory created by ``cache``.
+    """
     if stage not in ALLOWED_LOCAL_STAGES:
         raise TalkFoldError(f"invalid --stage {stage!r}; expected one of {list(ALLOWED_LOCAL_STAGES)}")
     if not _is_strict_int(timeout_s) or not (10 <= timeout_s <= 14400):
         raise TalkFoldError("timeout_s must be integer 10..14400")
     spec, spec_sha = load_and_validate_spec(spec_path)
-    confined_out = _resolve_confined_out_dir(out_dir, data_root=data_root)
+    resuming = stage in ("agent", "steer")
+    confined_out = _resolve_confined_out_dir(
+        out_dir,
+        data_root=data_root,
+        subdir="talkfold_work",
+        allow_existing=resuming,
+        require_existing=resuming,
+    )
 
     if stage in ("agent", "all"):
         bwrap_check = probe_bwrap_namespaces()
@@ -1111,7 +1469,11 @@ def run_local(
             )
 
     if talkfold_python is not None:
-        exe_cmd = [str(Path(talkfold_python)), "-m", "talkfold.cli"]
+        tf_py = Path(talkfold_python)
+        if not tf_py.is_file() or not os.access(tf_py, os.X_OK):
+            raise TalkFoldError(f"--talkfold-python must be an existing executable file: {tf_py.name}")
+        # Keep tf_py unresolved so PEP 405 virtual environments detect pyvenv.cfg via argv[0]
+        exe_cmd = [str(tf_py), "-m", "talkfold.cli"]
     else:
         tf_bin = shutil.which("talkfold")
         if not tf_bin:
@@ -1121,29 +1483,49 @@ def run_local(
             )
         exe_cmd = [tf_bin]
 
-    confined_out.parent.mkdir(parents=True, exist_ok=True)
-    confined_out.mkdir(parents=True, exist_ok=False)
+    spec_dir = spec_path.resolve().parent
+    tf_chains: list[dict[str, Any]] = []
+    for ch in spec["chains"]:
+        entry: dict[str, Any] = {
+            k: v
+            for k, v in {
+                "chain_id": ch["chain_id"],
+                "entity_type": ch["entity_type"],
+                "sequence": ch.get("sequence"),
+                "smiles": ch.get("smiles"),
+                "ccd": ch.get("ccd"),
+                "count": ch.get("count", 1),
+            }.items()
+            if v is not None
+        }
+        if ch.get("msa_relpath"):
+            entry["msa_path"] = _resolve_local_msa_relpath(spec_dir, str(ch["msa_relpath"]))
+        tf_chains.append(entry)
+
+    created_dir = False
+    if not resuming:
+        confined_out.parent.mkdir(parents=True, exist_ok=True)
+        confined_out.mkdir(parents=True, exist_ok=False)
+        created_dir = True
+
     target_json = confined_out / "_talkfold_target_input.json"
+    if target_json.is_symlink() or (target_json.exists() and not target_json.is_file()):
+        raise TalkFoldError("refusing to overwrite symlinked or non-regular _talkfold_target_input.json")
     tf_target_payload = {
         "target_id": spec["target_id"],
         "instruction": spec["instruction"],
-        "chains": [
-            {
-                k: v
-                for k, v in {
-                    "chain_id": ch["chain_id"],
-                    "entity_type": ch["entity_type"],
-                    "sequence": ch.get("sequence"),
-                    "smiles": ch.get("smiles"),
-                    "ccd": ch.get("ccd"),
-                    "count": ch.get("count", 1),
-                }.items()
-                if v is not None
-            }
-            for ch in spec["chains"]
-        ],
+        "chains": tf_chains,
     }
-    target_json.write_text(json.dumps(tf_target_payload, indent=2) + "\n", encoding="utf-8")
+    tmp_target = confined_out / f"._talkfold_target_input.tmp.{os.getpid()}.{time.time_ns()}"
+    try:
+        tmp_target.write_bytes((json.dumps(tf_target_payload, indent=2) + "\n").encode("utf-8"))
+        os.replace(tmp_target, target_json)
+    except Exception:
+        try:
+            tmp_target.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
     ab = spec["agent_backend"]
     st = spec["steering"]
@@ -1182,14 +1564,7 @@ def run_local(
     child_env = _build_scrubbed_subprocess_env(spec, stage=stage, cache_dir=cache_dir)
     started = time.monotonic()
     try:
-        proc = subprocess.run(
-            cmd,
-            env=child_env,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
-        )
+        rc, output_tail = _run_subprocess_bounded(cmd, env=child_env, timeout_s=timeout_s)
     except subprocess.TimeoutExpired as exc:
         elapsed = round(time.monotonic() - started, 2)
         _write_provenance_receipt(
@@ -1205,14 +1580,18 @@ def run_local(
             data_root=data_root,
         )
         raise TalkFoldError(f"talkfold run-local timed out after {timeout_s}s") from exc
+    except OSError as exc:
+        if created_dir:
+            shutil.rmtree(confined_out, ignore_errors=True)
+        raise TalkFoldError(f"failed to launch talkfold CLI: {exc}") from exc
 
     elapsed = round(time.monotonic() - started, 2)
-    status_str = "ok" if proc.returncode == 0 else "failed"
+    status_str = "ok" if rc == 0 else "failed"
     _write_provenance_receipt(
         "talkfold_run_local",
         {
             "status": status_str,
-            "returncode": proc.returncode,
+            "returncode": rc,
             "target_id": spec["target_id"],
             "stage": stage,
             "backbone": spec["backbone"],
@@ -1223,9 +1602,9 @@ def run_local(
         },
         data_root=data_root,
     )
-    if proc.returncode != 0:
-        err_snip = _redact((proc.stderr or proc.stdout or "").strip())[-800:]
-        raise TalkFoldError(f"talkfold run-local failed (exit {proc.returncode}): {err_snip}")
+    if rc != 0:
+        err_snip = _redact(output_tail.strip())[-800:]
+        raise TalkFoldError(f"talkfold run-local failed (exit {rc}): {err_snip}")
     return {
         "status": "ok",
         "run_id": confined_out.name,
@@ -1233,6 +1612,11 @@ def run_local(
         "target_id": spec["target_id"],
         "spec_sha256": spec_sha,
         "elapsed_s": elapsed,
+        "next_step": (
+            f"Package verified Desk bundle once steering finishes: "
+            f"regen talkfold package data/structures/talkfold_work/{confined_out.name} "
+            f"--spec {spec_path.name} --out data/structures/talkfold/{confined_out.name}"
+        ),
         **vc.epistemic_stamp(),
     }
 
@@ -1275,6 +1659,11 @@ def _load_optional_colab_cu_audit(colab_cu_json: Path | None) -> dict[str, Any] 
         "elapsed_wall_seconds",
     }
     out = {k: doc[k] for k in sorted(allowed) if k in doc}
+    if not out:
+        raise TalkFoldError(
+            "colab_cu_json contained none of the recognized flat audit keys: "
+            + ", ".join(sorted(allowed))
+        )
     for num_k in ("start_balance_cu", "end_balance_cu", "cu_delta", "elapsed_wall_seconds"):
         if num_k in out and out[num_k] is not None and not _is_finite_number(out[num_k]):
             raise TalkFoldError(f"colab_cu_audit.{num_k} must be finite")
@@ -1294,8 +1683,12 @@ def _sanitize_tto_metrics(raw_tto: Any) -> dict[str, Any]:
             out[key] = val
         elif _is_finite_number(val):
             out[key] = round(float(val), 6) if isinstance(val, float) else val
-        elif isinstance(val, str) and len(val) <= 200:
-            out[key] = _redact(val)
+        elif isinstance(val, str) and len(val) <= 300:
+            cleaned = _redact(val)
+            if key == "copied_from" or vc.contains_host_path(cleaned):
+                cleaned = _basename_cross_platform(cleaned)
+            if len(cleaned) <= 200 and not vc.contains_host_path(cleaned):
+                out[key] = cleaned
     vc.check_no_host_paths_recursive(out, "tto_metrics")
     return out
 
@@ -1352,24 +1745,36 @@ def _run_structure_comparisons(
                 min_coverage=min_cov,
                 ligand_ccd=ligand_ccd,
             )
-            rmsd_val = base_rep.get("ca_rmsd_angstrom")
+            align = base_rep.get("alignment") if isinstance(base_rep.get("alignment"), dict) else {}
+            rmsd_val = align.get("ca_rmsd_angstrom")
             if _is_finite_number(rmsd_val):
                 entry["rmsd_vs_baseline_ca"] = round(float(rmsd_val), 4)
                 any_ok = True
-            iface = base_rep.get("interface")
-            if isinstance(iface, dict):
-                ref_c = iface.get("reference_contacts")
-                cand_c = iface.get("candidate_contacts")
+            partner = base_rep.get("partner") if isinstance(base_rep.get("partner"), dict) else None
+            ca_contacts = (
+                partner.get("ca_contacts")
+                if isinstance(partner, dict) and isinstance(partner.get("ca_contacts"), dict)
+                else None
+            )
+            if ca_contacts is not None:
+                ref_c = ca_contacts.get("reference_count")
+                cand_c = ca_contacts.get("candidate_count")
                 if _is_strict_int(ref_c) and _is_strict_int(cand_c):
                     entry["contact_delta_vs_baseline"] = int(cand_c) - int(ref_c)
-            detail["vs_baseline"] = {
+            vs_base: dict[str, Any] = {
                 "ca_rmsd_angstrom": entry["rmsd_vs_baseline_ca"],
-                "matched_residues": base_rep.get("alignment", {}).get("matched_residues"),
+                "matched_ca_atoms": align.get("matched_ca_atoms"),
+                "paired_residues": align.get("paired_residues"),
                 "contact_delta": entry["contact_delta_vs_baseline"],
-                "interface": iface,
+                "partner": partner,
             }
+            if isinstance(base_rep.get("ligand"), dict):
+                vs_base["ligand"] = base_rep["ligand"]
+            detail["vs_baseline"] = vs_base
         except Exception as exc:
-            detail["vs_baseline_error"] = _redact(f"{type(exc).__name__}: {exc}")[:240]
+            detail["vs_baseline_error"] = _sanitize_error_paths(
+                f"{type(exc).__name__}: {exc}", (baseline_cif, s_cif)
+            )[:240]
 
         if reference_pdb is not None:
             try:
@@ -1384,33 +1789,40 @@ def _run_structure_comparisons(
                     min_coverage=min_cov,
                     ligand_ccd=ligand_ccd,
                 )
-                ref_rmsd = ref_rep.get("ca_rmsd_angstrom")
+                ref_align = ref_rep.get("alignment") if isinstance(ref_rep.get("alignment"), dict) else {}
+                ref_rmsd = ref_align.get("ca_rmsd_angstrom")
                 if _is_finite_number(ref_rmsd):
                     entry["rmsd_vs_reference_ca"] = round(float(ref_rmsd), 4)
                     any_ok = True
-                detail["vs_reference"] = {
+                vs_ref: dict[str, Any] = {
                     "ca_rmsd_angstrom": entry["rmsd_vs_reference_ca"],
-                    "matched_residues": ref_rep.get("alignment", {}).get("matched_residues"),
+                    "matched_ca_atoms": ref_align.get("matched_ca_atoms"),
+                    "paired_residues": ref_align.get("paired_residues"),
                 }
+                if isinstance(ref_rep.get("partner"), dict):
+                    vs_ref["partner"] = ref_rep["partner"]
+                if isinstance(ref_rep.get("ligand"), dict):
+                    vs_ref["ligand"] = ref_rep["ligand"]
+                detail["vs_reference"] = vs_ref
             except Exception as exc:
-                detail["vs_reference_error"] = _redact(f"{type(exc).__name__}: {exc}")[:240]
+                detail["vs_reference_error"] = _sanitize_error_paths(
+                    f"{type(exc).__name__}: {exc}", (reference_pdb, s_cif)
+                )[:240]
 
         per_sample[s_idx] = entry
         raw_reports.append(detail)
 
     status = "computed" if any_ok else "comparison_error"
-    return (
-        status,
-        per_sample,
-        {
-            "schema_version": 1,
-            "status": status,
-            "baseline_file": baseline_cif.name,
-            "reference_included": reference_pdb is not None,
-            "samples": raw_reports,
-            **vc.epistemic_stamp(),
-        },
-    )
+    cmp_doc = {
+        "schema_version": 1,
+        "status": status,
+        "baseline_file": baseline_cif.name,
+        "reference_included": reference_pdb is not None,
+        "samples": raw_reports,
+        **vc.epistemic_stamp(),
+    }
+    vc.check_no_host_paths_recursive(cmp_doc, "structure_compare")
+    return status, per_sample, cmp_doc
 
 
 def package_talkfold_run(
@@ -1468,14 +1880,35 @@ def package_talkfold_run(
                 f"raw_source must be a regular directory or .tar/.tar.gz archive: {raw_source.name}"
             )
 
+        raw_root_res = raw_root.resolve(strict=True)
+
+        def _safe_search_dirs(candidates: Sequence[Path]) -> list[Path]:
+            valid: list[Path] = []
+            for d in candidates:
+                if d.is_symlink() or not d.is_dir():
+                    continue
+                try:
+                    d_res = d.resolve(strict=True)
+                    d_res.relative_to(raw_root_res)
+                except (OSError, ValueError):
+                    continue
+                valid.append(d)
+            return valid
+
         seed_dir = _locate_seed_dir(raw_root, seed_idx)
-        search_dirs = [seed_dir, seed_dir / "steer", seed_dir / "cache", raw_root, raw_root / "steer", raw_root / "cache"]
-        baseline_src = _find_first_regular(search_dirs, ("b0_sample_0.cif",))
+        steer_dirs = _safe_search_dirs([seed_dir, seed_dir / "steer", raw_root, raw_root / "steer"])
+        baseline_dirs = _safe_search_dirs(
+            [seed_dir, seed_dir / "steer", seed_dir / "cache", raw_root, raw_root / "steer", raw_root / "cache"]
+        )
+        baseline_src = _find_first_regular(baseline_dirs, ("b0_sample_0.cif",))
         if baseline_src is None:
             raise TalkFoldError("raw TalkFold outputs missing required b0_sample_0.cif")
-        conf_src = _find_first_regular(search_dirs, ("confidence.json",))
+        conf_src = _find_first_regular(steer_dirs, ("confidence.json",))
         if conf_src is None:
-            raise TalkFoldError("raw TalkFold outputs missing required confidence.json")
+            raise TalkFoldError(
+                "raw TalkFold steer outputs missing required confidence.json "
+                "(cache-only outputs cannot be packaged as steered runs)"
+            )
 
         conf_doc = vc.decode_json(
             _read_regular_file_limited(conf_src, max_bytes=MAX_RECEIPT_BYTES, label="confidence.json"),
@@ -1483,9 +1916,28 @@ def package_talkfold_run(
         )
         if not isinstance(conf_doc, dict):
             raise TalkFoldError("confidence.json must be a JSON object")
+        raw_tto_conf = conf_doc.get("tto_metrics")
+        if isinstance(raw_tto_conf, dict) and raw_tto_conf.get("is_baseline") is True:
+            raise TalkFoldError(
+                "refusing to package baseline cache confidence.json (tto_metrics.is_baseline=true) as a steered run"
+            )
+        if isinstance(conf_doc.get("target_id"), str) and conf_doc["target_id"] != spec["target_id"]:
+            raise TalkFoldError(
+                f"confidence.json target_id mismatch: {conf_doc['target_id']!r} != {spec['target_id']!r}"
+            )
+        # Sanitize copied_from host path inside confidence.json (written by upstream copy_baseline_noop)
+        if isinstance(raw_tto_conf, dict) and isinstance(raw_tto_conf.get("copied_from"), str):
+            raw_tto_conf["copied_from"] = _basename_cross_platform(raw_tto_conf["copied_from"])
+        vc.check_no_host_paths_recursive(conf_doc, "confidence.json")
+        _check_no_secrets_recursive(conf_doc, "confidence.json")
+
         raw_samples = conf_doc.get("samples")
         if not isinstance(raw_samples, list) or not raw_samples:
             raise TalkFoldError("confidence.json missing non-empty samples list")
+        if len(raw_samples) > MAX_FILES_PER_BUNDLE:
+            raise TalkFoldError(
+                f"confidence.json declares too many samples ({len(raw_samples)} > {MAX_FILES_PER_BUNDLE})"
+            )
 
         score_by_idx: dict[int, float] = {}
         for item in raw_samples:
@@ -1499,45 +1951,101 @@ def package_talkfold_run(
 
         sample_srcs: list[tuple[int, Path]] = []
         for s_i in sorted(score_by_idx):
-            s_path = _find_first_regular(search_dirs, (f"sample_{s_i}.cif",))
+            s_path = _find_first_regular(steer_dirs, (f"sample_{s_i}.cif",))
             if s_path is None:
                 raise TalkFoldError(f"raw TalkFold outputs missing sample_{s_i}.cif")
             sample_srcs.append((s_i, s_path))
 
-        optional_files: list[tuple[str, Path]] = []
-        for fname in ("edit.json", "decision_summary.json", "cache_manifest.json", "steer_manifest.json"):
-            found = _find_first_regular(search_dirs, (fname,))
-            if found is not None:
-                optional_files.append((fname, found))
+        optional_files: list[tuple[str, Path, bytes]] = []
+        steer_manifest_doc: dict[str, Any] | None = None
+        cache_manifest_doc: dict[str, Any] | None = None
+        for fname, dirs in (
+            ("edit.json", steer_dirs),
+            ("decision_summary.json", steer_dirs),
+            ("cache_manifest.json", baseline_dirs),
+            ("steer_manifest.json", steer_dirs),
+        ):
+            found = _find_first_regular(dirs, (fname,))
+            if found is None:
+                continue
+            raw_opt = _read_regular_file_limited(found, max_bytes=MAX_BUNDLE_ARTIFACT_BYTES, label=fname)
+            opt_doc = vc.decode_json(raw_opt, label=fname)
+            vc.check_no_host_paths_recursive(opt_doc, fname)
+            _check_no_secrets_recursive(opt_doc, fname)
+            if fname == "steer_manifest.json":
+                if not isinstance(opt_doc, dict):
+                    raise TalkFoldError("steer_manifest.json must be a JSON object")
+                steer_manifest_doc = opt_doc
+            elif fname == "cache_manifest.json":
+                if not isinstance(opt_doc, dict):
+                    raise TalkFoldError("cache_manifest.json must be a JSON object")
+                cache_manifest_doc = opt_doc
+            optional_files.append((fname, found, raw_opt))
 
-        # Infer upstream ref from steer/cache manifest if present
-        resolved_upstream_ref = upstream_ref or DEFAULT_UPSTREAM_REF
-        for fname, fpath in optional_files:
-            if fname in ("steer_manifest.json", "cache_manifest.json"):
-                try:
-                    m_doc = vc.decode_json(
-                        _read_regular_file_limited(fpath, max_bytes=MAX_RECEIPT_BYTES, label=fname),
-                        label=fname,
-                    )
-                    if isinstance(m_doc, dict) and _is_nonempty_str(m_doc.get("upstream_talkfold_ref")):
-                        resolved_upstream_ref = str(m_doc["upstream_talkfold_ref"]).strip()[:80]
-                except Exception:
-                    pass
+        # Fail-closed cross-stage binding checks against steer_manifest.json / cache_manifest.json
+        for m_name, m_doc in (("steer_manifest.json", steer_manifest_doc), ("cache_manifest.json", cache_manifest_doc)):
+            if m_doc is None:
+                continue
+            if "target_id" in m_doc and m_doc["target_id"] != spec["target_id"]:
+                raise TalkFoldError(f"{m_name} target_id mismatch: {m_doc['target_id']!r} != {spec['target_id']!r}")
+            if "spec_sha256" in m_doc and m_doc["spec_sha256"] != spec_sha:
+                raise TalkFoldError(f"{m_name} spec_sha256 mismatch against --spec")
+            if "seed_idx" in m_doc and m_doc["seed_idx"] != seed_idx:
+                raise TalkFoldError(f"{m_name} seed_idx mismatch: {m_doc['seed_idx']!r} != {seed_idx!r}")
+
+        # Respect explicit --upstream-ref override; infer from steer_manifest (then cache_manifest) only when omitted
+        if upstream_ref is not None:
+            if not isinstance(upstream_ref, str) or not SAFE_REF_RE.fullmatch(upstream_ref) or ".." in upstream_ref:
+                raise TalkFoldError(f"invalid --upstream-ref: {upstream_ref!r}")
+            resolved_upstream_ref = upstream_ref
+        else:
+            resolved_upstream_ref = DEFAULT_UPSTREAM_REF
+            for m_doc in (steer_manifest_doc, cache_manifest_doc):
+                if isinstance(m_doc, dict):
+                    cand_ref = m_doc.get("upstream_talkfold_ref")
+                    if isinstance(cand_ref, str) and SAFE_REF_RE.fullmatch(cand_ref.strip()) and ".." not in cand_ref:
+                        resolved_upstream_ref = cand_ref.strip()
+                        break
+
+        eff_is_noop = (
+            bool(steer_manifest_doc["is_noop"])
+            if isinstance(steer_manifest_doc, dict) and type(steer_manifest_doc.get("is_noop")) is bool
+            else bool(conf_doc.get("is_noop", False))
+        )
+        eff_raw_tto = (
+            steer_manifest_doc["tto_metrics"]
+            if isinstance(steer_manifest_doc, dict) and isinstance(steer_manifest_doc.get("tto_metrics"), dict)
+            else conf_doc.get("tto_metrics")
+        )
 
         confined_out.parent.mkdir(parents=True, exist_ok=True)
-        stage_dir = Path(tempfile.mkdtemp(prefix=f".{confined_out.name}.tmp.", dir=confined_out.parent))
+        stage_parent = Path(tempfile.mkdtemp(prefix=f".{confined_out.name}.tmp.", dir=confined_out.parent))
+        stage_dir = stage_parent / confined_out.name
+        stage_dir.mkdir(parents=False, exist_ok=False)
+        verified: dict[str, Any]
         try:
-            # Copy core & optional regular files into flat bundle directory
-            copied_names: list[str] = []
+            # Copy core & optional regular files into flat bundle directory, recording digests once
+            staged_digests: dict[str, tuple[int, str]] = {}
+            staged_total_bytes = 0
 
             def _stage_bytes(name: str, data: bytes) -> Path:
-                if not SAFE_FLAT_FILENAME_RE.fullmatch(name) or name == "receipt.json":
+                nonlocal staged_total_bytes
+                if (
+                    not SAFE_FLAT_FILENAME_RE.fullmatch(name)
+                    or name == "receipt.json"
+                    or not _has_allowed_bundle_extension(name)
+                ):
                     raise TalkFoldError(f"invalid flat bundle filename: {name!r}")
                 if len(data) > MAX_BUNDLE_ARTIFACT_BYTES:
                     raise TalkFoldError(f"artifact {name} exceeds 12 MiB cap")
+                if len(staged_digests) + 1 > MAX_FILES_PER_BUNDLE:
+                    raise TalkFoldError(f"bundle exceeds file count cap ({MAX_FILES_PER_BUNDLE})")
+                if staged_total_bytes + len(data) > MAX_BUNDLE_TOTAL_BYTES:
+                    raise TalkFoldError(f"bundle exceeds total byte cap ({MAX_BUNDLE_TOTAL_BYTES})")
                 dst = stage_dir / name
                 dst.write_bytes(data)
-                copied_names.append(name)
+                staged_digests[name] = (len(data), _sha256_bytes(data))
+                staged_total_bytes += len(data)
                 return dst
 
             staged_baseline = _stage_bytes(
@@ -1546,7 +2054,7 @@ def package_talkfold_run(
             )
             _stage_bytes(
                 "confidence.json",
-                _read_regular_file_limited(conf_src, max_bytes=MAX_RECEIPT_BYTES, label="confidence.json"),
+                (json.dumps(conf_doc, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8"),
             )
             staged_samples: list[tuple[int, Path]] = []
             for s_i, s_path in sample_srcs:
@@ -1556,11 +2064,8 @@ def package_talkfold_run(
                 )
                 staged_samples.append((s_i, staged_p))
 
-            for fname, fpath in optional_files:
-                _stage_bytes(
-                    fname,
-                    _read_regular_file_limited(fpath, max_bytes=MAX_BUNDLE_ARTIFACT_BYTES, label=fname),
-                )
+            for fname, _, raw_opt in optional_files:
+                _stage_bytes(fname, raw_opt)
 
             _stage_bytes(
                 "steering_spec.json",
@@ -1579,14 +2084,10 @@ def package_talkfold_run(
             )
 
             # Build structure_compare.py-compatible manifest.json covering all artifacts except manifest/receipt
-            manifest_entries = []
-            for name in sorted(copied_names):
-                blob = (stage_dir / name).read_bytes()
-                manifest_entries.append({
-                    "path": name,
-                    "bytes": len(blob),
-                    "sha256": _sha256_bytes(blob),
-                })
+            manifest_entries = [
+                {"path": name, "bytes": staged_digests[name][0], "sha256": staged_digests[name][1]}
+                for name in sorted(staged_digests)
+            ]
             manifest_doc = {
                 "schema_version": 1,
                 "bundle_id": confined_out.name,
@@ -1600,14 +2101,10 @@ def package_talkfold_run(
             )
 
             # Compute complete receipt files list covering every artifact (except receipt.json itself)
-            receipt_files = []
-            for name in sorted(copied_names):
-                blob = (stage_dir / name).read_bytes()
-                receipt_files.append({
-                    "path": name,
-                    "bytes": len(blob),
-                    "sha256": _sha256_bytes(blob),
-                })
+            receipt_files = [
+                {"path": name, "bytes": staged_digests[name][0], "sha256": staged_digests[name][1]}
+                for name in sorted(staged_digests)
+            ]
 
             samples_summary = []
             for s_i, _ in staged_samples:
@@ -1636,7 +2133,7 @@ def package_talkfold_run(
                 ):
                     status_val = "recorded"
                     art_name = "structure_compare.json"
-                elif kind == "reversed_or_noop_prompt" and bool(conf_doc.get("is_noop", False)):
+                elif kind == "reversed_or_noop_prompt" and eff_is_noop:
                     status_val = "recorded"
                     art_name = "confidence.json"
                 neg_records.append({
@@ -1662,12 +2159,12 @@ def package_talkfold_run(
                 "upstream_talkfold_ref": resolved_upstream_ref,
                 "seed_idx": seed_idx,
                 "instruction": _redact(spec["instruction"])[:MAX_INSTRUCTION_CHARS],
-                "is_noop": bool(conf_doc.get("is_noop", False)),
+                "is_noop": eff_is_noop,
                 "spec_sha256": spec_sha,
                 "colab_cu_audit": colab_cu_audit,
                 "structure_compare_status": cmp_status,
                 "samples": samples_summary,
-                "tto_metrics": _sanitize_tto_metrics(conf_doc.get("tto_metrics")),
+                "tto_metrics": _sanitize_tto_metrics(eff_raw_tto),
                 "negative_controls": neg_records,
                 "files": receipt_files,
                 "evidence_tier": vc.EVIDENCE_TIER,
@@ -1679,19 +2176,21 @@ def package_talkfold_run(
             }
             vc.check_no_host_paths_recursive(receipt, "receipt")
             _check_no_secrets_recursive(receipt, "receipt")
-            (stage_dir / "receipt.json").write_text(
-                json.dumps(receipt, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n",
-                encoding="utf-8",
-            )
+            receipt_bytes = (
+                json.dumps(receipt, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+            ).encode("utf-8")
+            if len(receipt_bytes) > MAX_RECEIPT_BYTES:
+                raise TalkFoldError(f"receipt.json exceeds byte cap ({len(receipt_bytes)} > {MAX_RECEIPT_BYTES})")
+            (stage_dir / "receipt.json").write_bytes(receipt_bytes)
+
+            # Verify inside staging before atomic publish so failed bundles never pollute talkfold/
+            verified = verify_talkfold_bundle(stage_dir)
+            if not verified.get("verified"):
+                raise TalkFoldError(f"packaged bundle failed pre-publish verification: {verified.get('error')}")
 
             os.replace(stage_dir, confined_out)
-        except Exception:
-            shutil.rmtree(stage_dir, ignore_errors=True)
-            raise
-
-    verified = verify_talkfold_bundle(confined_out)
-    if not verified.get("verified"):
-        raise TalkFoldError(f"packaged bundle failed post-verification: {verified.get('error')}")
+        finally:
+            shutil.rmtree(stage_parent, ignore_errors=True)
 
     _write_provenance_receipt(
         "talkfold_package",
@@ -1704,6 +2203,7 @@ def package_talkfold_run(
             "files_verified": len(receipt_files),
             "structure_compare_status": cmp_status,
         },
+        output_files=(confined_out / "receipt.json", confined_out / "manifest.json"),
         data_root=data_root,
     )
     return verified
@@ -1724,54 +2224,69 @@ def _unverified_card(bundle_id: str, error: str) -> dict[str, Any]:
     }
 
 
-def verify_talkfold_bundle(bundle_dir: Path) -> dict[str, Any]:
-    """Fail-closed SHA-256 and schema verification for one talkfold-run-bundle/1 directory."""
+def _verify_talkfold_bundle_with_digests(
+    bundle_dir: Path,
+    *,
+    area_filter: str | None = None,
+    repo_filter: str | None = None,
+    capture_filename: str | None = None,
+) -> tuple[dict[str, Any] | None, dict[str, tuple[int, str]], bytes | None, bytes | None]:
+    """Internal fail-closed verifier returning (card_or_None, digests, raw_receipt, captured_blob).
+
+    Streams artifact SHA-256 verification in O(1) memory, enforces file-count and
+    cumulative-byte caps, skips non-matching bundles before hashing when
+    ``area_filter`` or ``repo_filter`` is supplied, and optionally captures
+    ``capture_filename`` in the same pass to eliminate double reads and TOCTOU.
+    """
     bid = bundle_dir.name
     if not SAFE_BUNDLE_ID_RE.fullmatch(bid) or bid in {".", ".."}:
-        return _unverified_card(bid, "invalid bundle directory name")
+        return _unverified_card(bid, "invalid bundle directory name"), {}, None, None
     if bundle_dir.is_symlink() or not bundle_dir.is_dir():
-        return _unverified_card(bid, "bundle path is missing or is a symlink")
+        return _unverified_card(bid, "bundle path is missing or is a symlink"), {}, None, None
     receipt_path = bundle_dir / "receipt.json"
-    if not receipt_path.exists() or receipt_path.is_symlink():
-        return _unverified_card(bid, "missing or symlinked receipt.json")
+    if receipt_path.is_symlink() or not receipt_path.is_file():
+        return _unverified_card(bid, "missing or symlinked receipt.json"), {}, None, None
     try:
         raw_receipt = _read_regular_file_limited(
             receipt_path, max_bytes=MAX_RECEIPT_BYTES, label="receipt.json"
         )
         receipt = vc.decode_json(raw_receipt, label="receipt.json")
     except (TalkFoldError, ValueError, OSError) as exc:
-        return _unverified_card(bid, f"unreadable receipt.json: {exc}")
+        return _unverified_card(bid, f"unreadable receipt.json: {exc}"), {}, None, None
 
     if not isinstance(receipt, dict):
-        return _unverified_card(bid, "receipt.json root must be a JSON object")
+        return _unverified_card(bid, "receipt.json root must be a JSON object"), {}, None, None
     try:
         vc.check_no_host_paths_recursive(receipt, "receipt")
         _check_no_secrets_recursive(receipt, "receipt")
     except (TalkFoldError, ValueError) as exc:
-        return _unverified_card(bid, str(exc))
+        return _unverified_card(bid, str(exc)), {}, None, None
 
     missing = sorted(REQUIRED_RECEIPT_KEYS - set(receipt.keys()))
     extra = sorted(set(receipt.keys()) - REQUIRED_RECEIPT_KEYS)
     if missing or extra:
-        return _unverified_card(bid, f"receipt keys invalid (missing={missing}, extra={extra})")
+        return _unverified_card(bid, f"receipt keys invalid (missing={missing}, extra={extra})"), {}, None, None
     if receipt["schema_version"] != BUNDLE_SCHEMA_VERSION:
-        return _unverified_card(bid, f"unexpected schema_version {receipt['schema_version']!r}")
+        return _unverified_card(bid, f"unexpected schema_version {receipt['schema_version']!r}"), {}, None, None
     if receipt["bundle_id"] != bid:
-        return _unverified_card(bid, "receipt bundle_id does not match folder name")
+        return _unverified_card(bid, "receipt bundle_id does not match folder name"), {}, None, None
     if receipt["backbone"] not in ALLOWED_BACKBONES:
-        return _unverified_card(bid, f"invalid backbone {receipt['backbone']!r}")
+        return _unverified_card(bid, f"invalid backbone {receipt['backbone']!r}"), {}, None, None
     if receipt["execution_mode"] not in ALLOWED_EXECUTION_MODES:
-        return _unverified_card(bid, f"invalid execution_mode {receipt['execution_mode']!r}")
+        return _unverified_card(bid, f"invalid execution_mode {receipt['execution_mode']!r}"), {}, None, None
     if receipt["backend"] not in ALLOWED_AGENT_BACKENDS:
-        return _unverified_card(bid, f"forbidden or invalid backend {receipt['backend']!r}")
+        return _unverified_card(bid, f"forbidden or invalid backend {receipt['backend']!r}"), {}, None, None
     if receipt["api_provider"] is not None and receipt["api_provider"] not in ALLOWED_API_PROVIDERS:
-        return _unverified_card(bid, f"forbidden or invalid api_provider {receipt['api_provider']!r}")
+        return _unverified_card(bid, f"forbidden or invalid api_provider {receipt['api_provider']!r}"), {}, None, None
+    model_err = _validate_model_name(receipt["model"], field="receipt.model")
+    if model_err:
+        return _unverified_card(bid, model_err), {}, None, None
     if not _is_strict_int(receipt["seed_idx"]) or receipt["seed_idx"] < 0:
-        return _unverified_card(bid, "invalid seed_idx")
+        return _unverified_card(bid, "invalid seed_idx"), {}, None, None
     if type(receipt["is_noop"]) is not bool:
-        return _unverified_card(bid, "is_noop must be boolean")
+        return _unverified_card(bid, "is_noop must be boolean"), {}, None, None
     if not isinstance(receipt["spec_sha256"], str) or not SHA256_RE.fullmatch(receipt["spec_sha256"]):
-        return _unverified_card(bid, "invalid spec_sha256")
+        return _unverified_card(bid, "invalid spec_sha256"), {}, None, None
     if (
         receipt["evidence_tier"] != vc.EVIDENCE_TIER
         or receipt["confirmatory_claim_allowed"] is not False
@@ -1780,79 +2295,108 @@ def verify_talkfold_bundle(bundle_dir: Path) -> dict[str, Any]:
         or receipt["license"] != UPSTREAM_LICENSE
         or receipt["license_review_required"] is not True
     ):
-        return _unverified_card(bid, "receipt epistemic or license boundary invariants failed")
+        return _unverified_card(bid, "receipt epistemic or license boundary invariants failed"), {}, None, None
 
-    # Validate files list and check every file on disk (no symlinks, no extra unlisted files)
+    # Early filter check before hashing multi-MiB artifacts on filtered list requests
+    if area_filter and str(receipt.get("research_area", "")).lower() != area_filter:
+        return None, {}, None, None
+    if repo_filter and str(receipt.get("portfolio_repo", "")).lower() != repo_filter:
+        return None, {}, None, None
+
+    # Validate files list and stream-hash every file on disk (no symlinks, no extra unlisted files)
     files_list = receipt["files"]
     if not isinstance(files_list, list) or not files_list:
-        return _unverified_card(bid, "receipt.files must be a non-empty list")
+        return _unverified_card(bid, "receipt.files must be a non-empty list"), {}, None, None
+    if len(files_list) > MAX_FILES_PER_BUNDLE:
+        return _unverified_card(bid, f"receipt.files exceeds file cap ({MAX_FILES_PER_BUNDLE})"), {}, None, None
 
-    bundle_resolved = bundle_dir.resolve(strict=True)
+    try:
+        bundle_resolved = bundle_dir.resolve(strict=True)
+    except OSError:
+        return _unverified_card(bid, "bundle directory vanished during verification"), {}, None, None
+
     declared_names: set[str] = set()
+    verified_digests: dict[str, tuple[int, str]] = {}
+    captured_blob: bytes | None = None
+    total_bundle_bytes = 0
     for entry in files_list:
         if not isinstance(entry, dict):
-            return _unverified_card(bid, "receipt.files entry must be an object")
+            return _unverified_card(bid, "receipt.files entry must be an object"), {}, None, None
         fname = entry.get("path")
         fbytes = entry.get("bytes")
         fsha = entry.get("sha256")
         if (
             not isinstance(fname, str)
             or not SAFE_FLAT_FILENAME_RE.fullmatch(fname)
+            or not _has_allowed_bundle_extension(fname)
             or fname in {".", "..", "receipt.json"}
             or fname in declared_names
         ):
-            return _unverified_card(bid, f"invalid or duplicate file path {fname!r}")
+            return _unverified_card(bid, f"invalid, disallowed, or duplicate file path {fname!r}"), {}, None, None
         if not _is_strict_int(fbytes) or fbytes < 0 or fbytes > MAX_BUNDLE_ARTIFACT_BYTES:
-            return _unverified_card(bid, f"invalid declared byte count for {fname}")
+            return _unverified_card(bid, f"invalid declared byte count for {fname}"), {}, None, None
+        total_bundle_bytes += fbytes
+        if total_bundle_bytes > MAX_BUNDLE_TOTAL_BYTES:
+            return _unverified_card(bid, f"bundle exceeds total byte cap ({MAX_BUNDLE_TOTAL_BYTES} B)"), {}, None, None
         if not isinstance(fsha, str) or not SHA256_RE.fullmatch(fsha):
-            return _unverified_card(bid, f"invalid SHA-256 digest for {fname}")
+            return _unverified_card(bid, f"invalid SHA-256 digest for {fname}"), {}, None, None
         fpath = bundle_dir / fname
         if fpath.is_symlink() or not fpath.is_file():
-            return _unverified_card(bid, f"missing or symlinked artifact {fname}")
-        if fpath.resolve(strict=True).parent != bundle_resolved:
-            return _unverified_card(bid, f"artifact escapes bundle directory: {fname}")
+            return _unverified_card(bid, f"missing or symlinked artifact {fname}"), {}, None, None
         try:
-            blob = _read_regular_file_limited(
-                fpath, max_bytes=MAX_BUNDLE_ARTIFACT_BYTES, label=fname
+            if fpath.resolve(strict=True).parent != bundle_resolved:
+                return _unverified_card(bid, f"artifact escapes bundle directory: {fname}"), {}, None, None
+        except OSError:
+            return _unverified_card(bid, f"artifact vanished during verification: {fname}"), {}, None, None
+        want_capture = capture_filename is not None and fname == capture_filename
+        try:
+            actual_bytes, actual_sha, blob = _hash_regular_file_limited(
+                fpath,
+                max_bytes=MAX_BUNDLE_ARTIFACT_BYTES,
+                label=fname,
+                capture_bytes=want_capture,
             )
-        except TalkFoldError as exc:
-            return _unverified_card(bid, str(exc))
-        if len(blob) != fbytes:
-            return _unverified_card(bid, f"byte count mismatch for {fname}")
-        if _sha256_bytes(blob) != fsha:
-            return _unverified_card(bid, f"SHA-256 mismatch for {fname}")
+        except (TalkFoldError, OSError) as exc:
+            return _unverified_card(bid, str(exc)), {}, None, None
+        if actual_bytes != fbytes:
+            return _unverified_card(bid, f"byte count mismatch for {fname}"), {}, None, None
+        if actual_sha != fsha:
+            return _unverified_card(bid, f"SHA-256 mismatch for {fname}"), {}, None, None
         declared_names.add(fname)
+        verified_digests[fname] = (fbytes, fsha)
+        if want_capture:
+            captured_blob = blob
 
     # Reject any unexpected extra files, subdirectories, or symlinks inside the bundle directory
     try:
         actual_entries = list(bundle_dir.iterdir())
     except OSError:
-        return _unverified_card(bid, "bundle directory is not readable")
+        return _unverified_card(bid, "bundle directory is not readable"), {}, None, None
     expected_entries = declared_names | {"receipt.json"}
     for child in actual_entries:
         if child.is_symlink() or not child.is_file() or child.name not in expected_entries:
-            return _unverified_card(bid, f"unexpected or non-regular entry in bundle: {child.name}")
+            return _unverified_card(bid, f"unexpected or non-regular entry in bundle: {child.name}"), {}, None, None
 
     # Validate samples & negative_controls structural types
     samples = receipt["samples"]
     if not isinstance(samples, list) or not samples:
-        return _unverified_card(bid, "receipt.samples must be a non-empty list")
+        return _unverified_card(bid, "receipt.samples must be a non-empty list"), {}, None, None
     for s in samples:
         if not isinstance(s, dict):
-            return _unverified_card(bid, "receipt.samples item must be an object")
+            return _unverified_card(bid, "receipt.samples item must be an object"), {}, None, None
         if s.get("cif_filename") not in declared_names:
-            return _unverified_card(bid, f"sample cif_filename not verified: {s.get('cif_filename')!r}")
+            return _unverified_card(bid, f"sample cif_filename not verified: {s.get('cif_filename')!r}"), {}, None, None
         if not _is_finite_number(s.get("ranking_score")):
-            return _unverified_card(bid, "sample ranking_score must be finite")
+            return _unverified_card(bid, "sample ranking_score must be finite"), {}, None, None
         for opt_num in ("rmsd_vs_baseline_ca", "rmsd_vs_reference_ca"):
             if s.get(opt_num) is not None and not _is_finite_number(s[opt_num]):
-                return _unverified_card(bid, f"sample {opt_num} must be null or finite")
+                return _unverified_card(bid, f"sample {opt_num} must be null or finite"), {}, None, None
         if s.get("contact_delta_vs_baseline") is not None and not _is_strict_int(s["contact_delta_vs_baseline"]):
-            return _unverified_card(bid, "sample contact_delta_vs_baseline must be null or integer")
+            return _unverified_card(bid, "sample contact_delta_vs_baseline must be null or integer"), {}, None, None
 
     neg_ctrls = receipt["negative_controls"]
     if not isinstance(neg_ctrls, list) or not neg_ctrls:
-        return _unverified_card(bid, "receipt.negative_controls must be a non-empty list")
+        return _unverified_card(bid, "receipt.negative_controls must be a non-empty list"), {}, None, None
     for ctrl in neg_ctrls:
         if (
             not isinstance(ctrl, dict)
@@ -1860,12 +2404,12 @@ def verify_talkfold_bundle(bundle_dir: Path) -> dict[str, Any]:
             or ctrl.get("status") not in ALLOWED_CONTROL_STATUSES
             or not _is_nonempty_str(ctrl.get("description"))
         ):
-            return _unverified_card(bid, "invalid negative_controls entry in receipt")
+            return _unverified_card(bid, "invalid negative_controls entry in receipt"), {}, None, None
         art = ctrl.get("artifact_filename")
         if art is not None and art not in declared_names:
-            return _unverified_card(bid, f"negative control artifact not verified: {art!r}")
+            return _unverified_card(bid, f"negative control artifact not verified: {art!r}"), {}, None, None
 
-    return {
+    card = {
         "bundle_id": bid,
         "verified": True,
         "created_utc": receipt["created_utc"],
@@ -1896,12 +2440,21 @@ def verify_talkfold_bundle(bundle_dir: Path) -> dict[str, Any]:
         "license": receipt["license"],
         "license_review_required": True,
     }
+    return card, verified_digests, raw_receipt, captured_blob
+
+
+def verify_talkfold_bundle(bundle_dir: Path) -> dict[str, Any]:
+    """Fail-closed SHA-256 and schema verification for one talkfold-run-bundle/1 directory."""
+    card, _, _, _ = _verify_talkfold_bundle_with_digests(bundle_dir)
+    assert card is not None
+    return card
 
 
 def list_talkfold_runs(
     root: Path | None = None,
     *,
     area: str | None = None,
+    repo: str | None = None,
 ) -> dict[str, Any]:
     """Read-only ResearchDesk payload scanning capped TalkFold run bundles."""
     scan_root = Path(root) if root is not None else (
@@ -1910,6 +2463,9 @@ def list_talkfold_runs(
         else (Path(os.environ.get("REGEN_DATA", str(ROOT / "data"))) / "structures" / "talkfold")
     )
     area_q = area.strip().lower() if isinstance(area, str) and area.strip() else None
+    repo_q = repo.strip().lower() if isinstance(repo, str) and repo.strip() else None
+    if repo_q:
+        repo_q = fmodels.REPO_ALIASES.get(repo_q, repo_q)
     base_payload: dict[str, Any] = {
         "schema_version": "talkfold-desk-runs/1",
         "read_only": True,
@@ -1926,7 +2482,7 @@ def list_talkfold_runs(
         "scientific_review": vc.SCIENTIFIC_REVIEW,
         "license": UPSTREAM_LICENSE,
         "license_review_required": True,
-        "filters": {"area": area_q},
+        "filters": {"area": area_q, "repo": repo_q},
     }
     if scan_root.is_symlink() or not scan_root.is_dir():
         return {
@@ -1944,7 +2500,11 @@ def list_talkfold_runs(
     cards: list[dict[str, Any]] = []
     try:
         entries = sorted(
-            (p for p in scan_root.iterdir() if p.is_dir() and not p.is_symlink()),
+            (
+                p
+                for p in scan_root.iterdir()
+                if not p.name.startswith(".") and p.is_dir() and not p.is_symlink()
+            ),
             key=lambda p: p.name,
             reverse=True,
         )[:MAX_BUNDLES_SCANNED]
@@ -1958,23 +2518,36 @@ def list_talkfold_runs(
             "message": "The local TalkFold bundle directory is not readable.",
         }
 
+    cumulative_scan_bytes = 0
+    scan_truncated = False
     for path in entries:
-        card = verify_talkfold_bundle(path)
-        if area_q:
-            if not card.get("verified"):
-                continue
-            if str(card.get("research_area", "")).lower() != area_q:
-                continue
+        if cumulative_scan_bytes >= MAX_SCAN_TOTAL_BYTES:
+            scan_truncated = True
+            break
+        card, digests, _, _ = _verify_talkfold_bundle_with_digests(
+            path,
+            area_filter=area_q,
+            repo_filter=repo_q,
+        )
+        cumulative_scan_bytes += sum(b for b, _ in digests.values())
+        if card is None:
+            continue
+        if (area_q or repo_q) and not card.get("verified"):
+            continue
         cards.append(card)
 
     verified_count = sum(1 for c in cards if c.get("verified") is True)
+    msg = "Receipt SHA-256 hashes verify file integrity; they do not establish biological validity."
+    if scan_truncated:
+        msg += f" Scan paused after {MAX_SCAN_TOTAL_BYTES // (1024 * 1024)} MiB cumulative hash budget."
     return {
         **base_payload,
         "available": True,
         "total_count": len(cards),
         "verified_count": verified_count,
+        "scan_truncated": scan_truncated,
         "bundles": cards,
-        "message": "Receipt SHA-256 hashes verify file integrity; they do not establish biological validity.",
+        "message": msg,
     }
 
 
@@ -1983,7 +2556,7 @@ def read_talkfold_artifact(
     bundle_id: str,
     filename: str,
 ) -> tuple[bytes, str]:
-    """Fail-closed TOCTOU-safe read of a single artifact inside a verified TalkFold bundle."""
+    """Fail-closed single-pass TOCTOU-free read of a single artifact inside a verified TalkFold bundle."""
     if (
         not isinstance(bundle_id, str)
         or bundle_id in {".", ".."}
@@ -1991,6 +2564,7 @@ def read_talkfold_artifact(
         or not isinstance(filename, str)
         or filename in {".", ".."}
         or not SAFE_FLAT_FILENAME_RE.fullmatch(filename)
+        or not _has_allowed_bundle_extension(filename)
     ):
         raise FileNotFoundError("invalid bundle_id or filename")
     root_p = Path(root)
@@ -1999,22 +2573,31 @@ def read_talkfold_artifact(
     bundle = root_p / bundle_id
     if bundle.is_symlink() or not bundle.is_dir():
         raise FileNotFoundError("talkfold bundle not found")
-    if bundle.resolve(strict=True).parent != root_p.resolve(strict=True):
-        raise FileNotFoundError("talkfold bundle escapes root")
-    card = verify_talkfold_bundle(bundle)
-    if not card.get("verified") or filename not in card.get("outputs", []):
+    try:
+        if bundle.resolve(strict=True).parent != root_p.resolve(strict=True):
+            raise FileNotFoundError("talkfold bundle escapes root")
+    except OSError as exc:
+        raise FileNotFoundError("talkfold bundle unavailable") from exc
+    capture = None if filename == "receipt.json" else filename
+    card, _, raw_receipt, captured_blob = _verify_talkfold_bundle_with_digests(
+        bundle, capture_filename=capture
+    )
+    if card is None or not card.get("verified") or filename not in card.get("outputs", []):
         raise FileNotFoundError("talkfold artifact not verified")
-    target = bundle / filename
-    if target.is_symlink() or not target.is_file() or target.resolve(strict=True).parent != bundle.resolve(strict=True):
-        raise FileNotFoundError("talkfold artifact missing or escaped")
-    blob = _read_regular_file_limited(target, max_bytes=MAX_BUNDLE_ARTIFACT_BYTES, label=filename)
-    if filename.endswith(".json"):
+    if filename == "receipt.json":
+        if raw_receipt is None:
+            raise FileNotFoundError("talkfold receipt unavailable")
+        return raw_receipt, "application/json; charset=utf-8"
+    if captured_blob is None:
+        raise FileNotFoundError("talkfold artifact unavailable")
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".json":
         ctype = "application/json; charset=utf-8"
-    elif filename.endswith((".cif", ".mmcif", ".pdb", ".txt", ".log", ".md")):
+    elif suffix in {".cif", ".mmcif", ".pdb", ".txt", ".log", ".md"}:
         ctype = "text/plain; charset=utf-8"
     else:
-        ctype = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-    return blob, ctype
+        ctype = "application/octet-stream"
+    return captured_blob, ctype
 
 
 # ---------- 6. CLI Entrypoint (regen talkfold ...) ----------
@@ -2093,9 +2676,22 @@ def _cmd_plan(args: argparse.Namespace) -> int:
         _emit_json(plan)
         return 0
     print(f"# TalkFold Colab MCP Split Plan: {plan['target_id']} ({plan['backbone']} on {plan['gpu']})")
-    print(f"# License: {plan['license']} | LLM keys uploaded to Colab: False | Ceiling: {plan['evidence_tier']}")
+    print(
+        f"# Session: {plan['session']} | License: {plan['license']} | "
+        f"LLM keys uploaded to Colab: False | Ceiling: {plan['evidence_tier']}"
+    )
     for st in plan["steps"]:
         print(f"{st['step']}. [{st['phase']}] {st['tool']}: {st['description']}")
+        if "command" in st:
+            print(f"   cmd: {st['command']}")
+        elif "uploads" in st:
+            for up in st["uploads"]:
+                print(f"   upload: {up['local_path']} -> {up['remote_path']}")
+        elif isinstance(st.get("arguments"), dict):
+            arg_preview = {k: v for k, v in st["arguments"].items() if k != "code"}
+            if arg_preview:
+                print(f"   args: {json.dumps(arg_preview, sort_keys=True)}")
+    print("# Tip: pass --json for complete machine-readable Colab MCP tool arguments and Python exec blocks.")
     return 0
 
 
@@ -2167,52 +2763,78 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_st = sub.add_parser("status", help="Check presence-only env vars, talkfold CLI, and bwrap namespaces.")
-    p_st.add_argument("--talkfold-python", default=None)
-    p_st.add_argument("--no-bwrap-probe", action="store_true")
-    p_st.add_argument("--json", action="store_true")
+    p_st.add_argument("--talkfold-python", default=None, help="Optional path to external TalkFold venv python binary.")
+    p_st.add_argument("--no-bwrap-probe", action="store_true", help="Skip live bwrap user-namespace probe.")
+    p_st.add_argument("--json", action="store_true", help="Emit machine-readable JSON output.")
     p_st.set_defaults(func=_cmd_status)
 
     p_val = sub.add_parser("validate", help="Validate one talkfold-steering-request/1 JSON file offline.")
-    p_val.add_argument("spec")
-    p_val.add_argument("--json", action="store_true")
+    p_val.add_argument("spec", help="Path to talkfold-steering-request/1 JSON file.")
+    p_val.add_argument("--json", action="store_true", help="Emit machine-readable JSON output.")
     p_val.set_defaults(func=_cmd_validate)
 
     p_plan = sub.add_parser("plan", help="Emit a secret-safe Colab MCP split-stage runbook offline.")
-    p_plan.add_argument("spec")
-    p_plan.add_argument("--gpu", default="L4", choices=list(ALLOWED_COLAB_GPUS))
-    p_plan.add_argument("--session", default=None)
-    p_plan.add_argument("--out-dir", default=None)
-    p_plan.add_argument("--use-msa-server", action="store_true")
-    p_plan.add_argument("--json", action="store_true")
+    p_plan.add_argument("spec", help="Path to talkfold-steering-request/1 JSON file.")
+    p_plan.add_argument("--gpu", default="L4", choices=list(ALLOWED_COLAB_GPUS), help="Colab GPU type (default: L4).")
+    p_plan.add_argument("--session", default=None, help="Named Colab session ID (default: regen-tf-<slug>).")
+    p_plan.add_argument(
+        "--out-dir",
+        default=None,
+        help="Target packaged ResearchDesk bundle path under data/structures/talkfold/<run-id>.",
+    )
+    p_plan.add_argument("--use-msa-server", action="store_true", help="Enable opt-in ColabFold MSA fetch during cache.")
+    p_plan.add_argument("--json", action="store_true", help="Emit machine-readable JSON runbook with exec code blocks.")
     p_plan.set_defaults(func=_cmd_plan)
 
-    p_run = sub.add_parser("run-local", help="Opt-in local wrapper invoking external talkfold CLI.")
-    p_run.add_argument("spec")
-    p_run.add_argument("--out", required=True)
-    p_run.add_argument("--stage", default="all", choices=list(ALLOWED_LOCAL_STAGES))
-    p_run.add_argument("--talkfold-python", default=None)
-    p_run.add_argument("--cache-dir", default=None)
-    p_run.add_argument("--timeout-s", type=int, default=1800)
+    p_run = sub.add_parser(
+        "run-local",
+        help=(
+            "Opt-in local wrapper invoking external talkfold CLI into $REGEN_DATA/structures/talkfold_work/<run-id>. "
+            "Follow with `regen talkfold package` to publish a verified bundle for ResearchDesk."
+        ),
+    )
+    p_run.add_argument("spec", help="Path to talkfold-steering-request/1 JSON file.")
+    p_run.add_argument(
+        "--out",
+        required=True,
+        help="Working directory under $REGEN_DATA/structures/talkfold_work/<run-id> (existing required for agent/steer).",
+    )
+    p_run.add_argument(
+        "--stage",
+        default="all",
+        choices=list(ALLOWED_LOCAL_STAGES),
+        help="TalkFold stage to run locally: all, cache, agent, or steer (default: all).",
+    )
+    p_run.add_argument("--talkfold-python", default=None, help="External TalkFold venv python executable.")
+    p_run.add_argument("--cache-dir", default=None, help="Local Boltz-2 cache directory override.")
+    p_run.add_argument("--timeout-s", type=int, default=1800, help="Subprocess wall timeout in seconds (10..14400).")
     p_run.set_defaults(func=_cmd_run_local)
 
     p_pkg = sub.add_parser("package", help="Package raw TalkFold outputs into a verified ResearchDesk bundle.")
     p_pkg.add_argument("raw_source", help="Directory or .tar.gz archive with b0_sample_0.cif, sample_*.cif, confidence.json.")
     p_pkg.add_argument("--spec", required=True, help="Validated talkfold-steering-request/1 JSON file.")
     p_pkg.add_argument("--out", required=True, help="New output directory under data/structures/talkfold/<run-id>.")
-    p_pkg.add_argument("--seed-idx", type=int, default=0)
-    p_pkg.add_argument("--reference-pdb", default=None)
-    p_pkg.add_argument("--colab-cu-json", default=None)
-    p_pkg.add_argument("--receptor-chain", default=None)
-    p_pkg.add_argument("--partner-chain", default=None)
-    p_pkg.add_argument("--reference-chain", default=None)
-    p_pkg.add_argument("--reference-partner-chain", default=None)
-    p_pkg.add_argument("--ligand-ccd", default=None)
-    p_pkg.add_argument("--upstream-ref", default=None)
+    p_pkg.add_argument("--seed-idx", type=int, default=0, help="Zero-based seed index to package (default: 0).")
+    p_pkg.add_argument("--reference-pdb", default=None, help="Optional experimental PDB/mmCIF reference for RMSD check.")
+    p_pkg.add_argument(
+        "--colab-cu-json",
+        default=None,
+        help=(
+            "Optional flat JSON audit file with keys: session_name, gpu, start_balance_cu, "
+            "end_balance_cu, cu_delta, sessions_clear_after, elapsed_wall_seconds."
+        ),
+    )
+    p_pkg.add_argument("--receptor-chain", default=None, help="Override evaluation receptor chain ID.")
+    p_pkg.add_argument("--partner-chain", default=None, help="Override evaluation partner chain ID.")
+    p_pkg.add_argument("--reference-chain", default=None, help="Override reference PDB receptor chain ID.")
+    p_pkg.add_argument("--reference-partner-chain", default=None, help="Override reference PDB partner chain ID.")
+    p_pkg.add_argument("--ligand-ccd", default=None, help="Optional ligand CCD 3-letter code for ligand RMSD.")
+    p_pkg.add_argument("--upstream-ref", default=None, help="Explicit upstream holymollyhao/talkfold ref/SHA override.")
     p_pkg.set_defaults(func=_cmd_package)
 
     p_ver = sub.add_parser("verify", help="Verify SHA-256 hashes and schema of a packaged TalkFold bundle.")
-    p_ver.add_argument("bundle_dir")
-    p_ver.add_argument("--json", action="store_true")
+    p_ver.add_argument("bundle_dir", help="Packaged bundle directory under data/structures/talkfold/<bundle-id>.")
+    p_ver.add_argument("--json", action="store_true", help="Emit machine-readable JSON output.")
     p_ver.set_defaults(func=_cmd_verify)
 
     return parser

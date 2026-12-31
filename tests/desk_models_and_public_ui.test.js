@@ -99,10 +99,13 @@ function buildModelsContext(apiImpl) {
     '#models-repo': makeNode('select'),
     '#models-category': makeNode('select'),
     '#refresh-models': makeNode('button'),
+    '#refresh-talkfold-runs': makeNode('button'),
     '#talkfold-runs-records': makeNode('div'),
     '#talkfold-runs-status': makeNode('div'),
+    '#talkfold-runs-live-status': makeNode('div'),
   };
   const notices = [];
+  let clearNoticeCalls = 0;
   const context = {
     el: (tag, text, className) => makeNode(tag, text, className),
     badge: (text, cls = '') => makeNode('span', text, `tag ${cls}`),
@@ -113,21 +116,28 @@ function buildModelsContext(apiImpl) {
       this.tag = 'option';
     },
     encodeURIComponent,
+    AbortController: globalThis.AbortController,
     $: (selector) => nodes[selector] || null,
     notice: (msg, error = false) => notices.push({ msg, error }),
+    clearNotice: () => { clearNoticeCalls += 1; },
     foundationModelState: null,
     virtualCellAdapterState: null,
     talkfoldRunState: null,
     talkfoldRunsError: null,
+    talkfoldRunsLoading: false,
     modelsRequestGeneration: 0,
+    talkfoldRequestGeneration: 0,
+    modelsAbortController: null,
+    talkfoldAbortController: null,
     modelsLoading: false,
     modelsError: null,
     modelsProviderStatusDirty: true,
+    lastTalkfoldLiveText: '',
     api: apiImpl,
   };
   vm.createContext(context);
   vm.runInContext(slice, context);
-  return { context, nodes, notices };
+  return { context, nodes, notices, getClearNoticeCalls: () => clearNoticeCalls };
 }
 
 function sampleCatalog() {
@@ -252,6 +262,7 @@ function sampleTalkFoldRuns() {
         verified: true,
         target_id: 'bclxl_4qnq_bh3_pocket_steering',
         research_area: 'senescence',
+        portfolio_repo: 'geroscience-compound-atlas',
         backbone: 'boltz2',
         execution_mode: 'colab_mcp_split',
         backend: 'codex',
@@ -378,51 +389,66 @@ describe('ResearchDesk Models & Tools UI', () => {
     assert.equal(nodes['#models-records'].children.length, 3);
   });
 
-  it('guards against stale concurrent responses and clears stale cards on catalog failure', async () => {
+  it('guards against stale concurrent responses and keeps verified TalkFold runs independent of catalog failure', async () => {
     const catalog = sampleCatalog();
     const adapters = sampleAdapters();
-    const deferreds = [];
+    const tfRuns = sampleTalkFoldRuns();
+    const catalogDeferreds = [];
+    const tfDeferreds = [];
     const { context, nodes } = buildModelsContext((url) => {
       if (url === '/api/virtual-cell-adapters') return Promise.resolve(adapters);
-      if (url === '/api/talkfold/runs') return Promise.resolve({ available: false, bundles: [] });
-      return new Promise((resolve, reject) => deferreds.push({ resolve, reject }));
+      if (url === '/api/talkfold/runs') return new Promise((resolve, reject) => tfDeferreds.push({ resolve, reject }));
+      return new Promise((resolve, reject) => catalogDeferreds.push({ resolve, reject }));
     });
 
     const older = context.refreshFoundationModels();
     const newer = context.refreshFoundationModels();
     assert.equal(nodes['#refresh-models'].disabled, true);
 
-    // Resolve newer with filtered 1-model catalog, then resolve older with 3-model catalog
+    // Resolve newer catalog + newer TalkFold first, then stale older responses
     const newerCatalog = { ...catalog, total_count: 1, models: [catalog.models[1]] };
-    deferreds[1].resolve(newerCatalog);
+    catalogDeferreds[1].resolve(newerCatalog);
+    tfDeferreds[1].resolve(tfRuns);
     await newer;
     assert.equal(nodes['#refresh-models'].disabled, false);
     assert.equal(nodes['#models-filter-status'].textContent, '1 of 1 models');
+    assert.equal(nodes['#talkfold-runs-records'].children.length, 2);
 
-    deferreds[0].resolve(catalog);
+    catalogDeferreds[0].resolve(catalog);
+    tfDeferreds[0].resolve({ available: false, bundles: [], message: 'Stale empty' });
     await older;
     assert.equal(nodes['#models-filter-status'].textContent, '1 of 1 models');
     assert.ok(collectText(nodes['#models-records']).includes('NVIDIA Boltz-2'));
     assert.ok(!collectText(nodes['#models-records']).includes('CellGemma E4B'));
+    assert.equal(nodes['#talkfold-runs-records'].children.length, 2);
 
-    // Now simulate a failing reload: stale cards must be cleared and error rendered
-    deferreds.length = 0;
+    // Failing catalog reload clears stale model cards while still rendering verified local TalkFold bundles
+    catalogDeferreds.length = 0;
+    tfDeferreds.length = 0;
     const failing = context.refreshFoundationModels();
     assert.equal(context.foundationModelState, null);
     assert.ok(collectText(nodes['#models-records']).includes('Loading cataloged models'));
-    deferreds[0].reject(new Error('Backend 503'));
+    catalogDeferreds[0].reject(new Error('Backend 503'));
+    tfDeferreds[0].resolve(tfRuns);
     await assert.rejects(failing, /Backend 503/);
     assert.equal(context.foundationModelState, null);
     assert.equal(nodes['#models-count'].textContent, '');
     assert.ok(!collectText(nodes['#models-records']).includes('NVIDIA Boltz-2'));
     assert.ok(collectText(nodes['#models-records']).includes('Backend 503'));
+    assert.equal(nodes['#talkfold-runs-records'].children.length, 2);
   });
 
-  it('renders verified TalkFold runs with accessible tables and disambiguated links, withholds tampered bundles, and filters by area', async () => {
+  it('renders verified TalkFold runs with accessible tables, three-state Colab clear flag, mixed-status badge, and area+repo filtering', async () => {
     const catalog = sampleCatalog();
     const adapters = sampleAdapters();
     const tfRuns = sampleTalkFoldRuns();
-    const { context, nodes, notices } = buildModelsContext(async (url) => {
+    tfRuns.bundles[0].colab_cu_audit.sessions_clear_after = false;
+    tfRuns.bundles[0].negative_controls.push({
+      kind: 'non_interacting_partner',
+      status: 'not_applicable',
+      description: 'Single-chain target',
+    });
+    const { context, nodes, notices, getClearNoticeCalls } = buildModelsContext(async (url) => {
       if (url === '/api/foundation-models') return catalog;
       if (url === '/api/virtual-cell-adapters') return adapters;
       if (url === '/api/talkfold/runs') return tfRuns;
@@ -431,16 +457,24 @@ describe('ResearchDesk Models & Tools UI', () => {
 
     await context.refreshFoundationModels();
     assert.equal(notices.length, 0);
+    assert.ok(getClearNoticeCalls() >= 1);
     const tfCards = nodes['#talkfold-runs-records'].children;
     assert.equal(tfCards.length, 2);
 
-    // Verified bundle shows table with caption + scoped headers + disambiguated download links
+    // Mixed verified + unverified uses partial badge, never green complete
+    const statusBadge = nodes['#talkfold-runs-status'].children[0];
+    assert.match(statusBadge.className, /\bpartial\b/);
+
+    // Verified bundle shows disambiguated caption, scoped headers, repo badge, explicit sessions_clear_after=no
     const goodText = collectText(tfCards[0]);
     assert.ok(goodText.includes('bclxl_4qnq_bh3_pocket_steering'));
     assert.ok(goodText.includes('Receipt hashes match files'));
+    assert.ok(goodText.includes('repo: geroscience-compound-atlas'));
+    assert.ok(goodText.includes('sessions clear: no'));
     assert.ok(goodText.includes('1.742'));
     const captions = collectTags(tfCards[0], 'caption');
     assert.equal(captions.length, 1);
+    assert.ok(collectText(captions[0]).includes('2026-12-31-bclxl-smoke'));
     const headers = collectTags(tfCards[0], 'th');
     assert.ok(headers.some((h) => h.scope === 'col'));
     assert.ok(headers.some((h) => h.scope === 'row'));
@@ -454,23 +488,104 @@ describe('ResearchDesk Models & Tools UI', () => {
     assert.ok(badText.includes('SHA-256 mismatch'));
     assert.equal(collectTags(tfCards[1], 'a').length, 0);
 
-    // Filtering by area narrows TalkFold runs to verified matching area
+    // Filtering by area narrows TalkFold runs and reports hidden unverified count
     nodes['#models-area'].value = 'senescence';
     context.renderFoundationModels();
     assert.equal(nodes['#talkfold-runs-records'].children.length, 1);
-    assert.ok(collectText(nodes['#talkfold-runs-records']).includes('bclxl_4qnq_bh3_pocket_steering'));
+    assert.match(nodes['#talkfold-runs-live-status'].textContent, /1 unverified hidden/);
 
-    nodes['#models-area'].value = 'dental';
+    // Filtering by repo also narrows TalkFold runs and dropdown includes verified TalkFold repos (never unverified)
+    const repoOptionVals = nodes['#models-repo'].options.map((o) => o.value);
+    assert.ok(repoOptionVals.includes('geroscience-compound-atlas'));
+    nodes['#models-area'].value = '';
+    nodes['#models-repo'].value = 'anagen';
     context.renderFoundationModels();
     assert.ok(collectText(nodes['#talkfold-runs-records']).includes('No verified TalkFold bundles match'));
+
+    nodes['#models-repo'].value = 'geroscience-compound-atlas';
+    context.renderFoundationModels();
+    assert.equal(nodes['#talkfold-runs-records'].children.length, 1);
   });
 
-  it('surfaces /api/talkfold/runs failure via notice without disrupting the foundation-model catalog', async () => {
+  it('preserves active filters during reload, cancels overlapping refreshTalkFoldRuns via AbortController, and combines catalog+adapter errors', async () => {
     const catalog = sampleCatalog();
     const adapters = sampleAdapters();
+    const tfRuns = sampleTalkFoldRuns();
+    tfRuns.bundles[0].research_area = 'reprogramming';
+    tfRuns.bundles[0].portfolio_repo = 'base-editing-evidence';
+
+    const signals = [];
+    const tfDeferreds = [];
+    const catDeferreds = [];
+    const { context, nodes, notices } = buildModelsContext((url, _body, opts) => {
+      if (url === '/api/talkfold/runs') {
+        signals.push(opts?.signal || null);
+        return new Promise((resolve, reject) => tfDeferreds.push({ resolve, reject }));
+      }
+      if (url === '/api/virtual-cell-adapters') return Promise.resolve(adapters);
+      return new Promise((resolve, reject) => catDeferreds.push({ resolve, reject }));
+    });
+
+    // Initial load populates both catalog and TalkFold-only filter options
+    const initP = context.refreshFoundationModels();
+    catDeferreds[0].resolve(catalog);
+    tfDeferreds[0].resolve(tfRuns);
+    await initP;
+    assert.ok(nodes['#models-repo'].options.map((o) => o.value).includes('base-editing-evidence'));
+
+    // Select a TalkFold-only filter, then reload: catalog resolves before TalkFold without wiping the selection,
+    // and #refresh-models unlocks immediately without waiting for slow TalkFold disk scan
+    nodes['#models-repo'].value = 'base-editing-evidence';
+    const reloadP = context.refreshFoundationModels();
+    catDeferreds[1].resolve(catalog);
+    await reloadP;
+    assert.equal(nodes['#refresh-models'].disabled, false);
+    assert.equal(nodes['#refresh-talkfold-runs'].disabled, true);
+    assert.equal(nodes['#models-repo'].value, 'base-editing-evidence');
+    tfDeferreds[1].resolve(tfRuns);
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(nodes['#refresh-talkfold-runs'].disabled, false);
+    assert.equal(nodes['#models-repo'].value, 'base-editing-evidence');
+
+    // Direct overlapping refreshTalkFoldRuns() aborts the older signal and suppresses AbortError
+    const firstTf = context.refreshTalkFoldRuns();
+    const firstSignal = signals[signals.length - 1];
+    assert.ok(firstSignal && firstSignal.aborted === false);
+    const secondTf = context.refreshTalkFoldRuns();
+    assert.equal(firstSignal.aborted, true);
+    assert.equal(nodes['#refresh-talkfold-runs'].disabled, true);
+    const abortErr = new Error('Aborted');
+    abortErr.name = 'AbortError';
+    tfDeferreds[2].reject(abortErr);
+    const firstOutcome = await firstTf;
+    assert.deepEqual({ ...firstOutcome }, { ok: false, stale: true });
+    assert.equal(nodes['#refresh-talkfold-runs'].disabled, true);
+    tfDeferreds[3].resolve(tfRuns);
+    const secondOutcome = await secondTf;
+    assert.deepEqual({ ...secondOutcome }, { ok: true, error: null });
+    assert.equal(nodes['#refresh-talkfold-runs'].disabled, false);
+    assert.equal(notices.length, 0);
+
+    // Simultaneous catalog + adapter failure throws a single combined Error message (never overwritten by task())
+    const comboCtx = buildModelsContext(async (url) => {
+      if (url === '/api/foundation-models') throw new Error('Catalog 503');
+      if (url === '/api/virtual-cell-adapters') throw new Error('Adapters 502');
+      if (url === '/api/talkfold/runs') return tfRuns;
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    await assert.rejects(
+      comboCtx.context.refreshFoundationModels(),
+      (err) => err.message.includes('Catalog 503') && err.message.includes('Adapters 502'),
+    );
+    assert.equal(comboCtx.notices.length, 0);
+  });
+
+  it('surfaces /api/talkfold/runs and adapter failures together in one notice and handles empty directory cleanly', async () => {
+    const catalog = sampleCatalog();
     const { context, nodes, notices } = buildModelsContext(async (url) => {
       if (url === '/api/foundation-models') return catalog;
-      if (url === '/api/virtual-cell-adapters') return adapters;
+      if (url === '/api/virtual-cell-adapters') throw new Error('Adapter error');
       if (url === '/api/talkfold/runs') throw new Error('TalkFold endpoint unavailable');
       throw new Error(`Unexpected URL: ${url}`);
     });
@@ -478,9 +593,26 @@ describe('ResearchDesk Models & Tools UI', () => {
     await context.refreshFoundationModels();
     assert.equal(notices.length, 1);
     assert.equal(notices[0].error, true);
+    assert.match(notices[0].msg, /Adapter error/);
     assert.match(notices[0].msg, /TalkFold endpoint unavailable/);
     assert.equal(nodes['#models-records'].children.length, 3);
     assert.ok(collectText(nodes['#talkfold-runs-records']).includes('TalkFold endpoint unavailable'));
+
+    // Empty existing TalkFold directory shows explicit zero-runs message rather than integrity disclaimer
+    const emptyCtx = buildModelsContext(async (url) => {
+      if (url === '/api/foundation-models') return catalog;
+      if (url === '/api/virtual-cell-adapters') return sampleAdapters();
+      if (url === '/api/talkfold/runs') {
+        return {
+          available: true,
+          bundles: [],
+          message: 'Receipt SHA-256 hashes verify file integrity; they do not establish biological validity.',
+        };
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    await emptyCtx.context.refreshFoundationModels();
+    assert.match(collectText(emptyCtx.nodes['#talkfold-runs-records']), /No packaged TalkFold runs found/);
   });
 });
 
@@ -689,10 +821,16 @@ describe('ResearchDesk HTML structure and accessibility contracts', () => {
     assert.match(html, /<pre id="bioprint-status"[^>]*role="status"[^>]*aria-live="polite"/);
   });
 
-  it('separates #models-provider-status from the #models-filter-status live counter and includes revision banner', () => {
+  it('separates #models-provider-status from the #models-filter-status live counter and includes TalkFold & revision banner', () => {
     assert.match(html, /<div id="models-provider-status" class="status-strip"><\/div>/);
     assert.doesNotMatch(html, /id="models-provider-status"[^>]*role="status"/);
     assert.match(html, /<div id="models-filter-status"[^>]*role="status"[^>]*aria-live="polite"/);
+    assert.match(html, /<section id="talkfold-runs"[^>]*aria-labelledby="talkfold-runs-heading"/);
+    assert.match(html, /<button id="refresh-talkfold-runs" type="button">Refresh runs<\/button>/);
+    assert.match(html, /<div id="talkfold-runs-status" class="status-strip"><\/div>/);
+    assert.doesNotMatch(html, /id="talkfold-runs-status"[^>]*role="status"/);
+    assert.match(html, /<div id="talkfold-runs-live-status"[^>]*role="status"[^>]*aria-live="polite"/);
+    assert.match(html, /<div id="talkfold-runs-records" class="model-bench-grid"><\/div>/);
     assert.match(html, /<div id="research-revision-banner"[^>]*hidden>[\s\S]*id="research-revision-cancel"/);
   });
 });

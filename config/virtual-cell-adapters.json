@@ -363,7 +363,8 @@
         "regen talkfold status",
         "regen talkfold validate examples/talkfold/ccr5-active-gpcr-steering.json",
         "regen talkfold plan examples/talkfold/bclxl-bh3-pocket-steering.json --gpu L4",
-        "regen talkfold package RAW_DIR --spec SPEC.json --out data/structures/talkfold/NEW_DIR",
+        "regen talkfold run-local SPEC.json --out data/structures/talkfold_work/NEW_DIR --stage all",
+        "regen talkfold package RAW_DIR_OR_TAR --spec SPEC.json --out data/structures/talkfold/NEW_DIR",
         "regen talkfold verify data/structures/talkfold/NEW_DIR"
       ],
       "clinical_or_cosmetic_intervention_authorized": false,
@@ -385,8 +386,7 @@
       "output_dir": "data/structures/talkfold",
       "providers": [
         "colab_mcp_split",
-        "local_gpu",
-        "colab_dispatch_split"
+        "local_gpu"
       ],
       "request_schema": "talkfold-steering-request/1",
       "required_negative_control_themes": [

@@ -166,8 +166,10 @@ function task(fn) {
     finally { if (busyTarget?.removeAttribute) busyTarget.removeAttribute('aria-busy'); }
   };
 }
-async function api(path, data) {
-  const response = await fetch(path, data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+async function api(path, data, options = {}) {
+  const init = data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)};
+  if (options && options.signal) init.signal = options.signal;
+  const response = await fetch(path, init);
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
   return result;
@@ -177,10 +179,15 @@ let foundationModelState = null;
 let virtualCellAdapterState = null;
 let talkfoldRunState = null;
 let talkfoldRunsError = null;
+let talkfoldRunsLoading = false;
 let modelsRequestGeneration = 0;
+let talkfoldRequestGeneration = 0;
+let modelsAbortController = null;
+let talkfoldAbortController = null;
 let modelsLoading = false;
 let modelsError = null;
 let modelsProviderStatusDirty = true;
+let lastTalkfoldLiveText = '';
 // @test-export:models:start
 function renderModelsProviderStatus() {
   const providerStrip = $('#models-provider-status');
@@ -322,6 +329,42 @@ function _tfMakeCell(tag, text, scope) {
   else if (scope) cell.scope = scope;
   return cell;
 }
+function _syncModelsFilterOptions() {
+  const areaSelect = $('#models-area');
+  const repoSelect = $('#models-repo');
+  const stillLoading = Boolean(modelsLoading || talkfoldRunsLoading);
+  const areas = new Set(foundationModelState?.available_areas || []);
+  const repos = new Set(foundationModelState?.available_repos || []);
+  for (const b of (talkfoldRunState?.bundles || [])) {
+    if (b?.verified === true) {
+      if (b.research_area) areas.add(b.research_area);
+      if (b.portfolio_repo) repos.add(b.portfolio_repo);
+    }
+  }
+  if (areaSelect) {
+    const prev = areaSelect.value;
+    if (stillLoading && prev) areas.add(prev);
+    areaSelect.replaceChildren(new Option('All research areas', ''));
+    for (const area of [...areas].sort()) areaSelect.append(new Option(area, area));
+    areaSelect.value = [...areaSelect.options].some(o => o.value === prev) ? prev : '';
+  }
+  if (repoSelect) {
+    const prev = repoSelect.value;
+    if (stillLoading && prev) repos.add(prev);
+    repoSelect.replaceChildren(new Option('All portfolio repos', ''));
+    for (const repo of [...repos].sort()) repoSelect.append(new Option(repo, repo));
+    repoSelect.value = [...repoSelect.options].some(o => o.value === prev) ? prev : '';
+  }
+}
+function _setTalkfoldLiveStatus(text) {
+  const liveEl = $('#talkfold-runs-live-status');
+  if (!liveEl) return;
+  const next = String(text || '');
+  if (typeof lastTalkfoldLiveText === 'undefined' || lastTalkfoldLiveText !== next) {
+    lastTalkfoldLiveText = next;
+    liveEl.textContent = next;
+  }
+}
 function renderTalkFoldRuns() {
   const container = $('#talkfold-runs-records');
   const statusStrip = $('#talkfold-runs-status');
@@ -330,46 +373,72 @@ function renderTalkFoldRuns() {
   if (statusStrip) statusStrip.replaceChildren();
   const tfError = typeof talkfoldRunsError !== 'undefined' ? talkfoldRunsError : null;
   const tfState = typeof talkfoldRunState !== 'undefined' ? talkfoldRunState : null;
-  if (modelsLoading) {
+  const tfLoading = typeof talkfoldRunsLoading !== 'undefined' ? talkfoldRunsLoading : modelsLoading;
+  if (tfLoading) {
+    _setTalkfoldLiveStatus('Loading verified TalkFold bundles…');
     container.append(el('p', 'Loading verified TalkFold bundles…', 'empty'));
     return;
   }
   if (tfError) {
     if (statusStrip) statusStrip.append(badge('TalkFold runs unavailable', 'error'));
+    _setTalkfoldLiveStatus(`TalkFold runs unavailable: ${tfError}`);
     container.append(el('p', `TalkFold runs could not be loaded: ${tfError}`, 'empty'));
     return;
   }
   if (!tfState) {
-    container.append(el('p', 'Open Models & tools or click Refresh models to inspect verified TalkFold bundles.', 'empty'));
+    _setTalkfoldLiveStatus('');
+    container.append(el('p', 'Open Models & tools or click Refresh runs to inspect verified TalkFold bundles.', 'empty'));
     return;
   }
   const area = $('#models-area')?.value || '';
+  const repo = $('#models-repo')?.value || '';
+  const filterActive = Boolean(area || repo);
   const allBundles = Array.isArray(tfState.bundles) ? tfState.bundles : [];
+  const totalUnverified = allBundles.filter(b => b.verified !== true).length;
   const bundles = allBundles.filter(bundle => {
-    if (!area) return true;
-    return bundle.verified === true && bundle.research_area === area;
+    if (!filterActive) return true;
+    if (bundle.verified !== true) return false;
+    if (area && bundle.research_area !== area) return false;
+    if (repo && bundle.portfolio_repo !== repo) return false;
+    return true;
   });
   const verifiedCount = bundles.filter(b => b.verified === true).length;
+  const allVerified = bundles.length > 0 && verifiedCount === bundles.length;
+  const statusCls = allVerified ? 'complete' : (verifiedCount > 0 ? 'partial' : 'unreviewed');
+  const filterNote = filterActive
+    ? ` (filtered by ${[area ? `area=${area}` : '', repo ? `repo=${repo}` : ''].filter(Boolean).join(', ')}; ${allBundles.length} total${totalUnverified ? `, ${totalUnverified} unverified hidden while filtering` : ''})`
+    : '';
+  const countLabel = allBundles.length
+    ? `${verifiedCount} verified of ${bundles.length} shown bundle(s)${filterNote}`
+    : (tfState.available ? '0 local TalkFold bundles' : 'No local TalkFold bundles yet');
   if (statusStrip) {
     statusStrip.append(
-      badge(
-        tfState.available ? `${verifiedCount} verified of ${bundles.length} bundle(s)` : 'No local TalkFold bundles yet',
-        verifiedCount ? 'complete' : 'unreviewed',
-      ),
-      el('span', tfState.message || ''),
+      badge(countLabel, statusCls),
+      el('span', 'Receipt SHA-256 hashes verify file integrity; they do not establish biological validity.'),
     );
   }
-  if (!bundles.length) {
+  _setTalkfoldLiveStatus(countLabel);
+  if (!allBundles.length) {
     container.append(el(
       'p',
-      area
-        ? 'No verified TalkFold bundles match the selected research area.'
+      tfState.available
+        ? 'No packaged TalkFold runs found under data/structures/talkfold/ yet.'
         : (tfState.message || 'No packaged TalkFold runs found under data/structures/talkfold/ yet.'),
       'empty',
     ));
     return;
   }
+  if (!bundles.length) {
+    container.append(el(
+      'p',
+      `No verified TalkFold bundles match the selected filters (${[area ? `area=${area}` : '', repo ? `repo=${repo}` : ''].filter(Boolean).join(', ')}).`,
+      'empty',
+    ));
+    return;
+  }
+  let cardIdx = 0;
   for (const bundle of bundles) {
+    cardIdx += 1;
     const card = el('article', null, 'model-bench-card talkfold-run-card');
     const heading = el('div', null, 'model-bench-card-heading');
     const title = bundle.verified ? `${bundle.target_id || bundle.bundle_id}` : `Unverified bundle (${bundle.bundle_id})`;
@@ -391,6 +460,7 @@ function renderTalkFoldRuns() {
       badge(`mode: ${String(bundle.execution_mode || '').replaceAll('_', ' ')}`),
       badge(`area: ${bundle.research_area}`),
     );
+    if (bundle.portfolio_repo) tags.append(badge(`repo: ${bundle.portfolio_repo}`));
     if (bundle.is_noop) tags.append(badge('no-op control run', 'partial'));
     card.append(tags);
     card.append(el('p', `Seed ${bundle.seed_idx ?? 0} · Backend: ${bundle.backend}${bundle.api_provider ? ` (${bundle.api_provider})` : ''} · Created: ${bundle.created_utc || 'unknown'} · Compare: ${bundle.structure_compare_status || 'unknown'}`, 'model-bench-metric'));
@@ -399,14 +469,17 @@ function renderTalkFoldRuns() {
     }
     if (bundle.colab_cu_audit && typeof bundle.colab_cu_audit === 'object') {
       const cu = bundle.colab_cu_audit;
-      const cuText = `Colab audit: ${cu.session_name || 'session'} (${cu.gpu || 'GPU'}) · delta ${_tfFormatNumber(cu.cu_delta, 4)} CU · sessions clear: ${cu.sessions_clear_after === true ? 'yes' : 'not recorded'}`;
+      const clearText = cu.sessions_clear_after === true
+        ? 'yes'
+        : (cu.sessions_clear_after === false ? 'no' : 'not recorded');
+      const cuText = `Colab audit: ${cu.session_name || 'session'} (${cu.gpu || 'GPU'}) · delta ${_tfFormatNumber(cu.cu_delta, 4)} CU · sessions clear: ${clearText}`;
       card.append(el('p', cuText, 'boundary'));
     }
     const samples = Array.isArray(bundle.samples) ? bundle.samples : [];
     if (samples.length) {
-      const capId = `tf-cap-${String(bundle.bundle_id).replace(/[^A-Za-z0-9_-]/g, '_')}`;
+      const capId = `tf-cap-${cardIdx}-${String(bundle.bundle_id).replace(/[^A-Za-z0-9_-]/g, '_')}`;
       const table = el('table', null, 'talkfold-samples-table');
-      const caption = el('caption', `Unsteered baseline vs steered samples for ${bundle.target_id}`);
+      const caption = el('caption', `Unsteered baseline vs steered samples for ${bundle.target_id} (${bundle.bundle_id})`);
       caption.id = capId;
       const thead = el('thead');
       const headRow = el('tr');
@@ -442,7 +515,8 @@ function renderTalkFoldRuns() {
       const list = el('ul', null, 'talkfold-controls-list');
       for (const ctrl of controls) {
         const li = el('li');
-        li.append(badge(`${ctrl.kind}: ${ctrl.status}`, ctrl.status === 'recorded' ? 'complete' : 'partial'), el('span', ` ${ctrl.description}`));
+        const ctrlCls = ctrl.status === 'recorded' ? 'complete' : (ctrl.status === 'pending' ? 'partial' : '');
+        li.append(badge(`${ctrl.kind}: ${ctrl.status}`, ctrlCls), el('span', ` ${ctrl.description}`));
         list.append(li);
       }
       card.append(list);
@@ -463,65 +537,117 @@ function renderTalkFoldRuns() {
     container.append(card);
   }
 }
+let adapterModelsError = null;
+async function refreshTalkFoldRuns() {
+  const tfGen = ++talkfoldRequestGeneration;
+  if (typeof AbortController !== 'undefined') {
+    talkfoldAbortController?.abort?.();
+    talkfoldAbortController = new AbortController();
+  }
+  const signal = talkfoldAbortController?.signal;
+  const tfBtn = $('#refresh-talkfold-runs');
+  if (tfBtn) tfBtn.disabled = true;
+  talkfoldRunsLoading = true;
+  talkfoldRunState = null;
+  talkfoldRunsError = null;
+  renderTalkFoldRuns();
+  try {
+    const tfResult = await api('/api/talkfold/runs', undefined, signal ? { signal } : undefined);
+    if (tfGen !== talkfoldRequestGeneration) return { ok: false, stale: true };
+    talkfoldRunsLoading = false;
+    talkfoldRunState = tfResult;
+    talkfoldRunsError = null;
+    _syncModelsFilterOptions();
+    renderTalkFoldRuns();
+    return { ok: true, error: null };
+  } catch (error) {
+    if (tfGen !== talkfoldRequestGeneration || error?.name === 'AbortError') return { ok: false, stale: true };
+    talkfoldRunsLoading = false;
+    talkfoldRunState = null;
+    talkfoldRunsError = error?.message || 'Request failed';
+    _syncModelsFilterOptions();
+    renderTalkFoldRuns();
+    return { ok: false, error: talkfoldRunsError };
+  } finally {
+    if (tfBtn && tfGen === talkfoldRequestGeneration) tfBtn.disabled = false;
+  }
+}
+function _updateModelsPartialNotice() {
+  const warnings = [];
+  if (modelsError) warnings.push(modelsError);
+  if (adapterModelsError) warnings.push(`Virtual-cell adapter metadata could not be loaded: ${adapterModelsError}`);
+  if (talkfoldRunsError) warnings.push(`TalkFold run bundles could not be loaded: ${talkfoldRunsError}`);
+  if (warnings.length) {
+    notice(warnings.join(' · '), true);
+  } else if (!modelsLoading && !talkfoldRunsLoading && typeof clearNotice === 'function') {
+    clearNotice();
+  }
+}
 async function refreshFoundationModels() {
   const generation = ++modelsRequestGeneration;
+  if (typeof AbortController !== 'undefined') {
+    modelsAbortController?.abort?.();
+    modelsAbortController = new AbortController();
+  }
+  const signal = modelsAbortController?.signal;
   const button = $('#refresh-models');
   if (button) button.disabled = true;
   modelsLoading = true;
   modelsError = null;
+  adapterModelsError = null;
   foundationModelState = null;
   virtualCellAdapterState = null;
-  talkfoldRunState = null;
-  talkfoldRunsError = null;
   modelsProviderStatusDirty = true;
   renderFoundationModels();
+
+  // Start TalkFold runs fetch independently so it never head-of-line blocks the static catalog or #refresh-models
+  const tfPromise = refreshTalkFoldRuns().then((tfOutcome) => {
+    if (generation !== modelsRequestGeneration) return tfOutcome;
+    if (tfOutcome && !tfOutcome.stale && !modelsLoading) {
+      _updateModelsPartialNotice();
+    }
+    return tfOutcome;
+  });
+
+  let catalogError = null;
+  let adapterError = null;
   try {
-    let adapterError = null;
-    let tfError = null;
-    const [result, adaptersResult, tfResult] = await Promise.all([
-      api('/api/foundation-models'),
-      api('/api/virtual-cell-adapters').catch(error => { adapterError = error; return null; }),
-      api('/api/talkfold/runs').catch(error => { tfError = error; return null; }),
+    const reqOpts = signal ? { signal } : undefined;
+    const [result, adaptersResult] = await Promise.all([
+      api('/api/foundation-models', undefined, reqOpts).catch(error => { catalogError = error; return null; }),
+      api('/api/virtual-cell-adapters', undefined, reqOpts).catch(error => { adapterError = error; return null; }),
     ]);
     if (generation !== modelsRequestGeneration) return;
     modelsLoading = false;
     foundationModelState = result;
     virtualCellAdapterState = adaptersResult;
-    talkfoldRunState = tfResult;
-    talkfoldRunsError = tfError ? (tfError.message || 'Request failed') : null;
+    modelsError = catalogError ? (catalogError.message || 'Request failed') : null;
+    adapterModelsError = (adapterError && adapterError?.name !== 'AbortError')
+      ? (adapterError.message || 'request failed')
+      : null;
     modelsProviderStatusDirty = true;
-    const areaSelect = $('#models-area');
-    const repoSelect = $('#models-repo');
-    if (areaSelect) {
-      const prev = areaSelect.value;
-      areaSelect.replaceChildren(new Option('All research areas', ''));
-      for (const area of result.available_areas || []) areaSelect.append(new Option(area, area));
-      areaSelect.value = [...areaSelect.options].some(o => o.value === prev) ? prev : '';
-    }
-    if (repoSelect) {
-      const prev = repoSelect.value;
-      repoSelect.replaceChildren(new Option('All portfolio repos', ''));
-      for (const repo of result.available_repos || []) repoSelect.append(new Option(repo, repo));
-      repoSelect.value = [...repoSelect.options].some(o => o.value === prev) ? prev : '';
-    }
-    if (adapterError) {
-      notice(`Virtual-cell adapter metadata could not be loaded: ${adapterError.message || 'request failed'}`, true);
-    }
-    if (tfError) {
-      notice(`TalkFold run bundles could not be loaded: ${tfError.message || 'request failed'}`, true);
-    }
+    _syncModelsFilterOptions();
     renderFoundationModels();
-  } catch (error) {
-    if (generation !== modelsRequestGeneration) return;
-    modelsLoading = false;
-    foundationModelState = null;
-    virtualCellAdapterState = null;
-    talkfoldRunState = null;
-    talkfoldRunsError = null;
-    modelsProviderStatusDirty = true;
-    modelsError = error?.message || 'Request failed';
-    renderFoundationModels();
-    throw error;
+
+    const warnings = [];
+    if (adapterModelsError) {
+      warnings.push(`Virtual-cell adapter metadata could not be loaded: ${adapterModelsError}`);
+    }
+    if (talkfoldRunsError) {
+      warnings.push(`TalkFold run bundles could not be loaded: ${talkfoldRunsError}`);
+    }
+    if (catalogError) {
+      if (warnings.length) {
+        throw new Error([catalogError.message || 'Request failed', ...warnings].join(' · '));
+      }
+      throw catalogError;
+    }
+    if (warnings.length) {
+      notice(warnings.join(' · '), true);
+    } else if (!talkfoldRunsLoading && typeof clearNotice === 'function') {
+      clearNotice();
+    }
+    void tfPromise;
   } finally {
     if (button && generation === modelsRequestGeneration) button.disabled = false;
   }
@@ -1814,6 +1940,12 @@ $('#refresh-experiments').addEventListener('click',task(refreshExperiments));
 $('#refresh-progress').addEventListener('click',task(refreshProgress));
 $('#progress-topic').addEventListener('change',renderProgress);
 if ($('#refresh-models')) $('#refresh-models').addEventListener('click',task(refreshFoundationModels));
+if ($('#refresh-talkfold-runs')) $('#refresh-talkfold-runs').addEventListener('click',task(async () => {
+  const outcome = await refreshTalkFoldRuns();
+  if (outcome && !outcome.stale) {
+    _updateModelsPartialNotice();
+  }
+}));
 if ($('#models-area')) $('#models-area').addEventListener('change',renderFoundationModels);
 if ($('#models-repo')) $('#models-repo').addEventListener('change',renderFoundationModels);
 if ($('#models-category')) $('#models-category').addEventListener('change',renderFoundationModels);

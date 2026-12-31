@@ -57,7 +57,9 @@ def _download_failure(kind):
 HOME = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).with_name("desk")
 ECTOGENESIS_MODEL_ROOT = Path(os.environ.get("REGEN_ECTOGENESIS_MODELS", "/lab/ectogenesis-models"))
-TALKFOLD_ROOT = Path(os.environ["REGEN_TALKFOLD_ROOT"]) if os.environ.get("REGEN_TALKFOLD_ROOT") else None
+TALKFOLD_ROOT = None
+_TALKFOLD_SCAN_LOCK = threading.Lock()
+_TALKFOLD_INFLIGHT = {}
 
 
 def _talkfold_root():
@@ -67,6 +69,34 @@ def _talkfold_root():
     if env_root:
         return Path(env_root)
     return regen.DATA / "structures" / "talkfold"
+
+
+def _list_talkfold_runs_coalesced(root: Path, *, area: str | None, repo: str | None):
+    key = (str(root), area, repo)
+    with _TALKFOLD_SCAN_LOCK:
+        slot = _TALKFOLD_INFLIGHT.get(key)
+        if slot is None:
+            slot = {"event": threading.Event(), "result": None, "error": None}
+            _TALKFOLD_INFLIGHT[key] = slot
+            leader = True
+        else:
+            leader = False
+    if not leader:
+        slot["event"].wait()
+        if slot["error"] is not None:
+            raise slot["error"]
+        return slot["result"]
+    try:
+        result = regen_talkfold.list_talkfold_runs(root=root, area=area, repo=repo)
+        slot["result"] = result
+        return result
+    except BaseException as exc:
+        slot["error"] = exc
+        raise
+    finally:
+        with _TALKFOLD_SCAN_LOCK:
+            _TALKFOLD_INFLIGHT.pop(key, None)
+        slot["event"].set()
 _DEFAULT_URLOPEN = urlopen
 
 
@@ -3573,7 +3603,7 @@ def make_handler(desk):
                 message = str(fmt)
             _log_event("http_request", message=message)
 
-        def send(self, status, data, content_type="application/json"):
+        def send(self, status, data, content_type="application/json", extra_headers=None):
             if content_type == "application/json" and not isinstance(data, bytes):
                 data = json.dumps(data, allow_nan=False).encode()
             if isinstance(data, str):
@@ -3583,7 +3613,14 @@ def make_handler(desk):
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+            csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+            if extra_headers:
+                for hk, hv in extra_headers.items():
+                    if hk.lower() == "content-security-policy":
+                        csp = hv
+                    else:
+                        self.send_header(hk, hv)
+            self.send_header("Content-Security-Policy", csp)
             self.end_headers()
             self.wfile.write(data)
 
@@ -3652,23 +3689,27 @@ def make_handler(desk):
                     )
                 if route == "/api/talkfold/runs":
                     query = parse_qs(raw_query, keep_blank_values=True)
-                    allowed_filters = {"area"}
+                    allowed_filters = {"area", "repo"}
                     unknown_filters = set(query) - allowed_filters
                     if unknown_filters:
                         raise ValueError(
                             f"Unsupported filter(s): {', '.join(sorted(unknown_filters))}"
                         )
-                    area_vals = query.get("area", [])
-                    if len(area_vals) > 1:
-                        raise ValueError("Filter 'area' may only be specified once")
-                    area_val = area_vals[0].strip() if area_vals else ""
-                    if len(area_val) > 128:
-                        raise ValueError("Filter 'area' exceeds 128 characters")
+                    parsed_filters = {}
+                    for fname in ("area", "repo"):
+                        vals = query.get(fname, [])
+                        if len(vals) > 1:
+                            raise ValueError(f"Filter '{fname}' may only be specified once")
+                        val = vals[0].strip() if vals else ""
+                        if len(val) > 128:
+                            raise ValueError(f"Filter '{fname}' exceeds 128 characters")
+                        parsed_filters[fname] = val or None
                     return self.send(
                         200,
-                        regen_talkfold.list_talkfold_runs(
-                            root=_talkfold_root(),
-                            area=area_val or None,
+                        _list_talkfold_runs_coalesced(
+                            _talkfold_root(),
+                            area=parsed_filters["area"],
+                            repo=parsed_filters["repo"],
                         ),
                     )
                 if route.startswith("/api/talkfold/artifact/"):
@@ -3680,7 +3721,15 @@ def make_handler(desk):
                     content, content_type = regen_talkfold.read_talkfold_artifact(
                         _talkfold_root(), bundle_id, filename
                     )
-                    return self.send(200, content, content_type)
+                    return self.send(
+                        200,
+                        content,
+                        content_type,
+                        extra_headers={
+                            "Content-Disposition": f'attachment; filename="{filename}"',
+                            "Content-Security-Policy": "default-src 'none'; sandbox; frame-ancestors 'none'",
+                        },
+                    )
                 if route == "/api/research-progress/artifact":
                     query = parse_qs(raw_query, keep_blank_values=True)
                     values = [query.get(name, []) for name in ("update_id", "artifact_id")]
