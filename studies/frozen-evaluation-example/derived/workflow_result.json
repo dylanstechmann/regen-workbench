@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "generated_utc": "2026-10-07T19:13:07.348498+00:00",
-  "python": "3.12.3",
+  "generated_utc": "2027-01-02T08:36:02.081454+00:00",
+  "python": "3.12.16",
   "workbench": {
-    "revision": "455ecb685c8944fea8c7f73063ef1dc70092fc95",
+    "revision": "e4d240f83037dcc2f13d942b05017c7a377432d9",
     "uncommitted_changes": false,
     "detail": "clean working tree at export time"
   },
@@ -15,7 +15,7 @@
     },
     "as_run": {
       "freeze": {
-        "freeze_revision_id": "a07245b841864741a377bf8c1ca69ca1",
+        "freeze_revision_id": "91e57ad649174e41b51c2f028253e620",
         "freeze_status": "retrospective",
         "confirmatory_blockers": [
           "Results were inspected before the freeze, so this plan cannot be confirmatory.",
@@ -29,9 +29,11 @@
         "ledger_events": 0,
         "bindings": [
           {
-            "revision_id": "234ad8b51d3c45f3b77e84105bf8cad1",
+            "revision_id": "11144efdb4684c03bd1711482562b003",
             "stage": "development",
             "binding_status": "bound_retrospective",
+            "adapter": "regenbench-metrics/1",
+            "evidence_kind": null,
             "receipt_sha256": "7cd440e0ff4c66975966712015c974a6d866e574fba0859506a404f158391f7c"
           }
         ]
@@ -49,7 +51,7 @@
     },
     "what_if_sealed_training_high": {
       "freeze": {
-        "freeze_revision_id": "00e149ee0f8d41c38d2f4fc887147a8a",
+        "freeze_revision_id": "93c7e3ea1fe443ba8a4441bba26aba76",
         "freeze_status": "retrospective",
         "confirmatory_blockers": [
           "Results were inspected before the freeze, so this plan cannot be confirmatory."
@@ -60,20 +62,25 @@
         "record_supports_confirmatory_claim": false,
         "violations": [
           "final_test_data_used_in_development_run",
-          "unrecorded_final_test_evaluation"
+          "unrecorded_final_test_evaluation",
+          "final_test_binding_mismatch"
         ],
         "ledger_events": 0,
         "bindings": [
           {
-            "revision_id": "503ca7fb8bd5499189e818441cc59419",
+            "revision_id": "e82679460dc74429af5ba3f62c384128",
             "stage": "development",
             "binding_status": "mismatch",
+            "adapter": "regenbench-metrics/1",
+            "evidence_kind": null,
             "receipt_sha256": "7cd440e0ff4c66975966712015c974a6d866e574fba0859506a404f158391f7c"
           },
           {
-            "revision_id": "876cae1500034329aa32238572bac524",
+            "revision_id": "6b018308d06c4bda907a950300820266",
             "stage": "final_test",
             "binding_status": "mismatch",
+            "adapter": "regenbench-metrics/1",
+            "evidence_kind": null,
             "receipt_sha256": "7cd440e0ff4c66975966712015c974a6d866e574fba0859506a404f158391f7c"
           }
         ]
@@ -117,7 +124,7 @@
   "part_b_synthetic_clean_path": {
     "label": "SYNTHETIC FIXTURE - made-up groups and receipt; demonstrates the procedure, not a result",
     "freeze": {
-      "freeze_revision_id": "86700d1e29ba4d3189c4abb69ce674b0",
+      "freeze_revision_id": "28c7e3bb30e8474f8eaaf9010a61240c",
       "freeze_status": "confirmatory",
       "confirmatory_blockers": [],
       "split_sha256": "ca847537ab08618ecb56094a0101b256aa580cdd8a2ff3ffd7bc2fa3bcacd6a5",
@@ -128,9 +135,11 @@
       "ledger_events": 2,
       "bindings": [
         {
-          "revision_id": "e379da274e8b428380dffd74e1fa2169",
+          "revision_id": "c6bfd9c0e065479da90916d8f71a7d08",
           "stage": "final_test",
           "binding_status": "bound_prospective",
+          "adapter": "evaluation-receipt/1",
+          "evidence_kind": null,
           "receipt_sha256": "9ecb24ff3e0997e894ab51e71e63a775b267a8de68a9deb039c36a5a00e0f64e"
         }
       ]
@@ -146,36 +155,39 @@
       "result_postdates_freeze": "pass"
     }
   },
+  "rerun_spec_revision_id": "144b972461a444009f853ca82a8a9b61",
   "dossier_verification": {
     "bytes_verified": true,
     "verified": true,
-    "ancestry_resolved": "no_linked_sources_declared",
+    "ancestry_resolved": "resolved",
     "scientific_lineage": "resolved",
     "scientific_review": "not_established_by_this_tool",
     "reproduction": "not_attempted",
     "lineage_freezes": [
       {
-        "revision_id": "86700d1e29ba4d3189c4abb69ce674b0",
+        "revision_id": "28c7e3bb30e8474f8eaaf9010a61240c",
         "pins_resolve": true,
         "claim_status": "single_final_evaluation_recorded",
         "claim_status_matches_export": true,
         "ledger_chain_valid": true
       },
       {
-        "revision_id": "00e149ee0f8d41c38d2f4fc887147a8a",
+        "revision_id": "93c7e3ea1fe443ba8a4441bba26aba76",
         "pins_resolve": true,
         "claim_status": "holdout_compromised",
         "claim_status_matches_export": true,
         "ledger_chain_valid": true
       },
       {
-        "revision_id": "a07245b841864741a377bf8c1ca69ca1",
+        "revision_id": "91e57ad649174e41b51c2f028253e620",
         "pins_resolve": true,
         "claim_status": "retrospective_not_confirmatory",
         "claim_status_matches_export": true,
         "ledger_chain_valid": true
       }
-    ]
+    ],
+    "rerun_specs_status": "declared",
+    "rerun_specs_count": 1
   },
-  "dossier_members": 6
+  "dossier_members": 7
 }
