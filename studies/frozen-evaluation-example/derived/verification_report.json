@@ -1,21 +1,23 @@
 {
   "ancestry": {
-    "declared": 0,
+    "declared": 1,
     "mismatched": [],
     "missing": [],
-    "resolved": []
+    "resolved": [
+      "rerun/144b972461a444009f853ca82a8a9b61/receipt/nist_ipsc_regression_metrics.json"
+    ]
   },
-  "ancestry_resolved": "no_linked_sources_declared",
+  "ancestry_resolved": "resolved",
   "archive": "dossier.zip",
   "bytes_verified": true,
   "errors": [],
   "files": {
     "dossier.json": {
-      "bytes": 65584,
+      "bytes": 68485,
       "bytes_match": true,
       "hash_match": true,
       "present": true,
-      "sha256": "ef1a419731c27d3b10ed8ca30df696c59a51f6130d0df60e2af4fa53d69f35bf"
+      "sha256": "8208d7552f85c0b74dfbfd15a7be45310760265b1a60f96d934e663cd49e5996"
     },
     "public_draft.md": {
       "bytes": 2070,
@@ -25,39 +27,48 @@
       "sha256": "4a6a055d894a1569dbb928058096f7da3e4ae0df9db588567f1e84271666c87f"
     },
     "reproduction-plan.json": {
-      "bytes": 2035,
+      "bytes": 3455,
       "bytes_match": true,
       "hash_match": true,
       "present": true,
-      "sha256": "2465e665fb70fb5f706643426ff42a723d915a95a7b9c6752aa99a5fadcec87b"
+      "sha256": "d42be861063ade6ca95d4c56b9ca05039c57e00ed86751ab86c911c1471b5e05"
+    },
+    "rerun/144b972461a444009f853ca82a8a9b61/receipt/nist_ipsc_regression_metrics.json": {
+      "bytes": 7035,
+      "bytes_match": true,
+      "hash_match": true,
+      "present": true,
+      "sha256": "7cd440e0ff4c66975966712015c974a6d866e574fba0859506a404f158391f7c"
     },
     "research_dossier.md": {
-      "bytes": 7199,
+      "bytes": 7358,
       "bytes_match": true,
       "hash_match": true,
       "present": true,
-      "sha256": "cebf2624f3b0cdc5c82839bc59d7341aa8f0f245216fb364ed2545a7511fd571"
+      "sha256": "99771f95652a3c9890791db9156588f8de18bf7ed26e799449002a7dd667fa4c"
     },
     "research_records.json": {
-      "bytes": 51603,
+      "bytes": 54063,
       "bytes_match": true,
       "hash_match": true,
       "present": true,
-      "sha256": "778a9312d4b500019ed9b0532edaffb93699ec171fae48b9f9f0375d34120d83"
+      "sha256": "6a1f5500c35cd750348cc3f43808162c0b08f7108e33cb8b9d424bde1d9eab6c"
     }
   },
   "inventory": {
-    "indexed_files": 5,
-    "members": 6,
+    "complete_at_export": true,
+    "excluded_at_export": [],
+    "indexed_files": 6,
+    "members": 7,
     "notes_included": false,
     "run_outputs_mismatched_at_export": [],
     "run_outputs_not_in_run_manifest": [],
-    "uncompressed_bytes": 128491,
+    "uncompressed_bytes": 142466,
     "undeclared_members": []
   },
   "limits": [
     "Matching hashes establish archive integrity only. They do not establish that an analysis was correct, that an annotation was accepted, or that a biological claim is supported.",
-    "Ancestry resolution compares archived bytes with the manifests and receipts carried inside the same archive. It cannot authenticate the original acquisition.",
+    "Ancestry resolution compares archived bytes with the manifests and receipts carried inside the same archive. Desk-fetch receipts attest retained redacted, reserialized snapshots, not original wire bytes, source quality or scientific validity; they cannot authenticate the original acquisition.",
     "This command never reruns an analysis. A rerun additionally needs the declared revision, dependencies and any input the archive does not contain."
   ],
   "lineage": {
@@ -67,30 +78,32 @@
         "claim_status_matches_export": true,
         "ledger_chain_valid": true,
         "pins_resolve": true,
-        "revision_id": "86700d1e29ba4d3189c4abb69ce674b0"
+        "revision_id": "28c7e3bb30e8474f8eaaf9010a61240c"
       },
       {
         "claim_status": "holdout_compromised",
         "claim_status_matches_export": true,
         "ledger_chain_valid": true,
         "pins_resolve": true,
-        "revision_id": "00e149ee0f8d41c38d2f4fc887147a8a"
+        "revision_id": "93c7e3ea1fe443ba8a4441bba26aba76"
       },
       {
         "claim_status": "retrospective_not_confirmatory",
         "claim_status_matches_export": true,
         "ledger_chain_valid": true,
         "pins_resolve": true,
-        "revision_id": "a07245b841864741a377bf8c1ca69ca1"
+        "revision_id": "91e57ad649174e41b51c2f028253e620"
       }
     ],
-    "n_records": 15,
+    "n_records": 16,
     "problems": [],
     "status": "resolved"
   },
   "reproduction": "not_attempted",
+  "reproduction_report": null,
   "reproduction_requirements": {
     "commands": {
+      "rerun_dossier": "python tools/rerun_check.py --dossier <archive.zip> --producer-root <dir> --out <new report.json>",
       "rerun_note": "Search and analysis runs are reproduced in the repository that owns each method, using the submission snapshot archived under runs/<run-id>/submission.json.",
       "validate_linked_experiment": "python tools/validate_experiment_manifest.py <experiment.json>",
       "verify_archive": "python tools/verify_dossier.py <archive.zip> --strict"
@@ -105,15 +118,58 @@
       ],
       "verification": [
         "python>=3.10 standard library only",
-        "tools/verify_dossier.py with tools/frozen_evaluation.py beside it for research-lineage checks"
+        "tools/verify_dossier.py with tools/frozen_evaluation.py beside it for research-lineage checks and tools/rerun_check.py beside it for declared rerun-spec validation"
       ]
     },
     "plan_present": true,
+    "rerun_specs": {
+      "count": 1,
+      "status": "declared"
+    },
     "workbench_revision": {
       "detail": "clean working tree at export time",
-      "revision": "455ecb685c8944fea8c7f73063ef1dc70092fc95",
+      "revision": "e4d240f83037dcc2f13d942b05017c7a377432d9",
       "uncommitted_changes": false
     }
+  },
+  "rerun_specs": {
+    "count": 1,
+    "issues": [],
+    "problems": [],
+    "specs": [
+      {
+        "arguments": {
+          "group_by": "source_well",
+          "seed": 0,
+          "target": "reference_nuclear_fraction"
+        },
+        "entry_point": "regenbench-regress/1",
+        "index": 0,
+        "input": {
+          "in_archive": false,
+          "path": "examples/nist_ipsc/data/features.csv",
+          "resolved": null,
+          "sha256": "e055bf31bc6d08594b9010625a779d027821c2333cb369e7247c011c81158645"
+        },
+        "producer": {
+          "commit": "b0087c78ac3474aecdb6e5cc276d6ba79921df5d",
+          "repository": "regen-benchmark-kit"
+        },
+        "receipt": {
+          "in_archive": true,
+          "path": "rerun/144b972461a444009f853ca82a8a9b61/receipt/nist_ipsc_regression_metrics.json",
+          "resolved": true,
+          "sha256": "7cd440e0ff4c66975966712015c974a6d866e574fba0859506a404f158391f7c"
+        }
+      }
+    ],
+    "status": "declared"
+  },
+  "run_source_lineage": {
+    "availability": "unavailable",
+    "problems": [],
+    "runs": [],
+    "status": "not_declared"
   },
   "schema_version": 1,
   "scientific_lineage": "resolved",

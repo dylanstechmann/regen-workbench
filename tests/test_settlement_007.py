@@ -321,6 +321,38 @@ class Settlement007Tests(unittest.TestCase):
                 any(expected_substr in e for e in errs), (expected_substr, errs)
             )
 
+    def test_snapshot_missing_catalog_models_raises_contract_error(self) -> None:
+        for payload in ({"catalog": {}}, {"catalog": {"models": []}}):
+            with self.subTest(payload=payload):
+                snap_raw = json.dumps(payload).encode("utf-8")
+                snap_path = self.tmp.joinpath(*s007.PINNED_VC_SNAPSHOT_PARTS)
+                snap_path.parent.mkdir(parents=True, exist_ok=True)
+                snap_path.write_bytes(snap_raw)
+                fake_doc = {
+                    "models": [
+                        {
+                            "id": "m1",
+                            "category": "virtual_cell_foundation_model",
+                        }
+                    ]
+                }
+                with (
+                    patch.object(s007, "PINNED_VC_SNAPSHOT_BYTES", len(snap_raw)),
+                    patch.object(
+                        s007,
+                        "PINNED_VC_SNAPSHOT_SHA256",
+                        hashlib.sha256(snap_raw).hexdigest(),
+                    ),
+                    patch.object(s007.fmodels, "load_catalog", return_value=fake_doc),
+                ):
+                    with self.assertRaises(ops.ContractError) as ctx:
+                        s007.summarize_foundation_models(repo_root=self.tmp)
+                self.assertIn(
+                    "studies/virtual-cell-tool-ecosystem-2026-12-02/"
+                    "catalog_snapshot.json missing embedded catalog.models",
+                    str(ctx.exception),
+                )
+
     def test_cli_check_contract_validate_and_symlink_refusal(self) -> None:
         stdout, stderr = io.StringIO(), io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):

@@ -3,12 +3,15 @@ from __future__ import annotations
 
 from contextlib import redirect_stderr, redirect_stdout
 import copy
+import hashlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -328,6 +331,38 @@ class Settlement006Tests(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("symlink", stderr.getvalue())
         self.assertEqual(target.read_text(encoding="utf-8"), "{}")
+
+    def test_snapshot_missing_catalog_models_raises_contract_error(self) -> None:
+        for payload in ({"catalog": {}}, {"catalog": {"models": []}}):
+            with self.subTest(payload=payload):
+                snap_raw = json.dumps(payload).encode("utf-8")
+                snap_path = self.tmp.joinpath(*s006.PINNED_VC_SNAPSHOT_PARTS)
+                snap_path.parent.mkdir(parents=True, exist_ok=True)
+                snap_path.write_bytes(snap_raw)
+                fake_doc = {
+                    "models": [
+                        {
+                            "id": "m1",
+                            "category": "virtual_cell_foundation_model",
+                        }
+                    ]
+                }
+                with (
+                    patch.object(s006, "PINNED_VC_SNAPSHOT_BYTES", len(snap_raw)),
+                    patch.object(
+                        s006,
+                        "PINNED_VC_SNAPSHOT_SHA256",
+                        hashlib.sha256(snap_raw).hexdigest(),
+                    ),
+                    patch.object(s006.fmodels, "load_catalog", return_value=fake_doc),
+                ):
+                    with self.assertRaises(ops.ContractError) as ctx:
+                        s006.summarize_foundation_models(repo_root=self.tmp)
+                self.assertIn(
+                    "studies/virtual-cell-tool-ecosystem-2026-12-02/"
+                    "catalog_snapshot.json missing embedded catalog.models",
+                    str(ctx.exception),
+                )
 
     def test_no_host_workspace_paths_in_phase2_1_files(self) -> None:
         forbidden = "/" + "workspace" + "/"

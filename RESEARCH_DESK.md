@@ -305,7 +305,31 @@ input hash, comparison metric, per-condition values, missingness and deltas.
   it does not certify eligibility. Plans require alternatives, a primary
   outcome, comparator, independent unit, baseline, split, uncertainty,
   confounding, falsification and ambiguity rules. Plans remain drafts and do not
-  run analyses. Hashes on Study design dataset-card drafts remain user-supplied
+  run analyses. Immutable `rerun_spec` records are content-hashed revisions with
+  exactly this JSON content:
+
+  ```json
+  {
+    "schema_version": 1,
+    "entry_point": "regenbench-regress/1",
+    "producer": {"repository": "regen-benchmark-kit", "commit": "<40 lowercase hex>"},
+    "input": {"path": "examples/nist_ipsc/data/features.csv", "sha256": "<64 lowercase hex>"},
+    "receipt": {"path": "studies/frozen-evaluation-example/inputs/nist_ipsc_regression_metrics.json", "sha256": "<64 lowercase hex>"},
+    "arguments": {"group_by": "source_well", "target": "reference_nuclear_fraction", "seed": 0}
+  }
+  ```
+
+  The producer repository is a bare repository name (letters, digits, `.`, `_`,
+  `-`; no slash or absolute path), the commit is 40 lowercase hex, and each
+  input/receipt path is a relative POSIX path of 1-300 characters from
+  `[A-Za-z0-9._/-]` with no empty, `.` or `..` segments and no trailing slash.
+  `arguments.group_by` is 1-4 comma-separated column names, `target` is one
+  column name, and `0 <= seed < 2^31` (integer, not boolean); column names match
+  `[A-Za-z_][A-Za-z0-9_]{0,63}` and each `sha256` is 64 lowercase hex. The Desk
+  stores any number of revisions but exports at most 16 current specs;
+  additional current specs are omitted with one `too_many_specs` issue. Rerun
+  specs are declared metadata only; the Desk never executes them. Hashes on
+  Study design dataset-card drafts remain user-supplied
   metadata; this view does not check them against external file bytes. The
   sibling observation-intake command has a separate optional local-byte check.
   Citations are stored but never fetched. Reviewer
@@ -414,6 +438,92 @@ absence remains explicit. These checks appear as run-source ancestry, separate f
 integrity, scientific lineage, scientific review and reproduction. A receipt
 attests the retained redacted, reserialized snapshot, not original wire bytes,
 source quality or scientific validity.
+
+Dossier exports always include `rerun_specs` and `rerun_spec_issues` (possibly
+empty) in `reproduction-plan.json`. Current `rerun_spec` revisions that fail
+their content hash, or malformed stored specs and bad revision IDs, become
+`rerun_spec_issues` (`invalid_spec` / `invalid_revision_id`) rather than being
+silently dropped; additional current specs beyond 16 are omitted with one
+`too_many_specs` issue. A workspace path is one whose first segment is `data/`,
+`studies/` or `projects/`; all other paths are producer-relative or external.
+Workspace paths under `data/research-desk/` are the private Desk store and are
+not archived (`private_desk_path`). For other workspace paths, export reads
+bytes bounded and without symlinks through `archive_collector`, verifies the
+declared SHA-256, and on a match archives the exact bytes at the canonical
+pinned path `rerun/<32-hex revision_id>/{input,receipt}/<basename>` with the
+archive-index flag `rerun_artifact: true` and a plan input entry, rewrites the
+planned path, and revalidates that the rewritten path fits the 300-character
+portable limit (`invalid_archive_path` issue if it does not). On a hash
+mismatch it emits `sha256_mismatch` and does not archive; on a refused read it
+emits the `SourceRefused` kind (for example `unreadable`, `symlink`,
+`too_large`, `not_regular_file`, `changed_during_read` or `unsafe_name`). A
+missing workspace file also becomes an issue. Each `rerun_spec_issues` entry is
+an object with exactly `revision_id`, `field`, `kind`, `detail` — non-empty
+strings up to 500 characters, with `field` in `{input, receipt, spec}` — and a
+plan holds at most 200 entries.
+
+`tools/verify_dossier.py` validates `rerun_specs` shape/portability (at most
+16) and `rerun_spec_issues` shape, and binds canonical pinned archive paths
+(`rerun/<32-hex>/{input,receipt}/<basename>`): missing or mismatched archived
+bytes are errors, archived paths are hash-checked against their declared
+SHA-256, and non-archive paths stay external/producer-relative — including a
+producer path that starts `rerun/` but is not the canonical pinned shape. It
+adds a top-level `rerun_specs` block (`status` one of `not_declared`,
+`declared`, `incomplete`, `invalid`, `not_checked`; `count`; per-spec entries
+with per-input/receipt binding `in_archive`/`resolved`; `issues`; `problems`)
+and mirrors the status/count in `reproduction_requirements.rerun_specs`.
+Invalid or non-empty `rerun_spec_issues` make `rerun_specs.status` `incomplete`
+with a warning, and a rerun report cannot match unless that status is
+`declared`. Validation and binding need `rerun_check.py` and
+`archive_collector.py` beside `verify_dossier.py`; without a compatible local
+`rerun_check.py`, the status is `not_checked` with a warning and reports cannot
+match. Lineage checks separately need `frozen_evaluation.py` beside the
+verifier.
+
+`tools/rerun_check.py --dossier <archive.zip> --producer-root <dir> --out <new report.json>`
+reads `rerun_specs` from the plan, requires a non-empty list (an
+older plan without the key reports no rerun specs) and accepts at most 16
+specs; it also needs `archive_collector.py` beside it. It requires a real local
+git checkout at `<producer-root>/<producer.repository>` containing the pinned
+commit and its dependencies; `--producer-root` is the parent directory holding
+one checkout per producer repository and defaults to the current directory, and
+the repository directory must be a non-symlink under that root. Even when input
+or receipt bytes are archived, producer source is extracted with `git archive`
+at the pinned commit to run code. Each declared path resolves from an exact
+archive member first (hash-checked) and otherwise from the extracted producer
+source (hash-checked); missing, unsafe, oversized or hash-mismatched bytes
+produce `could_not_run` with a reason. Producer source is extracted with Git
+line-ending conversion disabled (`-c core.autocrlf=false`) so declared SHA-256
+hashes refer to committed bytes. Only the allowlisted
+`regenbench-regress/1` entry point (`regenbench regress`) runs, through a fixed
+`python -I -B` child with a fixed environment and timeout; column and seed
+arguments are validated and no command is read from data. Statuses are
+`reproduced_exact`, `reproduced_within_tolerance`, `not_reproduced` and
+`could_not_run`; a dossier report records `mode: dossier`, `archive_sha256`
+and `reruns` entries carrying `spec_index`. The aggregate status is
+`reproduced_exact` only if all are exact, `reproduced_within_tolerance` if all
+reproduced, `not_reproduced` if any ran and differed, and `could_not_run`
+otherwise. The archive must be a safe ZIP (no unsafe names, symlinks,
+duplicates, unsupported compression, or over-limit members/total).
+
+`tools/verify_dossier.py <archive> --strict [--rerun-report PATH]` binds an
+optional rerun report. `reproduction` defaults to `not_attempted`; no rerun
+happens automatically in either the Desk or the verifier. A supplied report
+must be a regular non-symlink file of at most 4 MiB containing strict JSON and
+may be a single-spec report or a dossier-shaped report (`reruns` list or
+`mode: dossier`); dossier-shaped reports must carry an `archive_sha256`
+matching the verified archive. Each entry matches a declared spec by
+`entry_point`, exact `arguments`, `producer.commit`, producer repository
+basename, `input_sha256` and `receipt_sha256` (and `spec_index` when present);
+every declared spec must be covered exactly once and `rerun_specs.status` must
+be `declared`. A matched report's status is surfaced in top-level `reproduction`
+and a `reproduction_report` block (`status`, `report_sha256`, `reported_status`,
+`matched_spec_indexes`, `reruns`, `problems`); an unmatched or invalid report
+warns and leaves `reproduction: not_attempted`. A bound report is
+self-reported, unauthenticated JSON: matching fields do not prove
+`rerun_check.py` actually ran, and reproduction remains separate from
+`bytes_verified`, ancestry, `scientific_lineage` and `scientific_review` — it
+is never scientific review.
 
 Manually entered notes
 are excluded by default; an explicit option includes them. It does not publish

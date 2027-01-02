@@ -15,8 +15,13 @@ clean environment. It answers four separate questions and never merges them:
 * ``scientific_review`` — always ``not_established_by_this_tool``. A hash match
   is not a reviewed result.
 
-Verification is not reproduction. ``reproduction`` reports ``not_attempted``;
-the reproduction plan records what a rerun would additionally require.
+Verification never reruns an analysis. It validates and surfaces any rerun specs the
+reproduction plan declares, and can bind a supplied ``rerun_check.py`` report as a separate
+reproduction status; that bound status is still not scientific review. Without a bound report,
+``reproduction`` reports ``not_attempted``. Rerun-spec validation and report binding need
+``rerun_check.py`` plus its sibling ``archive_collector.py`` beside this verifier; if a
+compatible ``rerun_check.py`` (one exposing ``validate_record_spec``) is not loaded, the
+rerun-spec status is ``not_checked``.
 """
 from __future__ import annotations
 
@@ -25,6 +30,7 @@ import hashlib
 import importlib
 import importlib.util
 import json
+import math
 import re
 import sys
 import zipfile
@@ -60,14 +66,23 @@ def _sibling_module(name: str):
 
 # The lineage checks live beside this file; the verifier still runs without them.
 _fe = _sibling_module("frozen_evaluation")
+_rc = _sibling_module("rerun_check")
+if _rc is not None and not callable(getattr(_rc, "validate_record_spec", None)):
+    _rc = None
 
 MAX_MEMBER_BYTES = 20_000_000
 MAX_TOTAL_BYTES = 100_000_000
 MAX_MEMBERS = 20_000
+MAX_RERUN_SPECS = 16
+MAX_RERUN_SPEC_ISSUES = 200
+MAX_RERUN_SPEC_ISSUE_CHARS = 500
+MAX_RERUN_REPORT_BYTES = 4_000_000
+RERUN_STATUSES = ("reproduced_exact", "reproduced_within_tolerance", "not_reproduced", "could_not_run")
 REQUIRED_DOCUMENTS = ("archive-index.json", "dossier.json", "research_records.json", "research_dossier.md")
 STATUS_NOT_REVIEWED = "not_established_by_this_tool"
 DESK_FETCH_RECEIPT_NAME = re.compile(r"[0-9]{19}_desk-fetch\.json")
 DESK_SNAPSHOT_PROVIDER = re.compile(r"[a-z][a-z0-9-]{0,63}")
+RERUN_PINNED_PATH = re.compile(r"rerun/[0-9a-f]{32}/(?:input|receipt)/[^/]+")
 
 
 class DossierVerificationError(ValueError):
@@ -136,12 +151,62 @@ def _structure_errors(index: dict, dossier: dict, plan: dict | None) -> list[str
     elif not all(isinstance(dossier["linked_research"].get(key), list) for key in ("experiments", "model_bundles")):
         errors.append("dossier.json linked_research needs experiments and model_bundles lists")
     if plan is not None:
-        if plan.get("schema_version") != 1:
+        schema_version = plan.get("schema_version")
+        if isinstance(schema_version, bool) or schema_version != 1:
             errors.append("reproduction-plan.json schema_version must be 1")
         for field in ("workbench_revision", "python_version", "declared_dependencies", "commands",
                       "inputs", "expected_outputs", "limits"):
             if field not in plan:
                 errors.append(f"reproduction-plan.json is missing {field}")
+        if "rerun_specs" in plan:
+            rerun_specs = plan["rerun_specs"]
+            if not isinstance(rerun_specs, list):
+                errors.append("reproduction-plan.json rerun_specs must be a list")
+            else:
+                if len(rerun_specs) > MAX_RERUN_SPECS:
+                    errors.append(
+                        f"reproduction-plan.json has more than {MAX_RERUN_SPECS} rerun specs"
+                    )
+                if _rc is not None:
+                    for position, spec in enumerate(rerun_specs[:MAX_RERUN_SPECS]):
+                        try:
+                            _rc.validate_record_spec(spec)
+                        except _rc.RerunError as exc:
+                            errors.append(
+                                f"reproduction-plan.json rerun_specs[{position}] is invalid: {exc}"
+                            )
+        if "rerun_spec_issues" in plan:
+            issues = plan["rerun_spec_issues"]
+            if not isinstance(issues, list):
+                errors.append("reproduction-plan.json rerun_spec_issues must be a list")
+            elif len(issues) > MAX_RERUN_SPEC_ISSUES:
+                errors.append(
+                    f"reproduction-plan.json rerun_spec_issues has more than {MAX_RERUN_SPEC_ISSUES} entries"
+                )
+            else:
+                for position, issue in enumerate(issues):
+                    if (not isinstance(issue, dict)
+                            or set(issue) != {"revision_id", "field", "kind", "detail"}):
+                        errors.append(
+                            f"reproduction-plan.json rerun_spec_issues[{position}] must be an object with "
+                            "exactly revision_id, field, kind, detail"
+                        )
+                        continue
+                    if not all(
+                        isinstance(issue[key], str) and issue[key]
+                        and len(issue[key]) <= MAX_RERUN_SPEC_ISSUE_CHARS
+                        for key in ("revision_id", "field", "kind", "detail")
+                    ):
+                        errors.append(
+                            f"reproduction-plan.json rerun_spec_issues[{position}] fields must be "
+                            f"non-empty strings up to {MAX_RERUN_SPEC_ISSUE_CHARS} characters"
+                        )
+                        continue
+                    if issue["field"] not in {"input", "receipt", "spec"}:
+                        errors.append(
+                            f"reproduction-plan.json rerun_spec_issues[{position}] field must be "
+                            "input, receipt or spec"
+                        )
     return errors
 
 
@@ -188,6 +253,26 @@ def _read_bounded_member(
     return b"".join(chunks)
 
 
+def _finite_json_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite JSON number {token}")
+    return value
+
+
+def _ensure_finite_json_numbers(value) -> None:
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, float):
+            if not math.isfinite(item):
+                raise ValueError("rerun report contains a non-finite number")
+        elif isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+
+
 def _read_json(
     archive: zipfile.ZipFile,
     members: dict[str, zipfile.ZipInfo],
@@ -207,12 +292,14 @@ def _read_json(
             blob = _read_bounded_member(archive, info, remaining_budget[0])
             remaining_budget[0] -= len(blob)
             cached_blobs[name] = blob
-        return json.loads(blob.decode("utf-8"))
+        return json.loads(blob.decode("utf-8"), parse_float=_finite_json_float)
     except DossierVerificationError as exc:
         if "uncompressed total byte budget" in str(exc):
             raise
         errors.append(str(exc))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except RecursionError:
+        errors.append(f"{name} is not readable JSON: nested too deeply")
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         errors.append(f"{name} is not readable JSON: {exc}")
     return None
 
@@ -421,8 +508,9 @@ def _run_source_lineage(dossier: dict, results: dict[str, dict]) -> dict:
             if snapshot.get("archived_receipt_sha256") != receipt_digest:
                 fail("declared archived receipt digest does not match recomputed archived bytes")
             try:
-                receipt = json.loads(archive_bytes_for_lineage(receipt_result).decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError, KeyError):
+                receipt = json.loads(archive_bytes_for_lineage(receipt_result).decode("utf-8"),
+                                     parse_float=_finite_json_float)
+            except (UnicodeDecodeError, json.JSONDecodeError, KeyError, RecursionError, ValueError):
                 fail("archived desk-fetch receipt is not readable UTF-8 JSON")
                 continue
             if not isinstance(receipt, dict) or receipt.get("action") != "desk-fetch":
@@ -490,7 +578,7 @@ def _lineage(
             blob = _read_bounded_member(archive, members["research_records.json"], budget[0])
             budget[0] -= len(blob)
             cache["research_records.json"] = blob
-        payload = json.loads(blob.decode("utf-8"))
+        payload = json.loads(blob.decode("utf-8"), parse_float=_finite_json_float)
         records = payload["records"]
         if not isinstance(records, list) or not all(isinstance(item, dict) for item in records):
             raise ValueError("records must be a list of objects")
@@ -499,6 +587,9 @@ def _lineage(
             raise
         return {"status": "unresolved", "n_records": 0, "freezes": [],
                 "problems": [f"research_records.json is not readable: {exc}"]}
+    except RecursionError:
+        return {"status": "unresolved", "n_records": 0, "freezes": [],
+                "problems": ["research_records.json is not readable: nested too deeply"]}
     except (KeyError, ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         return {"status": "unresolved", "n_records": 0, "freezes": [],
                 "problems": [f"research_records.json is not readable: {exc}"]}
@@ -570,7 +661,392 @@ def _lineage(
     return {"status": status, "n_records": len(local), "freezes": freezes, "problems": problems}
 
 
-def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
+def _rerun_specs_report(plan: dict | None, members: dict, results: dict[str, dict]) -> dict:
+    """Validate the plan's portable rerun specs and bind any archived input or receipt bytes."""
+    block = {"status": "not_declared", "count": 0, "specs": [], "problems": [], "issues": []}
+    if not isinstance(plan, dict):
+        return block
+    raw_issues = plan.get("rerun_spec_issues")
+    if isinstance(raw_issues, list):
+        block["issues"] = list(raw_issues)
+    if "rerun_specs" not in plan:
+        if block["issues"]:
+            block["status"] = "incomplete"
+        return block
+    declared = plan.get("rerun_specs")
+    if not isinstance(declared, list):
+        block["status"] = "invalid"
+        return block
+    block["count"] = len(declared)
+    if not declared:
+        if block["issues"]:
+            block["status"] = "incomplete"
+        return block
+    if _rc is None:
+        block["status"] = "not_checked"
+        block["detail"] = (
+            "a compatible rerun_check.py (with validate_record_spec) was not found next to the "
+            "verifier (or could not be loaded), so declared rerun specs were not validated."
+        )
+        return block
+
+    specs = []
+    problems = []
+    invalid = False
+    for position, raw_spec in enumerate(declared[:MAX_RERUN_SPECS]):
+        try:
+            spec = _rc.validate_record_spec(raw_spec)
+        except _rc.RerunError as exc:
+            invalid = True
+            specs.append({"index": position, "error": str(exc)})
+            continue
+        summary = {
+            "index": position,
+            "entry_point": spec["entry_point"],
+            "producer": dict(spec["producer"]),
+            "arguments": dict(spec["arguments"]),
+            "input": None,
+            "receipt": None,
+        }
+        for field in ("input", "receipt"):
+            item = spec[field]
+            path = item["path"]
+            digest = item["sha256"]
+            binding = {"path": path, "sha256": digest, "in_archive": False, "resolved": None}
+            if path in members:
+                binding["in_archive"] = True
+                result = results.get(path)
+                if result is None or not result.get("present"):
+                    binding["resolved"] = False
+                    problems.append(
+                        f"rerun spec {position} {field} names archive member {path}, "
+                        "which is not listed in the inventory"
+                    )
+                elif not result.get("hash_match") or result.get("sha256") != digest:
+                    binding["resolved"] = False
+                    problems.append(
+                        f"rerun spec {position} {field} does not match the archived bytes at {path}"
+                    )
+                else:
+                    binding["resolved"] = True
+            elif RERUN_PINNED_PATH.fullmatch(path):
+                binding["resolved"] = False
+                problems.append(
+                    f"rerun spec {position} {field} declares pinned archive path {path}, "
+                    "which is missing from the archive"
+                )
+            summary[field] = binding
+        specs.append(summary)
+    block["specs"] = specs
+    block["problems"] = problems
+    if invalid:
+        block["status"] = "invalid"
+    elif problems:
+        block["status"] = "incomplete"
+    elif specs:
+        block["status"] = "incomplete" if block["issues"] else "declared"
+    return block
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _read_rerun_report_file(path: Path) -> bytes:
+    if path.is_symlink():
+        raise DossierVerificationError(f"rerun report must be a regular non-symlink file: {path}")
+    if not path.exists():
+        raise DossierVerificationError(f"rerun report does not exist: {path}")
+    if not path.is_file():
+        raise DossierVerificationError(f"rerun report is not a regular file: {path}")
+    try:
+        size = path.stat().st_size
+    except OSError as exc:
+        raise DossierVerificationError(f"rerun report could not be inspected: {exc}") from exc
+    if size > MAX_RERUN_REPORT_BYTES:
+        raise DossierVerificationError(
+            f"rerun report is larger than the {MAX_RERUN_REPORT_BYTES} byte limit: {size}"
+        )
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise DossierVerificationError(f"rerun report could not be read: {exc}") from exc
+    if len(raw) > MAX_RERUN_REPORT_BYTES:
+        raise DossierVerificationError(
+            f"rerun report is larger than the {MAX_RERUN_REPORT_BYTES} byte limit: {len(raw)}"
+        )
+    return raw
+
+
+def _parse_rerun_report_json(raw: bytes):
+    if _rc is not None and hasattr(_rc, "_strict_json"):
+        rerun_error = getattr(_rc, "RerunError", ValueError)
+        try:
+            payload = _rc._strict_json(raw, "rerun report")
+            _ensure_finite_json_numbers(payload)
+            return payload
+        except RecursionError as exc:
+            raise ValueError("rerun report is not readable JSON: nested too deeply") from exc
+        except (rerun_error, ValueError) as exc:
+            raise ValueError(str(exc)) from exc
+
+    def reject(constant):
+        raise ValueError(f"rerun report contains the non-JSON constant {constant}")
+
+    def unique(pairs):
+        keys = [key for key, _ in pairs]
+        if len(keys) != len(set(keys)):
+            raise ValueError("rerun report has a repeated object key")
+        return dict(pairs)
+
+    try:
+        return json.loads(raw.decode("utf-8"), parse_constant=reject,
+                          parse_float=_finite_json_float, object_pairs_hook=unique)
+    except RecursionError as exc:
+        raise ValueError("rerun report is not readable JSON: nested too deeply") from exc
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise ValueError(f"rerun report is not readable JSON: {exc}") from exc
+
+
+def _truncate_rerun_reason(reason) -> str | None:
+    if not isinstance(reason, str):
+        return None
+    return reason[:500]
+
+
+def _aggregate_rerun_statuses(statuses: list[str]) -> str:
+    if statuses and all(status == "reproduced_exact" for status in statuses):
+        return "reproduced_exact"
+    if statuses and all(status.startswith("reproduced") for status in statuses):
+        return "reproduced_within_tolerance"
+    if any(status == "not_reproduced" for status in statuses):
+        return "not_reproduced"
+    return "could_not_run"
+
+
+def _json_values_equal(left, right) -> bool:
+    try:
+        return (json.dumps(left, sort_keys=True, separators=(",", ":"), allow_nan=False)
+                == json.dumps(right, sort_keys=True, separators=(",", ":"), allow_nan=False))
+    except (TypeError, ValueError):
+        return False
+
+
+def _entry_matches_rerun_spec(entry: dict, spec: dict) -> bool:
+    if entry.get("entry_point") != spec.get("entry_point"):
+        return False
+    if not _json_values_equal(entry.get("arguments"), spec.get("arguments")):
+        return False
+    input_spec = spec.get("input")
+    receipt_spec = spec.get("receipt")
+    producer_spec = spec.get("producer")
+    if not all(isinstance(value, dict) for value in (input_spec, receipt_spec, producer_spec)):
+        return False
+    if entry.get("input_sha256") != input_spec.get("sha256"):
+        return False
+    if entry.get("receipt_sha256") != receipt_spec.get("sha256"):
+        return False
+    producer = entry.get("producer")
+    if not isinstance(producer, dict):
+        return False
+    if producer.get("commit") != producer_spec.get("commit"):
+        return False
+    repository = producer.get("repository")
+    if not isinstance(repository, str):
+        return False
+    expected_repository = producer_spec.get("repository")
+    if not isinstance(expected_repository, str):
+        return False
+    basename = repository.replace("\\", "/").rsplit("/", 1)[-1]
+    if basename != expected_repository:
+        return False
+    if "spec_index" in entry:
+        spec_index = entry.get("spec_index")
+        if isinstance(spec_index, bool) or not isinstance(spec_index, int):
+            return False
+        if spec_index != spec.get("index"):
+            return False
+    return True
+
+
+def _empty_reproduction_report(status: str, *, report_sha256: str | None = None) -> dict:
+    return {
+        "status": status,
+        "report_sha256": report_sha256,
+        "reported_status": None,
+        "matched_spec_indexes": [],
+        "reruns": [],
+        "problems": [],
+    }
+
+
+def _reproduction_report_from_bytes(raw: bytes, archive_sha256: str | None,
+                                    rerun_specs: dict) -> dict:
+    report_sha256 = hashlib.sha256(raw).hexdigest()
+    block = _empty_reproduction_report("invalid", report_sha256=report_sha256)
+    try:
+        payload = _parse_rerun_report_json(raw)
+    except ValueError as exc:
+        block["problems"].append(str(exc))
+        return block
+    if not isinstance(payload, dict):
+        block["problems"].append("rerun report must be a JSON object")
+        return block
+    dossier_shaped = "reruns" in payload or payload.get("mode") == "dossier"
+    if dossier_shaped:
+        if not isinstance(payload.get("reruns"), list):
+            block["problems"].append("rerun report reruns must be a list")
+            return block
+        entries = payload["reruns"]
+    elif isinstance(payload.get("rerun"), dict):
+        entries = [payload]
+    else:
+        block["problems"].append(
+            "rerun report must be a single-spec report (with a rerun object) or a dossier report "
+            "(with a reruns list)"
+        )
+        return block
+
+    if dossier_shaped:
+        reported_archive_sha = payload.get("archive_sha256")
+        if (not isinstance(reported_archive_sha, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", reported_archive_sha)):
+            block["problems"].append(
+                "rerun report archive_sha256 must be a 64-character lowercase hex digest "
+                "for a dossier report"
+            )
+            return block
+        if archive_sha256 is None or reported_archive_sha != archive_sha256:
+            block["problems"].append(
+                "rerun report archive_sha256 does not match the verified archive file"
+            )
+            return block
+    elif "archive_sha256" in payload:
+        if archive_sha256 is None or payload.get("archive_sha256") != archive_sha256:
+            block["problems"].append(
+                "rerun report archive_sha256 does not match the verified archive file"
+            )
+            return block
+
+    statuses: list[str] = []
+    for position, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            block["problems"].append(f"rerun report entry {position} must be an object")
+            return block
+        rerun = entry.get("rerun")
+        if not isinstance(rerun, dict):
+            block["problems"].append(f"rerun report entry {position} needs a rerun object")
+            return block
+        status = rerun.get("status")
+        if not isinstance(status, str) or status not in RERUN_STATUSES:
+            block["problems"].append(
+                f"rerun report entry {position} has an invalid rerun.status: {status!r}"
+            )
+            return block
+        statuses.append(status)
+
+    if statuses:
+        reported_status = _aggregate_rerun_statuses(statuses)
+    else:
+        top_level = payload.get("rerun")
+        top_status = top_level.get("status") if isinstance(top_level, dict) else None
+        reported_status = (top_status if isinstance(top_status, str) and top_status in RERUN_STATUSES
+                           else None)
+
+    spec_status = rerun_specs.get("status")
+    declared_count = rerun_specs.get("count")
+    if spec_status != "declared":
+        if spec_status == "not_checked":
+            block["problems"].append(
+                "rerun report cannot be matched: declared rerun specs were not checked because "
+                "a compatible rerun_check.py is unavailable"
+            )
+        elif spec_status == "not_declared" and not declared_count:
+            block["problems"].append(
+                "rerun report cannot be matched: the plan declares no rerun specs"
+            )
+        else:
+            block["problems"].append(
+                "rerun report cannot be matched: the plan's rerun specs are incomplete or invalid"
+            )
+        block["status"] = "unmatched"
+        return block
+    block["reported_status"] = reported_status
+
+    valid_specs = [
+        spec for spec in rerun_specs.get("specs", [])
+        if (isinstance(spec, dict) and "entry_point" in spec and "input" in spec
+            and "receipt" in spec and isinstance(spec.get("index"), int)
+            and not isinstance(spec.get("index"), bool))
+    ]
+    if not valid_specs or declared_count != len(valid_specs):
+        block["problems"].append(
+            "rerun report cannot be matched: the plan's rerun specs are incomplete or invalid"
+        )
+        block["status"] = "unmatched"
+        return block
+
+    specs_by_index = {spec["index"]: spec for spec in valid_specs}
+    used_specs: dict[int, int] = {}
+    problems: list[str] = []
+    for entry_position, entry in enumerate(entries):
+        candidates = sorted(
+            index for index, spec in specs_by_index.items()
+            if _entry_matches_rerun_spec(entry, spec)
+        )
+        if not candidates:
+            problems.append(
+                f"rerun report entry {entry_position} does not match any declared rerun spec"
+            )
+            continue
+        unused = [index for index in candidates if index not in used_specs]
+        if not unused:
+            problems.append(
+                f"rerun report entry {entry_position} duplicates coverage of rerun spec "
+                f"{candidates[0]}"
+            )
+            continue
+        used_specs[unused[0]] = entry_position
+
+    matched_spec_indexes = sorted(used_specs)
+    for spec_index in sorted(specs_by_index):
+        if spec_index not in used_specs:
+            problems.append(f"rerun report does not cover declared rerun spec {spec_index}")
+
+    reruns = []
+    for spec_index in matched_spec_indexes:
+        rerun = entries[used_specs[spec_index]]["rerun"]
+        reruns.append({
+            "spec_index": spec_index,
+            "status": rerun["status"],
+            "reason": _truncate_rerun_reason(rerun.get("reason")),
+        })
+    block["matched_spec_indexes"] = matched_spec_indexes
+    block["reruns"] = reruns
+    block["problems"] = problems
+    if problems:
+        block["status"] = "unmatched"
+    else:
+        block["status"] = "matched"
+        block["reported_status"] = _aggregate_rerun_statuses(statuses)
+    return block
+
+
+def _bind_reproduction_report(raw: bytes, archive_path: Path, rerun_specs: dict) -> dict:
+    try:
+        archive_sha256 = _file_sha256(archive_path)
+    except OSError as exc:
+        raise DossierVerificationError(
+            f"dossier archive could not be read to match the rerun report: {exc}"
+        ) from exc
+    return _reproduction_report_from_bytes(raw, archive_sha256, rerun_specs)
+
+
+def verify_dossier(archive_path: Path, *, strict: bool = False, rerun_report_path=None) -> dict:
     """Return a verification report for one exported dossier archive.
 
     ``strict`` additionally fails the report when the archive carries members the
@@ -584,6 +1060,10 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
         raise DossierVerificationError(
             f"dossier archive is larger than the {MAX_TOTAL_BYTES} byte limit: {path.stat().st_size}"
         )
+
+    rerun_report_raw = None
+    if rerun_report_path is not None:
+        rerun_report_raw = _read_rerun_report_file(Path(rerun_report_path))
 
     errors: list[str] = []
     warnings: list[str] = []
@@ -657,7 +1137,22 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
         if plan is None and "reproduction-plan.json" not in members:
             warnings.append("archive has no reproduction-plan.json; it was exported before plans were recorded")
         if index is None or dossier is None:
-            return _report(path, errors, warnings, {}, {}, None, None, None, strict)
+            rerun_specs = _rerun_specs_report(plan, members, {})
+            if rerun_specs["status"] == "not_checked":
+                warnings.append(rerun_specs["detail"])
+            if rerun_specs.get("issues"):
+                warnings.append(
+                    f"reproduction plan lists {len(rerun_specs['issues'])} rerun spec issue(s); "
+                    "see rerun_specs.issues"
+                )
+            errors.extend(rerun_specs["problems"])
+            reproduction_report = None
+            if rerun_report_raw is not None:
+                reproduction_report = _bind_reproduction_report(rerun_report_raw, path, rerun_specs)
+                if reproduction_report["status"] in {"unmatched", "invalid"}:
+                    warnings.extend(reproduction_report["problems"])
+            return _report(path, errors, warnings, {}, {}, None, None, None, strict,
+                           rerun_specs=rerun_specs, reproduction_report=reproduction_report)
         errors.extend(_structure_errors(index, dossier, plan))
 
         indexed: dict[str, dict] = {}
@@ -740,6 +1235,21 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
         for name in ancestry["mismatched"]:
             errors.append(f"declared source hash does not match the archived bytes: {name}")
 
+        rerun_specs = _rerun_specs_report(plan, members, results)
+        if rerun_specs["status"] == "not_checked":
+            warnings.append(rerun_specs["detail"])
+        if rerun_specs.get("issues"):
+            warnings.append(
+                f"reproduction plan lists {len(rerun_specs['issues'])} rerun spec issue(s); "
+                "see rerun_specs.issues"
+            )
+        errors.extend(rerun_specs["problems"])
+        reproduction_report = None
+        if rerun_report_raw is not None:
+            reproduction_report = _bind_reproduction_report(rerun_report_raw, path, rerun_specs)
+            if reproduction_report["status"] in {"unmatched", "invalid"}:
+                warnings.extend(reproduction_report["problems"])
+
         excluded_rows = [
             {key: row[key] for key in ("path", "kind", "reason")}
             for row in (index.get("excluded") if isinstance(index.get("excluded"), list) else [])
@@ -774,12 +1284,21 @@ def verify_dossier(archive_path: Path, *, strict: bool = False) -> dict:
         if not strict:
             warnings.extend(run_source_lineage["problems"])
         return _report(path, errors, warnings, results, inventory, ancestry, plan, lineage, strict,
-                       run_source_lineage)
+                       run_source_lineage, rerun_specs=rerun_specs,
+                       reproduction_report=reproduction_report)
 
 
 def _report(path: Path, errors: list[str], warnings: list[str], files: dict, inventory: dict,
             ancestry: dict | None, plan: dict | None, lineage: dict | None, strict: bool = False,
-            run_source_lineage: dict | None = None) -> dict:
+            run_source_lineage: dict | None = None, rerun_specs: dict | None = None,
+            reproduction_report: dict | None = None) -> dict:
+    if rerun_specs is None:
+        rerun_specs = {"status": "not_declared", "count": 0, "specs": [], "problems": [], "issues": []}
+    reproduction_report = reproduction_report or None
+    if reproduction_report is not None and reproduction_report.get("status") == "matched":
+        reproduction = reproduction_report.get("reported_status")
+    else:
+        reproduction = "not_attempted"
     if ancestry is None or (run_source_lineage or {}).get("status") == "unresolved":
         ancestry_status = "unresolved"
     elif ancestry["missing"] or ancestry["mismatched"]:
@@ -803,13 +1322,16 @@ def _report(path: Path, errors: list[str], warnings: list[str], files: dict, inv
         "scientific_lineage": (lineage or {"status": "not_checked"})["status"],
         "lineage": lineage,
         "scientific_review": STATUS_NOT_REVIEWED,
-        "reproduction": "not_attempted",
+        "reproduction": reproduction,
+        "reproduction_report": reproduction_report,
         "reproduction_requirements": {
             "plan_present": plan is not None,
             "workbench_revision": (plan or {}).get("workbench_revision"),
             "declared_dependencies": (plan or {}).get("declared_dependencies"),
             "commands": (plan or {}).get("commands"),
+            "rerun_specs": {"status": rerun_specs["status"], "count": rerun_specs["count"]},
         },
+        "rerun_specs": rerun_specs,
         "inventory": inventory,
         "ancestry": ancestry,
         "files": files,
@@ -834,10 +1356,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="fail on undeclared members and run outputs that did not match their manifest")
     parser.add_argument("--json", action="store_true", help="print the full report as JSON")
     parser.add_argument("--out", help="write the JSON report to this new file path")
+    parser.add_argument("--rerun-report", dest="rerun_report", metavar="PATH",
+                        help="bind a rerun_check.py report file to the plan's rerun specs")
     args = parser.parse_args(argv)
 
     try:
-        report = verify_dossier(Path(args.archive), strict=args.strict)
+        report = verify_dossier(Path(args.archive), strict=args.strict,
+                                rerun_report_path=args.rerun_report)
     except DossierVerificationError as exc:
         print(f"verify-dossier: {exc}", file=sys.stderr)
         return 2
@@ -859,6 +1384,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"sci. lineage     {report['scientific_lineage']}")
         print(f"scientific review {report['scientific_review']}")
         print(f"reproduction     {report['reproduction']}")
+        if report.get("reproduction_report"):
+            reproduction_report = report["reproduction_report"]
+            print(f"reproduction report  {reproduction_report['status']} "
+                  f"({reproduction_report.get('reported_status') or '-'})")
         inventory = report["inventory"]
         print(f"members          {inventory.get('members', 0)} ({inventory.get('indexed_files', 0)} inventoried)")
         for warning in report["warnings"]:

@@ -37,6 +37,7 @@ import regen
 import regen_foundation_models
 import regen_talkfold
 import regen_virtual_cells
+import rerun_check
 import research_progress
 from regen_cellxgene import CellxGeneError, public_get as cellxgene_public_get, search_collections
 from regen_compute import compound_screen, manifest, write_json
@@ -158,13 +159,16 @@ EVIDENCE_RECORD_FIELDS = ("source_type", "source_title", "source_url", "license"
                           "developmental_interval", "model_system", "comparator", "outcome", "measure",
                           "value", "unit", "independent_unit", "sample_size", "follow_up", "status",
                           "direction", "notes", "dataset_sha256")
-DESIGN_RECORD_TYPES = {"question", "dataset_card", "analysis_plan"}
+DESIGN_RECORD_TYPES = {"question", "dataset_card", "analysis_plan", "rerun_spec"}
 RESEARCH_RECORD_TYPES = DESIGN_RECORD_TYPES | set(fe.FROZEN_RECORD_TYPES)
 RESEARCH_ACCESS_STATES = {"public_open", "controlled", "request_required", "unavailable", "synthetic_example"}
 RESEARCH_HYPOTHESIS_ID = re.compile(r"[a-z0-9][a-z0-9_-]{1,63}")
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 DESK_FETCH_RECEIPT_NAME = re.compile(r"[0-9]{19}_desk-fetch\.json")
 DESK_SNAPSHOT_PROVIDER = re.compile(r"[a-z][a-z0-9-]{0,63}")
+MAX_RERUN_SPECS = rerun_check.MAX_PLAN_SPECS  # SECRETS-GUARD-IGNORE: constant alias, not a credential
+MAX_RERUN_SPEC_ISSUES = 200
+MAX_RERUN_SPEC_ISSUE_CHARS = 500
 
 
 def research_text(value, label, maximum=4000, *, empty=False):
@@ -333,6 +337,14 @@ def validate_research_content(record_type, content):
         research_choice(value["analysis_status"], {"exploratory", "proposed_confirmatory"},
                         "analysis status")
         return value
+
+    if record_type == "rerun_spec":
+        try:
+            rerun_check.validate_record_spec(content)
+        except rerun_check.RerunError as exc:
+            raise ValueError(f"Rerun spec is invalid: {exc}") from exc
+        return copy.deepcopy(content)
+
     raise ValueError("Unknown research record type")
 
 
@@ -551,14 +563,15 @@ def workbench_revision():
             if dirty else "clean working tree at export time"}
 
 
-def reproduction_plan(dossier, index):
+def reproduction_plan(dossier, index, *, rerun_specs=None, rerun_spec_issues=None):
     """Describe what rerunning this dossier's analyses would require.
 
     The plan is a machine-readable record for a reviewer, not an executable script.
     Verifying the archive and rerunning its analyses are separate statuses.
     """
     inputs = [{"archive_path": row["path"], "sha256": row["sha256"], "bytes": row["bytes"]}
-              for row in index if row.get("selected_research_artifact")]
+              for row in index
+              if row.get("selected_research_artifact") or row.get("rerun_artifact")]
     runs = [{"id": run.get("id"), "kind": run.get("kind"), "status": run.get("status"),
              "submission_snapshot_valid": bool(run.get("submission_sha256_valid"))}
             for run in dossier.get("runs", [])]
@@ -571,7 +584,7 @@ def reproduction_plan(dossier, index):
         "platform": sys.platform,
         "declared_dependencies": {
             "verification": ["python>=3.10 standard library only",
-                             "tools/verify_dossier.py with tools/frozen_evaluation.py beside it for research-lineage checks"],
+                             "tools/verify_dossier.py with tools/frozen_evaluation.py beside it for research-lineage checks and tools/rerun_check.py beside it for declared rerun-spec validation"],
             "rerun": ["python>=3.10", "jsonschema (experiment-manifest validation)", "PyYAML (tool configuration)",
                       "network access and provider credentials for any search run",
                       "the sibling method repositories that produced each linked output"],
@@ -579,10 +592,13 @@ def reproduction_plan(dossier, index):
         "commands": {
             "verify_archive": "python tools/verify_dossier.py <archive.zip> --strict",
             "validate_linked_experiment": "python tools/validate_experiment_manifest.py <experiment.json>",
+            "rerun_dossier": "python tools/rerun_check.py --dossier <archive.zip> --producer-root <dir> --out <new report.json>",
             "rerun_note": "Search and analysis runs are reproduced in the repository that owns each method, "
                           "using the submission snapshot archived under runs/<run-id>/submission.json.",
         },
         "inputs": inputs,
+        "rerun_specs": list(rerun_specs or []),
+        "rerun_spec_issues": list(rerun_spec_issues or []),
         "expected_outputs": [
             {"archive_path": "dossier.json", "description": "campaign, record and run state at export time"},
             {"archive_path": "research_records.json", "description": "immutable research-design revisions"},
@@ -597,6 +613,9 @@ def reproduction_plan(dossier, index):
             "A verified archive is not a reproduced analysis, and neither establishes scientific review.",
             "Network-dependent search runs cannot be reproduced byte for byte; their archived submission "
             "snapshot records exactly what was requested.",
+            "Rerun specs are user-declared metadata; archived input and receipt bytes under rerun/ are "
+            "SHA-256 checked, the producer source is not in the archive, the plan executes nothing, and "
+            "a rerun is not scientific review.",
         ],
     }
 
@@ -2182,7 +2201,7 @@ class Desk:
             return copy.deepcopy(item)
 
     def research_record(self, data):
-        """Append an immutable question, dataset-card, or analysis-plan revision."""
+        """Append an immutable question, dataset-card, analysis-plan or rerun-spec revision."""
         record_type = text_field(data, "record_type", maximum=32)
         if record_type not in RESEARCH_RECORD_TYPES:
             raise ValueError("Unknown research record type")
@@ -3561,6 +3580,98 @@ class Desk:
                           source_matches_run_manifest=(relative in declared and isinstance(expected, dict)
                                                        and expected.get("sha256") == source_sha256))
 
+    def _collect_rerun_specs(self, collector, records):
+        """Pin current rerun specs and archive their workspace-referenced input and receipt bytes."""
+        specs, issues = [], []
+        too_many_emitted = False
+        roots = (("data/", regen.DATA), ("studies/", HOME / "studies"),
+                 ("projects/", regen.ROOT / "projects"))
+
+        def add_issue(revision_id, field, kind, detail):
+            if len(issues) >= MAX_RERUN_SPEC_ISSUES:
+                return
+            limit = max(1, MAX_RERUN_SPEC_ISSUE_CHARS)
+            revision_id = revision_id if isinstance(revision_id, str) and revision_id else "unknown"
+            field = field if field in {"input", "receipt", "spec"} else "spec"
+            kind = kind if isinstance(kind, str) and kind else "unreadable"
+            detail = detail if isinstance(detail, str) and detail else "no detail available"
+            issues.append({"revision_id": revision_id[:limit], "field": field,
+                           "kind": kind[:limit], "detail": detail[:limit]})
+
+        for record in records:
+            if (not isinstance(record, dict) or record.get("record_type") != "rerun_spec"
+                    or not record.get("is_current_revision")):
+                continue
+            raw_revision_id = record.get("revision_id")
+            revision_id = (raw_revision_id if isinstance(raw_revision_id, str) and raw_revision_id
+                           else "unknown")
+            if not isinstance(raw_revision_id, str) or not re.fullmatch(r"[0-9a-f]{32}", raw_revision_id):
+                add_issue(revision_id, "spec", "invalid_revision_id",
+                          "revision_id must be 32 lowercase hexadecimal characters")
+                continue
+            if not record.get("content_integrity_valid"):
+                add_issue(revision_id, "spec", "invalid_spec",
+                          "current rerun_spec revision does not hash to its content_sha256")
+                continue
+            try:
+                spec = rerun_check.validate_record_spec(copy.deepcopy(record.get("content")))
+            except rerun_check.RerunError as exc:
+                add_issue(revision_id, "spec", "invalid_spec", str(exc)[:300])
+                continue
+            if len(specs) >= MAX_RERUN_SPECS:
+                if not too_many_emitted:
+                    too_many_emitted = True
+                    add_issue(revision_id, "spec", "too_many_specs",
+                              f"reproduction plans hold at most {MAX_RERUN_SPECS} rerun specs; "
+                              "this and later current specs were omitted")
+                continue
+            pinned = copy.deepcopy(spec)
+            candidate = copy.deepcopy(spec)
+            planned = {}
+            for field in ("input", "receipt"):
+                path = pinned[field]["path"]
+                workspace = next((entry for entry in roots if path.startswith(entry[0])), None)
+                if workspace is None:
+                    continue
+                if path == "data/research-desk" or path.startswith("data/research-desk/"):
+                    add_issue(revision_id, field, "private_desk_path",
+                              "data/research-desk/ is the private Desk store and is not archived by rerun specs")
+                    continue
+                prefix, root = workspace
+                archive_path = f"rerun/{revision_id}/{field}/{path.rsplit('/', 1)[-1]}"
+                planned[field] = (archive_path, root, path[len(prefix):])
+                candidate[field]["path"] = archive_path
+            if planned:
+                try:
+                    rerun_check.validate_record_spec(candidate)
+                except rerun_check.RerunError as exc:
+                    add_issue(revision_id, "spec", "invalid_archive_path", str(exc)[:300])
+                    continue
+            for field, (archive_path, root, relative) in planned.items():
+                item = pinned[field]
+                try:
+                    raw = ac.read_regular_file(root, relative, limit=collector.max_member_bytes)
+                except ac.CollectionError as exc:
+                    detail = getattr(exc, "detail", None) or str(exc)
+                    if not isinstance(detail, str):
+                        detail = str(detail)
+                    add_issue(revision_id, field, getattr(exc, "kind", None) or "unreadable",
+                              detail[:300])
+                    continue
+                if hashlib.sha256(raw).hexdigest() != item["sha256"]:
+                    add_issue(revision_id, field, "sha256_mismatch",
+                              f"{item['path']} bytes do not match its declared SHA-256")
+                    continue
+                try:
+                    collector.add(archive_path, raw, rerun_artifact=True)
+                except ac.CollectionError as exc:
+                    add_issue(revision_id, field, getattr(exc, "kind", None) or "unreadable",
+                              str(exc)[:300])
+                    continue
+                item["path"] = archive_path
+            specs.append(pinned)
+        return specs, issues
+
     def export_archive(self, blueprint_id, include_notes=False):
         dossier = self.export(blueprint_id, include_notes=include_notes)
         linked_research, linked_files = self._verified_linked_research(dossier["campaigns"])
@@ -3581,9 +3692,11 @@ class Desk:
         collector.add("dossier.json", json.dumps(dossier, ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8"))
         for archived_path, source_bytes in sorted(linked_files.items()):
             collector.add(archived_path, source_bytes, selected_research_artifact=True)
+        rerun_specs, rerun_spec_issues = self._collect_rerun_specs(collector, dossier["research_records"])
         collector.add("reproduction-plan.json",
-                      json.dumps(reproduction_plan(dossier, collector.rows), ensure_ascii=True, indent=2,
-                                 allow_nan=False).encode("utf-8"))
+                      json.dumps(reproduction_plan(dossier, collector.rows, rerun_specs=rerun_specs,
+                                                   rerun_spec_issues=rerun_spec_issues),
+                                 ensure_ascii=True, indent=2, allow_nan=False).encode("utf-8"))
         index_blob = json.dumps({"schema_version": 1, "notes_included": include_notes,
                                  "complete": collector.complete, "excluded": collector.excluded,
                                  "limits": collector.limits(), "files": collector.rows},

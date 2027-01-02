@@ -10,6 +10,8 @@ the Desk from stored records and one bounded read of each receipt.
 
 ## Run it
 
+From the repository root:
+
 ```bash
 python3 studies/frozen-evaluation-example/run_example.py --out <new directory>
 ```
@@ -31,7 +33,13 @@ revision):
 | `workflow_result.json` | Every freeze, binding and check, with statuses and hashes |
 | `dossier.zip` | The exported ResearchDesk dossier containing the records |
 | `verification_report.json` | `verify_dossier.py --strict` run on that dossier |
+| `nist_rerun_report.json` | Standalone `rerun_check.py` run (2026-10-08) on the Part A receipt |
 | `synthetic_receipt.json` | The made-up receipt used by Part B only |
+
+The derived artifacts are regenerated with the current runner so the dossier
+includes the `rerun_spec` declaration. Regeneration does not execute a new
+rerun, and the 2026-10-08 recorded result in `nist_rerun_report.json` still
+stands.
 
 ## Part A — a real development receipt (retrospective)
 
@@ -74,26 +82,71 @@ is implied.
 
 ## Part C — can the Part A receipt be reproduced? (separate from verification)
 
-`reproduction` stays `not_attempted` in dossier verification. As a separate step,
-`tools/rerun_check.py` runs one allowlisted entry point (`regenbench regress`) from the
-producing repository's source **at the pinned commit** (`git archive`, so the checkout is not
-touched), on the feature table whose SHA-256 the receipt names, and compares the new
-`metrics.json` with the vendored receipt, ignoring the `environment` block.
+The exported `reproduction-plan.json` carries a portable `rerun_spec`
+declaration in `rerun_specs`. That record is immutable declared metadata: the
+workspace receipt is archived under
+`rerun/<revision_id>/receipt/nist_ipsc_regression_metrics.json` and hash-checked,
+while the input table stays in the producer repository at the pinned commit (it
+is not copied here) and is read by `tools/rerun_check.py` from the source
+extracted at that commit. Verification validates the spec and its bindings
+(`verify_dossier.py` needs `rerun_check.py` and `archive_collector.py` beside
+it), and `reproduction` defaults to `not_attempted` because verifying an
+archive is not rerunning an analysis.
+
+As a separate step, run from the repository root, `tools/rerun_check.py` reads
+the dossier plan and runs one allowlisted entry point (`regenbench regress`,
+entry point `regenbench-regress/1`) from the producing repository's source
+**at the pinned commit** (`git archive`, so the checkout is not touched), on the
+feature table whose SHA-256 the receipt names, and compares the new
+`metrics.json` with the vendored receipt, ignoring the `environment` block:
+
+```bash
+python tools/rerun_check.py --dossier studies/frozen-evaluation-example/derived/dossier.zip --producer-root .. --out <new report.json>
+```
+
+Run from the repository root, `--producer-root ..` requires a real local git
+checkout of `regen-benchmark-kit` at `../regen-benchmark-kit` containing the
+pinned commit and its dependencies. (`--producer-root` is the parent directory
+holding one checkout per producer repository and defaults to the current
+directory; the repository directory must be a non-symlink under that root.)
+The input CSV stays in the producer repository: even when input or receipt
+bytes are archived, producer source is extracted at the pinned commit to run
+its code. Producer source is extracted with Git line-ending conversion disabled
+(`-c core.autocrlf=false`) so declared SHA-256 hashes refer to committed bytes.
+
+The older standalone `rerun_nist.py` path remains equivalent:
 
 ```bash
 python studies/frozen-evaluation-example/rerun_nist.py --kit ../regen-benchmark-kit --out <new report.json>
 ```
 
-Result recorded on 2026-10-08 in `derived/nist_rerun_report.json`:
+Standalone result recorded on 2026-10-08 in `derived/nist_rerun_report.json`:
 **`reproduced_within_tolerance`**. 107 numbers compared; 78 are bit-identical and 29
 (all Ridge values) differ in the last digits, at most 2.5e-14 relative, against a tolerance of
-1e-9. The receipt was made with Python 3.12.14, numpy 2.3.5 and scikit-learn 1.8.0; the rerun
-used Python 3.12.3, numpy 1.26.4 and scikit-learn 1.4.1. Both are recorded in the report.
+1e-9. The receipt was made with Python 3.12.14, numpy 2.3.5 and scikit-learn 1.8.0; that rerun
+used Python 3.12.3, numpy 1.26.4 and scikit-learn 1.4.1.post1. Both are recorded in the report.
+That is the recorded result of that standalone run, not a claim that it was
+rerun today.
+
+A supplied report can be bound to the dossier's declarations:
+
+```bash
+python tools/verify_dossier.py studies/frozen-evaluation-example/derived/dossier.zip --strict --rerun-report <new report.json>
+```
+
+`reproduction` defaults to `not_attempted`. A matched supplied report surfaces
+its status (for example `reproduced_within_tolerance`) in a separate
+`reproduction_report` block while `bytes_verified`, ancestry, scientific lineage
+and `scientific_review` remain separate statuses. The report is
+agent/reviewer-supplied, self-reported and unauthenticated JSON: matching fields
+do not prove that `rerun_check.py` actually ran. Binding it changes none of
+those other statuses and the bound status is still not scientific review.
 
 This shows that the pinned code and the hashed table give these numbers again. It is not
 scientific review, not evidence that the method works outside these three wells, and not a
-rerun of anything but this one receipt. A spec cannot name another program: unknown entry
-points, shell-like arguments and unpinned commits are refused before anything runs.
+rerun of anything but this one receipt. Only the one allowlisted entry point can run: unknown
+entry points, shell-like arguments and unpinned commits are refused before anything runs, and
+missing or private inputs fail explicitly instead of being invented.
 
 ## What this does not show
 
@@ -102,8 +155,10 @@ points, shell-like arguments and unpinned commits are refused before anything ru
   answer and ledger actors are self-reported and unauthenticated.
 - A binding shows that a receipt agrees with a plan. It does not show the
   analysis was correct, that the receipt is genuine, or that any biological
-  claim follows. `scientific_review` remains `not_established_by_this_tool` and
-  `reproduction` remains `not_attempted` in the dossier verification.
+  claim follows. `scientific_review` remains `not_established_by_this_tool`;
+  `reproduction` remains `not_attempted` unless a separate rerun report is
+  supplied and bound with `--rerun-report`, and that bound status is still not
+  scientific review.
 - Three wells cannot support a group interval, and seeding density is fully
   confounded with well.
 - The adapter reads only the receipt fields it documents; it does not execute

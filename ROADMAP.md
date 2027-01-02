@@ -106,13 +106,43 @@ verifier; without it the status is `not_checked`, never silently passed.
 - Include a reproduction plan with exact input locations, commands,
   environment and expected outputs. Verification and rerunning are distinct
   statuses; missing data/dependencies must be reported explicitly. **Implemented
-  for the plan contract above.** A first, narrow rerun harness exists
-  (`tools/rerun_check.py`, 2026-10-08): one allowlisted entry point
-  (`regenbench regress` from a pinned commit), no command read from data, a
-  separate `rerun.status`. It reproduced the vendored NIST receipt within
-  tolerance (`studies/frozen-evaluation-example/derived/nist_rerun_report.json`).
-  Not yet done: reading a rerun spec out of a dossier's `reproduction-plan.json`,
-  more entry points, and surfacing the status in the Desk or the verifier.
+  for the plan contract above.** The narrow standalone rerun harness
+  (`tools/rerun_check.py`) recorded on 2026-10-08 supports one allowlisted entry
+  point (`regenbench-regress/1`, `regenbench regress` from a pinned commit), reads
+  no command from data, and reports a separate `rerun.status`. That recorded
+  standalone run reproduced the vendored NIST receipt within tolerance
+  (`studies/frozen-evaluation-example/derived/nist_rerun_report.json`); the
+  2026-10-08 result stands as recorded and was not re-executed by later dossier
+  work.
+- Implemented 2027-01-02: immutable, content-hashed `rerun_spec` Study design
+  records (strict JSON shape, portable bare repository name and relative input/
+  receipt paths; declared metadata only, never executed by the Desk). Dossier
+  exports always carry `rerun_specs` and `rerun_spec_issues`: stored specs that
+  fail content hashes or portability become explicit issues (at most 200 entries),
+  and at most 16 current specs are exported (extra current specs are omitted with
+  one `too_many_specs` issue). Export pins matching workspace input/receipt bytes
+  (first segment `data/`, `studies/` or `projects/`; private `data/research-desk/`
+  is not archived) at the canonical
+  `rerun/<32-hex revision_id>/{input,receipt}/<basename>` path with
+  `rerun_artifact: true`; hash mismatches, missing files and refused reads
+  become explicit issues without archiving, and an overlong rewritten path
+  becomes an `invalid_archive_path` issue.
+  `rerun_check.py --dossier ... --producer-root ...` requires a non-empty
+  `rerun_specs` list (old plans without the key have none), resolves each path
+  from an exact archive member first and otherwise from producer source
+  extracted at the pinned commit, and runs the fixed `python -I -B` child. The
+  verifier validates spec/issue shapes and canonical pinned bindings (external
+  and producer-relative paths stay allowed), reports a `rerun_specs` block, and
+  optionally binds a supplied single-spec or dossier report with
+  `--rerun-report` into `reproduction` and `reproduction_report` (default
+  `not_attempted`). Binding is separate from byte verification, ancestry,
+  scientific lineage and scientific review.
+- Remaining: more entry points; no automatic Desk-triggered rerun or status
+  panel beyond the stored `rerun_spec` records and the verifier report; a local
+  git producer checkout at `<producer-root>/<producer.repository>` containing the
+  pinned commit and its dependencies is required (even when input/receipt bytes
+  are archived); bound rerun reports are self-reported, unauthenticated JSON and
+  matching fields do not prove `rerun_check.py` actually ran.
 - Copy source receipts when ancestry is claimed, including the simulation
   receipt for observability and pilot/manifest/plan/mask bindings for
   annotation-derived records when licensed and authorized for the archive.
