@@ -111,7 +111,8 @@ holding one checkout per producer repository and defaults to the current
 directory; the repository directory must be a non-symlink under that root.)
 The input CSV stays in the producer repository: even when input or receipt
 bytes are archived, producer source is extracted at the pinned commit to run
-its code.
+its code. Producer source is extracted with Git line-ending conversion disabled
+(`-c core.autocrlf=false`) so declared SHA-256 hashes refer to committed bytes.
 
 The older standalone `rerun_nist.py` path remains equivalent:
 

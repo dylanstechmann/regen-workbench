@@ -492,7 +492,9 @@ or receipt bytes are archived, producer source is extracted with `git archive`
 at the pinned commit to run code. Each declared path resolves from an exact
 archive member first (hash-checked) and otherwise from the extracted producer
 source (hash-checked); missing, unsafe, oversized or hash-mismatched bytes
-produce `could_not_run` with a reason. Only the allowlisted
+produce `could_not_run` with a reason. Producer source is extracted with Git
+line-ending conversion disabled (`-c core.autocrlf=false`) so declared SHA-256
+hashes refer to committed bytes. Only the allowlisted
 `regenbench-regress/1` entry point (`regenbench regress`) runs, through a fixed
 `python -I -B` child with a fixed environment and timeout; column and seed
 arguments are validated and no command is read from data. Statuses are

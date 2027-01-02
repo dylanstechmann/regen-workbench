@@ -264,7 +264,8 @@ def extract_source(repository: Path, commit: str, destination: Path) -> int:
     """Unpack the producer's source at ``commit`` into ``destination`` without touching its checkout."""
     if _git(repository, "cat-file", "-t", commit).strip() != b"commit":
         raise RerunError("producer.commit is not a commit in the producer repository")
-    raw = _git(repository, "archive", "--format=tar", commit)
+    # Disable local core.autocrlf conversion; declared hashes refer to committed bytes.
+    raw = _git(repository, "-c", "core.autocrlf=false", "archive", "--format=tar", commit)
     count = 0
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
         for member in archive:

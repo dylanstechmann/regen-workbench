@@ -66,6 +66,8 @@ class Fixture:
         (self.repo / "data").mkdir()
         (self.repo / "data" / "table.csv").write_bytes(self.table)
         git(self.repo.parent, "init", "-q", str(self.repo))
+        # Reproduce Git-for-Windows eol conversion on every platform so extraction is tested against it.
+        git(self.repo, "config", "core.autocrlf", "true")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "producer")
         self.commit = git(self.repo, "rev-parse", "HEAD")
