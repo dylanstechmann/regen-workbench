@@ -301,9 +301,18 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(plan["schema_version"], 1)
         self.assertIn("revision", plan["workbench_revision"])
         self.assertIn("python>=3.10 standard library only", plan["declared_dependencies"]["verification"])
+        self.assertIn(
+            "tools/verify_dossier.py with tools/frozen_evaluation.py beside it for research-lineage checks "
+            "and tools/rerun_check.py beside it for declared rerun-spec validation",
+            plan["declared_dependencies"]["verification"],
+        )
         self.assertEqual(plan["linked_experiment_ids"], ["bonn-kidney-tubuloid-cyst-induction-imaging"])
         self.assertTrue(plan["inputs"])
         self.assertTrue(all(len(item["sha256"]) == 64 for item in plan["inputs"]))
+        self.assertEqual(plan["rerun_specs"], [])
+        self.assertEqual(plan["rerun_spec_issues"], [])
+        self.assertIn("rerun_check.py --dossier", plan["commands"]["rerun_dossier"])
+        self.assertTrue(any("Rerun specs are user-declared metadata" in item for item in plan["limits"]))
 
         path = self.root / "exported-dossier.zip"
         path.write_bytes(blob)
@@ -1029,6 +1038,406 @@ class DeskTests(unittest.TestCase):
                         patch.object(desk, "fetch_json", return_value=fake_payload):
                     with self.assertRaisesRegex(desk.ProviderError, "invalid compound CID"):
                         self.desk.compounds(run_dir, {"kind": "compound", "name": "ethanol", "threshold": 90})
+
+
+    def rerun_spec_content(self, **overrides):
+        receipt = desk.HOME / "studies" / "frozen-evaluation-example" / "inputs" / "nist_ipsc_regression_metrics.json"
+        value = {
+            "schema_version": 1,
+            "entry_point": "regenbench-regress/1",
+            "producer": {"repository": "regen-benchmark-kit", "commit": "0" * 40},
+            "input": {"path": "examples/nist_ipsc/data/features.csv",
+                      "sha256": "e055bf31bc6d08594b9010625a779d027821c2333cb369e7247c011c81158645"},
+            "receipt": {"path": "studies/frozen-evaluation-example/inputs/nist_ipsc_regression_metrics.json",
+                        "sha256": hashlib.sha256(receipt.read_bytes()).hexdigest()},
+            "arguments": {"group_by": "source_well", "target": "reference_nuclear_fraction", "seed": 0},
+        }
+        value.update(overrides)
+        return value
+
+    def save_rerun_spec(self, content, title="NIST iPSC rerun spec", **extra):
+        return self.desk.research_record({"record_type": "rerun_spec", "blueprint_id": "tissues",
+                                          "title": title, "content": content, **extra})
+
+    def test_rerun_spec_record_is_saved_hashed_and_revisable(self):
+        content = self.rerun_spec_content()
+        record = self.save_rerun_spec(content)
+        self.assertEqual(record["record_type"], "rerun_spec")
+        self.assertEqual(record["content"], content)
+        self.assertEqual(record["revision_number"], 1)
+        self.assertEqual(record["content_sha256"], desk.research_record_hash("rerun_spec", record["title"], content))
+        state = {item["revision_id"]: item for item in self.desk.research_record_state("tissues")}
+        current = state[record["revision_id"]]
+        self.assertTrue(current["content_integrity_valid"])
+        self.assertTrue(current["is_current_revision"])
+        self.assertEqual(current["dependency_revision_ids"], [])
+
+        revised = self.save_rerun_spec(self.rerun_spec_content(
+            arguments={"group_by": "source_well", "target": "reference_nuclear_fraction", "seed": 7}),
+            title=record["title"], family_id=record["family_id"],
+            supersedes_revision_id=record["revision_id"])
+        self.assertEqual(revised["revision_number"], 2)
+        self.assertEqual(revised["family_id"], record["family_id"])
+        state = {item["revision_id"]: item for item in self.desk.research_record_state("tissues")}
+        self.assertTrue(state[record["revision_id"]]["content_integrity_valid"])
+        self.assertFalse(state[record["revision_id"]]["is_current_revision"])
+        self.assertTrue(state[revised["revision_id"]]["content_integrity_valid"])
+        self.assertTrue(state[revised["revision_id"]]["is_current_revision"])
+
+    def test_rerun_spec_validation_rejects_non_portable_or_malformed_specs(self):
+        cases = {
+            "absolute repository": lambda spec: spec["producer"].update(repository="/tmp/regen-benchmark-kit"),
+            "parent repository": lambda spec: spec["producer"].update(repository="../kit"),
+            "absolute input path": lambda spec: spec["input"].update(path="/etc/features.csv"),
+            "parent input path": lambda spec: spec["input"].update(path="data/../features.csv"),
+            "absolute receipt path": lambda spec: spec["receipt"].update(path="/etc/receipt.json"),
+            "parent receipt path": lambda spec: spec["receipt"].update(path="studies/../receipt.json"),
+            "unknown entry point": lambda spec: spec.update(entry_point="regenbench-regress/2"),
+            "extra field": lambda spec: spec.update(note="declared metadata"),
+            "negative seed": lambda spec: spec["arguments"].update(seed=-1),
+            "boolean seed": lambda spec: spec["arguments"].update(seed=True),
+            "oversized seed": lambda spec: spec["arguments"].update(seed=2 ** 31),
+        }
+        for label, mutate in cases.items():
+            with self.subTest(label):
+                spec = self.rerun_spec_content()
+                mutate(spec)
+                with self.assertRaises(ValueError):
+                    self.save_rerun_spec(spec)
+        with self.assertRaisesRegex(ValueError, "producer.repository"):
+            spec = self.rerun_spec_content()
+            spec["producer"]["repository"] = "../kit"
+            self.save_rerun_spec(spec)
+        with self.assertRaisesRegex(ValueError, "entry_point"):
+            self.save_rerun_spec(self.rerun_spec_content(entry_point="regenbench-regress/2"))
+        with self.assertRaisesRegex(ValueError, "seed"):
+            spec = self.rerun_spec_content()
+            spec["arguments"]["seed"] = -1
+            self.save_rerun_spec(spec)
+
+    def test_export_pins_workspace_rerun_receipt_and_declares_it(self):
+        receipt_path = desk.HOME / "studies" / "frozen-evaluation-example" / "inputs" / "nist_ipsc_regression_metrics.json"
+        receipt_bytes = receipt_path.read_bytes()
+        receipt_sha = hashlib.sha256(receipt_bytes).hexdigest()
+        record = self.save_rerun_spec(self.rerun_spec_content())
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(plan["rerun_spec_issues"], [])
+        self.assertEqual(len(plan["rerun_specs"]), 1)
+        pinned = plan["rerun_specs"][0]
+        self.assertEqual(set(pinned), {"schema_version", "entry_point", "producer", "input", "receipt", "arguments"})
+        archived_receipt = f"rerun/{record['revision_id']}/receipt/nist_ipsc_regression_metrics.json"
+        self.assertEqual(pinned["receipt"]["path"], archived_receipt)
+        self.assertEqual(pinned["receipt"]["sha256"], receipt_sha)
+        self.assertEqual(pinned["input"]["path"], "examples/nist_ipsc/data/features.csv")
+        self.assertEqual(archive.read(archived_receipt), receipt_bytes)
+        self.assertEqual(hashlib.sha256(archive.read(archived_receipt)).hexdigest(), receipt_sha)
+        index = json.loads(archive.read("archive-index.json"))
+        row = next(item for item in index["files"] if item["path"] == archived_receipt)
+        self.assertTrue(row["rerun_artifact"])
+        self.assertEqual((row["sha256"], row["bytes"]), (receipt_sha, len(receipt_bytes)))
+        self.assertIn({"archive_path": archived_receipt, "sha256": receipt_sha, "bytes": len(receipt_bytes)},
+                      plan["inputs"])
+        stored = json.loads(archive.read("research_records.json"))["records"]
+        self.assertEqual(stored[0]["content"]["receipt"]["path"],
+                         "studies/frozen-evaluation-example/inputs/nist_ipsc_regression_metrics.json")
+
+    def test_export_reports_rerun_receipt_hash_mismatch_without_archiving(self):
+        spec = self.rerun_spec_content()
+        spec["receipt"]["sha256"] = "0" * 64
+        record = self.save_rerun_spec(spec)
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(len(plan["rerun_specs"]), 1)
+        self.assertEqual(plan["rerun_specs"][0]["receipt"]["path"],
+                         "studies/frozen-evaluation-example/inputs/nist_ipsc_regression_metrics.json")
+        self.assertEqual(plan["rerun_spec_issues"], [{
+            "revision_id": record["revision_id"], "field": "receipt", "kind": "sha256_mismatch",
+            "detail": "studies/frozen-evaluation-example/inputs/nist_ipsc_regression_metrics.json "
+                      "bytes do not match its declared SHA-256",
+        }])
+        self.assertFalse(any(name.startswith("rerun/") for name in archive.namelist()))
+        self.assertFalse(any(item.get("rerun_artifact") for item in
+                             json.loads(archive.read("archive-index.json"))["files"]))
+        self.assertFalse(any(item["archive_path"].startswith("rerun/") for item in plan["inputs"]))
+
+    def test_export_leaves_non_workspace_rerun_paths_unchanged(self):
+        spec = self.rerun_spec_content()
+        spec["receipt"] = {"path": "receipts/external.json", "sha256": "a" * 64}
+        self.save_rerun_spec(spec)
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(plan["rerun_spec_issues"], [])
+        self.assertEqual(len(plan["rerun_specs"]), 1)
+        self.assertEqual(plan["rerun_specs"][0]["receipt"]["path"], "receipts/external.json")
+        self.assertEqual(plan["rerun_specs"][0]["input"]["path"], "examples/nist_ipsc/data/features.csv")
+        self.assertFalse(any(name.startswith("rerun/") for name in archive.namelist()))
+        self.assertFalse(any(item.get("rerun_artifact") for item in
+                             json.loads(archive.read("archive-index.json"))["files"]))
+
+    def test_export_uses_only_current_rerun_spec_revision(self):
+        first = self.save_rerun_spec(self.rerun_spec_content())
+        data_receipt = regen.DATA / "rerun-fixtures" / "second_receipt.json"
+        data_receipt.parent.mkdir(parents=True)
+        second_bytes = b'{"receipt": "second"}\n'
+        data_receipt.write_bytes(second_bytes)
+        second_sha = hashlib.sha256(second_bytes).hexdigest()
+        second_content = self.rerun_spec_content(
+            receipt={"path": "data/rerun-fixtures/second_receipt.json", "sha256": second_sha},
+            arguments={"group_by": "source_well", "target": "reference_nuclear_fraction", "seed": 7})
+        second = self.save_rerun_spec(second_content, title=first["title"],
+                                      family_id=first["family_id"],
+                                      supersedes_revision_id=first["revision_id"])
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(plan["rerun_spec_issues"], [])
+        self.assertEqual(len(plan["rerun_specs"]), 1)
+        pinned = plan["rerun_specs"][0]
+        archived_receipt = f"rerun/{second['revision_id']}/receipt/second_receipt.json"
+        self.assertEqual(pinned["receipt"]["path"], archived_receipt)
+        self.assertEqual(pinned["arguments"]["seed"], 7)
+        self.assertEqual(archive.read(archived_receipt), second_bytes)
+        self.assertFalse(any(name.startswith(f"rerun/{first['revision_id']}/") for name in archive.namelist()))
+        self.assertIn({"archive_path": archived_receipt, "sha256": second_sha, "bytes": len(second_bytes)},
+                      plan["inputs"])
+        records = json.loads(archive.read("research_records.json"))["records"]
+        self.assertEqual(len(records), 2)
+        state = {item["revision_id"]: item for item in self.desk.research_record_state("tissues")}
+        self.assertFalse(state[first["revision_id"]]["is_current_revision"])
+        self.assertTrue(state[second["revision_id"]]["is_current_revision"])
+
+    def test_export_reports_invalid_stored_rerun_spec_without_exporting_it(self):
+        content = self.rerun_spec_content()
+        content.pop("arguments")
+        self.desk.store["research_records"].append({
+            "revision_id": "f" * 32, "family_id": "e" * 32, "revision_number": 1,
+            "record_type": "rerun_spec", "blueprint_id": "tissues", "title": "Malformed stored spec",
+            "content": content,
+            "content_sha256": desk.research_record_hash("rerun_spec", "Malformed stored spec", content),
+            "supersedes_revision_id": None, "dependency_revision_ids": [], "record_state": "draft",
+            "source_urls_fetched": False, "created_utc": "2026-01-01T00:00:00+00:00",
+        })
+        self.desk.save_store()
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(plan["rerun_specs"], [])
+        self.assertEqual(len(plan["rerun_spec_issues"]), 1)
+        issue = plan["rerun_spec_issues"][0]
+        self.assertEqual((issue["revision_id"], issue["field"], issue["kind"]),
+                         ("f" * 32, "spec", "invalid_spec"))
+        self.assertIn("arguments", issue["detail"])
+
+    def test_exported_rerun_spec_passes_standalone_verification(self):
+        from verify_dossier import verify_dossier
+
+        record = self.save_rerun_spec(self.rerun_spec_content())
+        path = self.root / "rerun-spec-dossier.zip"
+        path.write_bytes(self.desk.export_archive("tissues"))
+        report = verify_dossier(path, strict=True)
+        self.assertTrue(report["bytes_verified"], report["errors"])
+        self.assertTrue(report["verified"], report["errors"])
+        self.assertEqual(report["rerun_specs"]["status"], "declared")
+        self.assertEqual(report["rerun_specs"]["count"], 1)
+        pinned = report["rerun_specs"]["specs"][0]
+        self.assertEqual(pinned["receipt"]["path"],
+                         f"rerun/{record['revision_id']}/receipt/nist_ipsc_regression_metrics.json")
+        self.assertIs(pinned["receipt"]["in_archive"], True)
+        self.assertIs(pinned["receipt"]["resolved"], True)
+        self.assertIsNone(pinned["input"]["resolved"])
+        self.assertEqual(report["reproduction"], "not_attempted")
+        self.assertEqual(report["errors"], [])
+        self.assertEqual(report["warnings"], [])
+
+    def test_export_reports_current_rerun_spec_hash_mismatch_as_invalid_spec(self):
+        record = self.save_rerun_spec(self.rerun_spec_content())
+        stored = next(item for item in self.desk.store["research_records"]
+                      if item["revision_id"] == record["revision_id"])
+        stored["content_sha256"] = "0" * 64
+        self.desk.save_store()
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(plan["rerun_specs"], [])
+        self.assertEqual(plan["rerun_spec_issues"], [{
+            "revision_id": record["revision_id"], "field": "spec", "kind": "invalid_spec",
+            "detail": "current rerun_spec revision does not hash to its content_sha256",
+        }])
+
+    def test_export_archives_workspace_rerun_input_branch(self):
+        from verify_dossier import verify_dossier
+
+        input_path = regen.DATA / "rerun-inputs" / "table.csv"
+        input_path.parent.mkdir(parents=True)
+        input_bytes = b"group,value\nA,1\n"
+        input_path.write_bytes(input_bytes)
+        input_sha = hashlib.sha256(input_bytes).hexdigest()
+        spec = self.rerun_spec_content(
+            input={"path": "data/rerun-inputs/table.csv", "sha256": input_sha})
+        record = self.save_rerun_spec(spec)
+        path = self.root / "rerun-input-dossier.zip"
+        path.write_bytes(self.desk.export_archive("tissues"))
+        archived_input = f"rerun/{record['revision_id']}/input/table.csv"
+        with zipfile.ZipFile(path) as archive:
+            plan = json.loads(archive.read("reproduction-plan.json"))
+            index = json.loads(archive.read("archive-index.json"))
+            self.assertEqual(archive.read(archived_input), input_bytes)
+        self.assertEqual(plan["rerun_spec_issues"], [])
+        self.assertEqual(len(plan["rerun_specs"]), 1)
+        pinned = plan["rerun_specs"][0]
+        self.assertEqual(pinned["input"]["path"], archived_input)
+        self.assertEqual(
+            pinned["receipt"]["path"],
+            f"rerun/{record['revision_id']}/receipt/nist_ipsc_regression_metrics.json",
+        )
+        row = next(item for item in index["files"] if item["path"] == archived_input)
+        self.assertTrue(row["rerun_artifact"])
+        self.assertEqual((row["sha256"], row["bytes"]), (input_sha, len(input_bytes)))
+        self.assertIn({"archive_path": archived_input, "sha256": input_sha, "bytes": len(input_bytes)},
+                      plan["inputs"])
+        report = verify_dossier(path, strict=True)
+        self.assertTrue(report["verified"], report["errors"])
+        self.assertEqual(report["rerun_specs"]["status"], "declared")
+        self.assertEqual(report["rerun_specs"]["count"], 1)
+        input_binding = report["rerun_specs"]["specs"][0]["input"]
+        self.assertIs(input_binding["in_archive"], True)
+        self.assertIs(input_binding["resolved"], True)
+
+    def test_export_reports_missing_workspace_rerun_receipt_with_original_path(self):
+        spec = self.rerun_spec_content(
+            receipt={"path": "studies/does-not-exist-receipt.json", "sha256": "a" * 64})
+        record = self.save_rerun_spec(spec)
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(len(plan["rerun_specs"]), 1)
+        self.assertEqual(plan["rerun_specs"][0]["receipt"]["path"],
+                         "studies/does-not-exist-receipt.json")
+        self.assertEqual(len(plan["rerun_spec_issues"]), 1)
+        issue = plan["rerun_spec_issues"][0]
+        self.assertEqual((issue["revision_id"], issue["field"], issue["kind"]),
+                         (record["revision_id"], "receipt", "unreadable"))
+        self.assertTrue(issue["detail"])
+        self.assertFalse(any(name.startswith("rerun/") for name in archive.namelist()))
+
+    def test_export_reports_private_desk_rerun_path_without_archiving(self):
+        private_path = regen.DATA / "research-desk" / "notes.json"
+        private_path.parent.mkdir(parents=True)
+        private_bytes = b'{"private": true}\n'
+        private_path.write_bytes(private_bytes)
+        private_sha = hashlib.sha256(private_bytes).hexdigest()
+        spec = self.rerun_spec_content(
+            receipt={"path": "data/research-desk/notes.json", "sha256": private_sha})
+        record = self.save_rerun_spec(spec)
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(len(plan["rerun_specs"]), 1)
+        self.assertEqual(plan["rerun_specs"][0]["receipt"]["path"],
+                         "data/research-desk/notes.json")
+        self.assertEqual(plan["rerun_spec_issues"], [{
+            "revision_id": record["revision_id"], "field": "receipt", "kind": "private_desk_path",
+            "detail": "data/research-desk/ is the private Desk store and is not archived by rerun specs",
+        }])
+        self.assertFalse(any(name.startswith("rerun/") for name in archive.namelist()))
+        self.assertFalse(any(item.get("rerun_artifact") for item in
+                             json.loads(archive.read("archive-index.json"))["files"]))
+        self.assertNotIn(private_bytes, [archive.read(name) for name in archive.namelist()])
+
+    def test_export_rejects_rerun_archive_path_longer_than_record_path_limit(self):
+        long_name = "a" * 250 + ".json"
+        long_path = regen.DATA / long_name
+        long_path.parent.mkdir(parents=True, exist_ok=True)
+        long_bytes = b'{"long": true}\n'
+        long_path.write_bytes(long_bytes)
+        long_sha = hashlib.sha256(long_bytes).hexdigest()
+        workspace_path = f"data/{long_name}"
+        spec = self.rerun_spec_content(
+            receipt={"path": workspace_path, "sha256": long_sha})
+        record = self.save_rerun_spec(spec)
+        self.assertLessEqual(len(workspace_path), 300)
+        archive_path = f"rerun/{record['revision_id']}/receipt/{long_name}"
+        self.assertGreater(len(archive_path), 300)
+        archive = zipfile.ZipFile(io.BytesIO(self.desk.export_archive("tissues")))
+        plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(plan["rerun_specs"], [])
+        self.assertEqual(len(plan["rerun_spec_issues"]), 1)
+        issue = plan["rerun_spec_issues"][0]
+        self.assertEqual((issue["revision_id"], issue["field"], issue["kind"]),
+                         (record["revision_id"], "spec", "invalid_archive_path"))
+        self.assertTrue(issue["detail"])
+        self.assertFalse(any(name.startswith("rerun/") for name in archive.namelist()))
+        self.assertFalse(any(item.get("rerun_artifact") for item in
+                             json.loads(archive.read("archive-index.json"))["files"]))
+        self.assertFalse(any(item["archive_path"].startswith("rerun/") for item in plan["inputs"]))
+
+    def test_export_caps_and_truncates_rerun_spec_issues(self):
+        from verify_dossier import verify_dossier
+
+        for index in range(3):
+            spec = self.rerun_spec_content()
+            spec["receipt"]["sha256"] = "0" * 64
+            self.save_rerun_spec(spec, title=f"Mismatched receipt spec {index}")
+        with patch.object(desk, "MAX_RERUN_SPEC_ISSUES", 2), \
+                patch.object(desk, "MAX_RERUN_SPEC_ISSUE_CHARS", 40):
+            path = self.root / "rerun-issue-cap.zip"
+            path.write_bytes(self.desk.export_archive("tissues"))
+        with zipfile.ZipFile(path) as archive:
+            plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(len(plan["rerun_specs"]), 3)
+        self.assertEqual(len(plan["rerun_spec_issues"]), 2)
+        for issue in plan["rerun_spec_issues"]:
+            self.assertEqual(set(issue), {"revision_id", "field", "kind", "detail"})
+            self.assertIn(issue["field"], {"input", "receipt", "spec"})
+            for value in issue.values():
+                self.assertTrue(value)
+                self.assertLessEqual(len(value), 40)
+        report = verify_dossier(path, strict=True)
+        self.assertTrue(report["verified"], report["errors"])
+        self.assertEqual(report["errors"], [])
+
+    def test_rerun_spec_ui_label_boundary_and_template_match_vendored_receipt(self):
+        desk_dir = Path(__file__).resolve().parents[1] / "tools" / "desk"
+        html = (desk_dir / "index.html").read_text(encoding="utf-8")
+        app = (desk_dir / "app.js").read_text(encoding="utf-8")
+        receipt = (desk.HOME / "studies" / "frozen-evaluation-example" / "inputs"
+                   / "nist_ipsc_regression_metrics.json")
+        receipt_sha = hashlib.sha256(receipt.read_bytes()).hexdigest()
+        self.assertIn('<option value="rerun_spec">Rerun spec</option>', html)
+        self.assertIn("regenbench-regress/1", html)
+        self.assertIn("rerun_spec:", app)
+        self.assertIn("entry_point:'regenbench-regress/1'", app)
+        self.assertIn(receipt_sha, app)
+        rerun_line = next(line for line in app.splitlines() if line.strip().startswith("rerun_spec:"))
+        self.assertIn(
+            "receipt:{path:'studies/frozen-evaluation-example/inputs/"
+            f"nist_ipsc_regression_metrics.json',sha256:'{receipt_sha}'}}",
+            rerun_line,
+        )
+
+    def test_export_caps_rerun_specs_at_sixteen_with_issue(self):
+        from verify_dossier import verify_dossier
+
+        records = [self.save_rerun_spec(self.rerun_spec_content(), title=f"NIST iPSC rerun spec {index}")
+                   for index in range(18)]
+        path = self.root / "too-many-rerun-specs.zip"
+        path.write_bytes(self.desk.export_archive("tissues"))
+        with zipfile.ZipFile(path) as archive:
+            plan = json.loads(archive.read("reproduction-plan.json"))
+        self.assertEqual(len(records), 18)
+        self.assertEqual(len(plan["rerun_specs"]), 16)
+        self.assertEqual(len(plan["rerun_spec_issues"]), 1)
+        issue = plan["rerun_spec_issues"][0]
+        self.assertEqual((issue["field"], issue["kind"]), ("spec", "too_many_specs"))
+        self.assertEqual(
+            issue["detail"],
+            "reproduction plans hold at most 16 rerun specs; this and later current specs were omitted",
+        )
+        self.assertRegex(issue["revision_id"], r"^[0-9a-f]{32}$")
+        selected_ids = {spec["receipt"]["path"].split("/")[1] for spec in plan["rerun_specs"]}
+        self.assertEqual(len(selected_ids), 16)
+        self.assertNotIn(issue["revision_id"], selected_ids)
+        self.assertIn(issue["revision_id"], {record["revision_id"] for record in records})
+        report = verify_dossier(path, strict=True)
+        self.assertTrue(report["verified"], report["errors"])
+        self.assertEqual(report["rerun_specs"]["count"], 16)
+        self.assertEqual(report["errors"], [])
 
 
 @unittest.skipUnless(importlib.util.find_spec("rdkit"), "RDKit is optional in the dev image")

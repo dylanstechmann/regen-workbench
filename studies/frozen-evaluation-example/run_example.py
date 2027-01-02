@@ -141,6 +141,24 @@ def save(desk, record_type, title, content):
                                  "content": content})
 
 
+def provenance():
+    return json.loads((HERE / "inputs" / "PROVENANCE.json").read_text(encoding="utf-8"))
+
+
+def rerun_spec(provenance_data):
+    return {
+        "schema_version": 1,
+        "entry_point": "regenbench-regress/1",
+        "producer": {"repository": "regen-benchmark-kit",
+                     "commit": provenance_data["source_commit_that_added_the_receipt"]},
+        "input": {"path": "examples/nist_ipsc/data/features.csv",
+                  "sha256": provenance_data["feature_table_sha256"]},
+        "receipt": {"path": "studies/frozen-evaluation-example/inputs/nist_ipsc_regression_metrics.json",
+                    "sha256": provenance_data["receipt_sha256"]},
+        "arguments": {"group_by": "source_well", "target": "reference_nuclear_fraction", "seed": 0},
+    }
+
+
 def part_a(desk):
     """The real, retrospective NIST development receipt."""
     q = save(desk, "question", "NIST well-holdout question", question())
@@ -260,6 +278,8 @@ def main(argv=None):
                       "workbench": regen_desk.workbench_revision(),
                       "part_a_real_nist_development_receipt": part_a(desk),
                       "part_b_synthetic_clean_path": part_b(desk, scratch)}
+            rerun_record = save(desk, "rerun_spec", "NIST iPSC regression rerun spec", rerun_spec(provenance()))
+            result["rerun_spec_revision_id"] = rerun_record["revision_id"]
             archive = out / "dossier.zip"
             archive.write_bytes(desk.export_archive(AREA))
             shutil.copyfile(regen.DATA / "receipts" / "synthetic_receipt.json", out / "synthetic_receipt.json")
@@ -272,6 +292,8 @@ def main(argv=None):
         "bytes_verified", "verified", "ancestry_resolved", "scientific_lineage", "scientific_review",
         "reproduction")}
     result["dossier_verification"]["lineage_freezes"] = report["lineage"]["freezes"]
+    result["dossier_verification"]["rerun_specs_status"] = report["rerun_specs"]["status"]
+    result["dossier_verification"]["rerun_specs_count"] = report["rerun_specs"]["count"]
     with zipfile.ZipFile(archive) as bundle:
         result["dossier_members"] = len(bundle.namelist())
     (out / "verification_report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -306,6 +328,12 @@ def main(argv=None):
         f"`verify_dossier.py --strict` on `dossier.zip`: bytes verified {report['bytes_verified']}, "
         f"scientific lineage `{report['scientific_lineage']}`, scientific review "
         f"`{report['scientific_review']}`, reproduction `{report['reproduction']}`.", "",
+        f"The exported dossier carries one immutable `rerun_spec` record (`{result['rerun_spec_revision_id']}`) "
+        "and archives the vendored NIST receipt under "
+        "`rerun/<revision_id>/receipt/nist_ipsc_regression_metrics.json`. Verification validates the spec "
+        "and its bindings; the feature table stays in the producer repository at the pinned commit, and "
+        "reproduction remains `not_attempted` until a separate rerun report is supplied. No rerun is executed "
+        "here.", "",
         "## What this does not show", "",
         "- It runs no model and measures no biology. Part A re-reads a receipt that already existed.",
         "- The freeze clock, the `results inspected` answer and ledger actors are self-reported.",

@@ -129,11 +129,15 @@ metadata JSON only, not H5AD content. The directory contains exactly those two
 JSON files and no H5AD file. NVIDIA hosted inference was not run in this phase.
 
 The **Study design** view stores content-hashed, append-only question,
-dataset-card and analysis-plan drafts. Dataset metadata includes source-file
-inventory, unit hierarchy, exact quantities, missingness and exclusions; plans
-link exact revisions and require competing predictions and a falsifier. The
-records are included in dossier exports. Their presence does not establish
-source review, data eligibility or a completed analysis.
+dataset-card, analysis-plan and `rerun_spec` revisions. Dataset metadata includes
+source-file inventory, unit hierarchy, exact quantities, missingness and
+exclusions; plans link exact revisions and require competing predictions and a
+falsifier. `rerun_spec` records are immutable declared metadata for the one
+allowlisted entry point (`regenbench-regress/1`): a bare producer repository
+name, pinned 40-hex commit, relative input/receipt paths with SHA-256 digests,
+and validated arguments. The Desk exports at most 16 current specs and never
+executes them. The records are included in dossier exports. Their presence does
+not establish source review, data eligibility or a completed analysis.
 
 Three further record types **freeze a plan before it is run**. A *plan freeze*
 pins one plan revision, the question and dataset-card revisions it links, a
@@ -155,10 +159,18 @@ synthetic fixture.
 
 ### Verify an exported dossier somewhere else
 
-A dossier export now carries `reproduction-plan.json` beside its inventory: the
+A dossier export carries `reproduction-plan.json` beside its inventory: the
 checked-out workbench revision (with an explicit `unknown` when git is absent and
 a flag when the working tree was dirty), the Python version, the dependencies a
-rerun would need, the commands, the hashed inputs and the expected outputs.
+rerun would need, the commands (including `rerun_check.py --dossier`), the hashed
+inputs, the expected outputs, and its current `rerun_spec` declarations
+(`rerun_specs`, with issues in `rerun_spec_issues`; both are always present,
+possibly empty). Workspace-referenced input or receipt bytes under `data/`,
+`studies/` or `projects/` that match their declared SHA-256 are archived as
+`rerun/<32-hex revision_id>/{input,receipt}/<basename>` and listed as plan inputs;
+paths under private `data/research-desk/` are not archived, and invalid specs,
+missing/refused reads or hash mismatches become explicit issue entries rather
+than silent drops.
 
 `regen verify-dossier <archive.zip>` checks that archive on its own, using only
 the Python standard library, so a reviewer needs neither this repository nor the
@@ -174,16 +186,43 @@ requires the core documents, and checks that each linked experiment manifest and
 model receipt declared in `dossier.json` resolves to the exact bytes archived
 alongside it. Relocating or renaming the archive does not affect the result.
 
-The report keeps four questions apart: `bytes_verified` (archive integrity),
+The report keeps these statuses apart: `bytes_verified` (archive integrity),
 `ancestry_resolved` (declared sources resolve inside the archive),
 `scientific_lineage` (the archived research revisions re-hash to their declared
 content hashes; plan-freeze pins resolve to unchanged revisions inside the
 archive; each ledger hash chain is intact; the exported claim state matches a
-recomputation) and
-`scientific_review`, which is always `not_established_by_this_tool`.
-`reproduction` is always `not_attempted` — verifying an archive is not rerunning
-an analysis. Lineage needs `frozen_evaluation.py` beside the verifier and is
-`not_checked` without it. `--strict` also fails on members the inventory does not
+recomputation), `scientific_review` (always `not_established_by_this_tool`) and
+`reproduction` (default `not_attempted`). It also carries `rerun_specs`,
+`reproduction_report` and `reproduction_requirements` blocks.
+
+`reproduction` stays `not_attempted` without a supplied report — verifying an
+archive is not rerunning an analysis. A dossier may declare portable
+`rerun_spec` records (one allowlisted entry point, `regenbench-regress/1`, at most
+16 specs, from a pinned producer commit).
+`python tools/rerun_check.py --dossier <archive.zip> --producer-root <dir> --out <new report.json>`
+reads `reproduction-plan.json` (which must have a non-empty `rerun_specs` list; an
+archive without one cannot use `--dossier`), takes each declared path from an
+exact archive member or producer source extracted at the pinned commit
+(hash-checked either way), and fails explicitly as `could_not_run` on missing,
+private, unsafe or hash-mismatched inputs. Even archived input/receipt bytes do
+not remove the need to extract producer source with `git archive` to run code.
+`--producer-root` is the parent directory holding one non-symlink git checkout
+per producer repository (for example `regen-benchmark-kit`) containing the pinned
+commit and its dependencies; it defaults to the current directory. Passing that
+report with `--rerun-report <report.json>` binds a matching single-spec or
+dossier report and surfaces its status in a separate `reproduction_report` block
+(and as `reproduction`), while `bytes_verified`, ancestry, `scientific_lineage`
+and `scientific_review` remain separate. Every declared spec must be covered
+exactly once and `rerun_specs.status` must be `declared`; an unmatched or invalid
+report warns and leaves `reproduction` as `not_attempted`. The report is
+self-reported, unauthenticated agent/reviewer-supplied JSON; matching fields do
+not prove `rerun_check.py` actually ran, and binding it is not scientific review.
+
+Lineage needs `frozen_evaluation.py` beside the verifier and is `not_checked`
+without it. `python tools/verify_dossier.py` needs `rerun_check.py` and
+`archive_collector.py` beside it to validate/bind rerun specs; without a
+compatible `rerun_check.py`, `rerun_specs.status` is `not_checked` with a warning
+and reports cannot match. `--strict` also fails on members the inventory does not
 declare, on run outputs that did not match their run manifest at export time, and
 on an archive whose index lists source files excluded at export (a symbolic link,
 a special file, an oversize or concurrently changed file); without it, those are

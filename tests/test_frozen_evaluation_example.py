@@ -6,11 +6,15 @@ import json
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 EXAMPLE = ROOT / "studies" / "frozen-evaluation-example"
+SIBLING = ROOT.parent / "regen-benchmark-kit"
+HAS_SIBLING = ((SIBLING / ".git").exists()
+               and (SIBLING / "examples" / "nist_ipsc" / "data" / "features.csv").is_file())
 
 
 def load_example():
@@ -99,6 +103,33 @@ class WorkedExampleTests(unittest.TestCase):
         self.assertEqual(report["reproduction"], "not_attempted")
         self.assertEqual(len(report["lineage"]["freezes"]), 3)
         self.assertTrue(all(item["claim_status_matches_export"] for item in report["lineage"]["freezes"]))
+        self.assertEqual(report["rerun_specs"]["status"], "declared")
+        self.assertEqual(report["rerun_specs"]["count"], 1)
+        spec = report["rerun_specs"]["specs"][0]
+        self.assertTrue(spec["receipt"]["in_archive"])
+        self.assertTrue(spec["receipt"]["resolved"])
+        self.assertIsNone(spec["input"]["resolved"])
+        self.assertEqual(report["reproduction_requirements"]["rerun_specs"],
+                         {"status": "declared", "count": 1})
+        self.assertEqual(report["errors"], [])
+        self.assertEqual(report["warnings"], [])
+
+    def test_the_dossier_plan_declares_and_pins_the_rerun_spec(self):
+        revision_id = self.result["rerun_spec_revision_id"]
+        receipt_path = f"rerun/{revision_id}/receipt/nist_ipsc_regression_metrics.json"
+        with zipfile.ZipFile(self.out / "dossier.zip") as archive:
+            plan = json.loads(archive.read("reproduction-plan.json"))
+            self.assertEqual(len(plan["rerun_specs"]), 1)
+            self.assertEqual(plan["rerun_specs"][0]["receipt"]["path"], receipt_path)
+            self.assertEqual(plan["rerun_spec_issues"], [])
+            vendored = (EXAMPLE / "inputs" / "nist_ipsc_regression_metrics.json").read_bytes()
+            self.assertEqual(archive.read(receipt_path), vendored)
+            records = json.loads(archive.read("research_records.json"))["records"]
+        declared = [row for row in records if row["record_type"] == "rerun_spec"]
+        self.assertEqual([row["revision_id"] for row in declared], [revision_id])
+        pinned = next(row for row in plan["inputs"] if row["archive_path"] == receipt_path)
+        self.assertEqual(pinned["sha256"], hashlib.sha256(vendored).hexdigest())
+        self.assertEqual(pinned["bytes"], len(vendored))
 
     def test_artifacts_hold_no_machine_paths_and_the_report_states_its_limits(self):
         for name in ("workflow_result.json", "verification_report.json", "REPORT.md"):
@@ -117,6 +148,43 @@ class WorkedExampleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             self.module.main(["--out", str(Path(temporary) / "second")])
         self.assertEqual((regen.DATA, regen.CACHE, regen.PROV), before)
+
+
+@unittest.skipUnless(HAS_SIBLING, "no sibling regen-benchmark-kit checkout with the NIST feature table")
+class DossierRerunTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import numpy  # noqa: F401
+            import sklearn  # noqa: F401
+        except ImportError as exc:
+            raise unittest.SkipTest(f"numpy/scikit-learn not importable: {exc}") from exc
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.temp.name) / "run"
+        load_example().main(["--out", str(cls.out)])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_dossier_rerun_matches_and_binds_into_verification(self):
+        import rerun_check
+        import verify_dossier
+        report = rerun_check.run_dossier(self.out / "dossier.zip", producer_root=ROOT.parent)
+        self.assertEqual(report["mode"], "dossier")
+        self.assertRegex(report["archive_sha256"], r"^[0-9a-f]{64}$")
+        self.assertEqual(len(report["reruns"]), 1)
+        status = report["reruns"][0]["rerun"]["status"]
+        self.assertIn(status, {"reproduced_exact", "reproduced_within_tolerance"})
+        self.assertEqual(report["rerun"]["status"], status)
+        report_path = Path(self.temp.name) / "rerun_report.json"
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        verified = verify_dossier.verify_dossier(self.out / "dossier.zip", strict=True,
+                                                 rerun_report_path=report_path)
+        self.assertEqual(verified["reproduction"], status)
+        self.assertEqual(verified["reproduction_report"]["status"], "matched")
+        self.assertEqual(verified["reproduction_report"]["reported_status"], status)
+        self.assertTrue(verified["bytes_verified"])
 
 
 if __name__ == "__main__":
