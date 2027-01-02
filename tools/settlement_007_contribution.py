@@ -593,6 +593,7 @@ def summarize_desk_catalog(
 
 
 PINNED_VC_SNAPSHOT_PARTS = ("studies", "virtual-cell-tool-ecosystem-2026-12-02", "catalog_snapshot.json")
+PINNED_VC_SNAPSHOT_REL = "/".join(PINNED_VC_SNAPSHOT_PARTS)
 PINNED_VC_SNAPSHOT_BYTES = 60037
 PINNED_VC_SNAPSHOT_SHA256 = "d6df35f3765105a73415dd88e1820a975c5e63faf8feb8e0d90bcde957d0f7f7"
 
